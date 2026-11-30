@@ -33,6 +33,7 @@
     moon:     '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     menu:     '<path d="M4 6h16M4 12h16M4 18h16"/>',
     panel:    '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
+    home:     '<path d="M3 11 12 4l9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
     chev:     '<path d="m6 9 6 6 6-6"/>'
   };
   const ico = (k, cls) => '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[k] || '') + '</svg>';
@@ -66,10 +67,11 @@
     document.querySelectorAll('[data-site-sub]').forEach(el => { el.textContent = CFG.siteSub; });
     document.querySelectorAll('[data-app-version]').forEach(el => { el.textContent = CFG.version; });
     const lg = document.querySelectorAll('[data-logo]'); lg.forEach(el => { el.innerHTML = LOGO; });
+    const sbl = document.querySelector('.sb-brand [data-logo]'); if (sbl) sbl.innerHTML = '<img class="sd-logo" src="img/logo-sd-white.png" alt="S&D">';
 
     const nav = document.getElementById('sbNav');
     if (!nav) return;
-    let html = '';
+    let html = '<button type="button" class="sb-item sb-home" data-tab="home" data-group="home" title="หน้าหลัก">' + ico('home', 'ii') + '<span class="it">หน้าหลัก</span></button>';
     CFG.menu.forEach((g, gi) => {
       html += '<div class="sb-group open" data-group="' + g.id + '">' +
         '<button type="button" class="sb-group-head" data-gtoggle="' + g.id + '">' + ico(g.icon, 'gi') +
@@ -98,7 +100,8 @@
     const title = btn.querySelector('.it').textContent;
     const t = document.getElementById('bnTitle'); if (t) t.textContent = title;
     const s = document.getElementById('bnGroup'); if (s && g) s.textContent = g.title;
-    const bc = document.getElementById('tbCrumb'); if (bc && g) bc.innerHTML = '<span>' + g.title + '</span><i>›</i><b>' + title + '</b>';
+    const bc = document.getElementById('tbCrumb'); if (bc) bc.innerHTML = g ? '<span>' + g.title + '</span><i>›</i><b>' + title + '</b>' : '<b>' + title + '</b>';
+    document.body.classList.toggle('is-home', btn.dataset.tab === 'home');
     const im = document.getElementById('bnImg'); if (im && g) im.style.backgroundImage = 'url(' + g.img + ')';
     const grp = btn.closest('.sb-group'); if (grp) grp.classList.add('open');
     document.querySelectorAll('.sb-group').forEach(x => x.classList.toggle('has-active', x === grp));
@@ -124,7 +127,7 @@
     const cbi = document.getElementById('sbCollapseIcon'); if (cbi) cbi.innerHTML = ico('menu');
     const lt = document.getElementById('loginThemeBtn'); if (lt) { lt.onclick = window.toggleTheme; }
 
-    const first = document.querySelector('.sb-item[data-tab="matrix"]');
+    const first = document.querySelector('.sb-item[data-tab="home"]');
     if (first) window.onShellNavigate(first);
   }
   init();   // โหลดไว้ท้าย <body> จึงเรียกทันที (ต้องสร้างเมนูก่อน app.js)
