@@ -33,19 +33,19 @@ body.is-home .page-banner, body.is-dash .page-banner { display: none !important;
 }
 
 /* ---------- หัว + ตัวกรอง ---------- */
-html body #tab-dashboard .db-hero { position: relative; overflow: hidden; border-radius: 24px; background: var(--db-hero); padding: 22px 40px 52px; color: #fff; min-height: 168px; }
+html body #tab-dashboard .db-hero { position: relative; overflow: hidden; border-radius: 24px; background: var(--db-hero); padding: 14px 32px 40px; color: #fff; min-height: 0; }
 html body #tab-dashboard .db-hero:before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px); background-size: 44px 44px; -webkit-mask-image: linear-gradient(90deg,transparent,#000 75%); mask-image: linear-gradient(90deg,transparent,#000 75%); }
 html body #tab-dashboard .db-hero:after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg,transparent,#22e6ff,#b24bff,#ff4fa8,transparent); }
 html body #tab-dashboard .db-ring { position: absolute; right: -80px; bottom: -150px; width: 420px; height: 420px; border-radius: 50%; border: 2px solid rgba(255,255,255,.14); box-shadow: 0 0 0 40px rgba(255,255,255,.04),0 0 0 90px rgba(255,255,255,.03); }
-html body #tab-dashboard .db-tag { position: relative; display: inline-flex; gap: 8px; align-items: center; font-size: 13px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); padding: 6px 14px; border-radius: 99px; color: #fff; }
+html body #tab-dashboard .db-tag { position: relative; display: inline-flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 12px !important; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); padding: 6px 14px; border-radius: 99px; color: #fff; }
 html body #tab-dashboard .db-tag i { width: 8px; height: 8px; border-radius: 50%; background: #3dffb0; box-shadow: 0 0 10px #3dffb0; }
-html body #tab-dashboard .db-hero h1 { position: relative; margin: 10px 0 0; font-size: 36px; line-height: 1.2; color: #fff !important; text-shadow: none; }
+html body #tab-dashboard .db-hero h1 { position: relative; margin: 6px 0 0; font-size: 30px; line-height: 1.2; color: #fff !important; text-shadow: none; }
 html body #tab-dashboard .db-hero h1 span { background: linear-gradient(90deg,#7fd3ff,#3dffd0,#ff6fb5); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
-html body #tab-dashboard .db-hero p { position: relative; margin: 6px 0 0; font-size: 15px; opacity: .85; color: #fff; }
-html body #tab-dashboard .db-btns { position: absolute; right: 32px; top: 24px; display: flex; gap: 10px; }
-html body #tab-dashboard .db-btns button { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.34); color: #fff; padding: 9px 18px; border-radius: 12px; font-size: 13.5px; cursor: pointer; box-shadow: none; height: auto; }
+html body #tab-dashboard .db-hero p { position: relative; margin: 2px 0 0; font-size: 13.5px; opacity: .85; color: #fff; }
+html body #tab-dashboard .db-btns { position: absolute; right: 28px; top: 14px; display: flex; gap: 8px; }
+html body #tab-dashboard .db-btns button { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.34); color: #fff; padding: 6px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; box-shadow: none; height: auto; }
 html body #tab-dashboard .db-btns button:hover { background: rgba(255,255,255,.26); }
-html body #tab-dashboard .db-filt { position: relative; margin: -30px 20px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--db-filt); backdrop-filter: blur(10px); border: var(--db-bd); border-radius: 16px; padding: 6px 14px; box-shadow: 0 14px 34px rgba(0,20,80,.25); font-size: 14px; color: var(--db-text); }
+html body #tab-dashboard .db-filt { position: relative; margin: -26px 20px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--db-filt); backdrop-filter: blur(10px); border: var(--db-bd); border-radius: 16px; padding: 6px 14px; box-shadow: 0 14px 34px rgba(0,20,80,.25); font-size: 14px; color: var(--db-text); }
 html body #tab-dashboard .db-mo { display: flex; flex-wrap: wrap; gap: 5px; }
 html body #tab-dashboard .db-mo span { padding: 3px 11px; border-radius: 99px; background: var(--db-chip); color: var(--db-chipc); font-size: 13.5px; cursor: pointer; user-select: none; }
 html body #tab-dashboard .db-mo span:hover { filter: brightness(.96); }
@@ -89,8 +89,8 @@ html body #tab-dashboard .lg .g1 { color: var(--db-good); } html body #tab-dashb
 #tab-dashboard .db-ln { fill: none; stroke-width: 3.4; stroke-linejoin: round; filter: var(--db-glow); }
 #tab-dashboard .db-lnA { stroke: var(--db-a); } #tab-dashboard .db-lnB { stroke: var(--db-b); }
 #tab-dashboard .db-dot { fill: var(--db-dot); stroke-width: 2.5; } #tab-dashboard .db-dot.a { stroke: var(--db-a); } #tab-dashboard .db-dot.b { stroke: var(--db-b); }
-#tab-dashboard .db-bl { font-size: 12px; }
-#tab-dashboard .db-vl { font-size: 11.5px; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
+#tab-dashboard .db-bl { font-size: 13px; }
+#tab-dashboard .db-vl { font-size: 13.5px; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
 #tab-dashboard .db-vl.a { fill: var(--db-a); } #tab-dashboard .db-vl.b { fill: var(--db-b); }
 :root:not([data-theme="dark"]) #tab-dashboard .db-vl { stroke: #fff; } :root[data-theme="dark"] #tab-dashboard .db-vl { stroke: #0c1740; }
 #tab-dashboard .db-bar { filter: var(--db-glow); }
@@ -100,9 +100,9 @@ html body #tab-dashboard .lg .g1 { color: var(--db-good); } html body #tab-dashb
 #tab-dashboard .db-rg1 { stroke: var(--db-mk); } #tab-dashboard .db-rg2 { stroke: var(--db-b); }
 html body #tab-dashboard .db-df { display: grid; align-items: center; margin-top: 4px; font-size: 12.5px; }
 html body #tab-dashboard .db-df em { font-style: normal; color: var(--db-mut); font-size: 11.5px; }
-html body #tab-dashboard .db-df span { text-align: center; padding: 3px 0; margin: 0 4px; border-radius: 8px; }
+html body #tab-dashboard .db-df span { text-align: center; padding: 3px 0; margin: 0 3px; font-size: 12px; border-radius: 8px; }
 html body #tab-dashboard .db-df span.up { background: var(--db-up); color: var(--db-upc); } html body #tab-dashboard .db-df span.dn { background: var(--db-dn); color: var(--db-dnc); }
-html body #tab-dashboard .db-sh span { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+html body #tab-dashboard .db-sh span { background: var(--cb); color: var(--c); }
 html body #tab-dashboard .db-sh em { font-weight: 700; }
 #dbTip { position: fixed; z-index: 99999; display: none; pointer-events: none; background: #14245a; color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 10px 14px; box-shadow: 0 10px 28px rgba(0,0,0,.4); font-size: 12.5px; line-height: 1.7; }
 #dbTip b { display: block; font-size: 13px; margin-bottom: 2px; }
@@ -153,6 +153,7 @@ html body #tab-dashboard .db-pt .chg span.up { background: var(--db-up); color: 
 
 /* ---------- น้ำหนักตัวอักษร (ชนะกฎรวมของเว็บ) ---------- */
 html:root body #tab-dashboard, html:root body #tab-dashboard * { font-weight: 500 !important; }
+html:root body #tab-dashboard .db-vl, html:root body #tab-dashboard .db-bl { font-weight: 800 !important; }
 html:root body #tab-dashboard :where(h1,h3,h4,b,strong,.kv,.rv,.no,.db-hero button,em) { font-weight: 700 !important; }
 html:root body #tab-dashboard .db-hero, html:root body #tab-dashboard .db-hero *, html:root body #tab-dashboard .fb, html:root body #tab-dashboard .fb *, html:root body #tab-dashboard .k.a *, html:root body #tab-dashboard .k.b *, html:root body #tab-dashboard .no.n0, html:root body #tab-dashboard .db-mo span.on { font-weight: 700 !important; }
 }
