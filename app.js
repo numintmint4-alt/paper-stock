@@ -361,7 +361,7 @@ $('logoutBtn').onclick = async () => {
 };
 
 // ================= TABS =================
-const TAB_LIST = ['home','matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue'];
+const TAB_LIST = ['home','dashboard','matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue'];
 
 document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
   btn.onclick = () => {
@@ -378,6 +378,7 @@ document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
     if (t === 'usage-pivot' && typeof initUsagePivotTab === 'function') initUsagePivotTab();
     if (t === 'usage-issue' && typeof initUsageIssueTab === 'function') initUsageIssueTab();
     if (t === 'reservations' && typeof loadReservations === 'function') loadReservations();
+    if (t === 'dashboard' && typeof initDashboardTab === 'function') initDashboardTab();
     if (t === 'data') renderData();
     if (t === 'settings') applySettingsSection(btn.dataset.sec);
     if (typeof window.onShellNavigate === 'function') window.onShellNavigate(btn);
