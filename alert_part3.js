@@ -138,6 +138,7 @@ async function saveAlertItems(gradegram, size, items, dateOrIdx) {
   // อัปเดต Memory ก่อน
   if (!_dbAlertInputs[isoDate]) _dbAlertInputs[isoDate] = {};
   _dbAlertInputs[isoDate][`${gradegram}|${size}`] = items;
+  try { renderAlertCartSum(); } catch (e) {}
 
   // เรียงคิวต่อรายการ (วัน+เกรด+ไซส์) กันบันทึกซ้อนกันตอนพิมพ์/กดเร็วๆ
   const qKey = `${isoDate}|${gradegram}|${size}`;
@@ -1671,17 +1672,77 @@ function buildAlertTableHead() {
   return html;
 }
 
+// ── สรุปม้วนในตะกร้า (รวมทุกวันที่รับ แยกตามผู้ขาย) แสดงที่แถบล่างซ้าย ──
+function alertCartStats() {
+  const bySup = {};
+  let total = 0;
+  const dates = [...new Set(alertReceiveDates || [])].filter(Boolean);
+  dates.forEach(d => {
+    const day = _dbAlertInputs[d] || {};
+    Object.keys(day).forEach(k => {
+      (day[k] || []).forEach(it => {
+        const q = Number(it.qty) || 0;
+        if (q <= 0) return;
+        const sup = (it.sup && String(it.sup).trim()) || '(ไม่ระบุ)';
+        bySup[sup] = (bySup[sup] || 0) + q;
+        total += q;
+      });
+    });
+  });
+  return { total, bySup };
+}
+
+function renderAlertCartSum() {
+  const box = document.getElementById('alertCartSum');
+  if (!box) return;
+  const { total, bySup } = alertCartStats();
+  if (!total) { box.innerHTML = '<span class="ac-empty">ตะกร้าว่าง</span>'; return; }
+  const cls = sup => { const k = String(sup).trim().toUpperCase(); return ['EKP', 'MKP', 'SCGP'].includes(k) ? k : 'OT'; };
+  const chips = Object.keys(bySup).sort().map(sup =>
+    `<span class="ac-chip pv-${cls(sup)}">${esc(sup)} ${bySup[sup]} ม้วน</span>`).join('');
+  box.innerHTML = `<span class="ac-tot">🛒 ในตะกร้า <b>${total}</b> ม้วน</span>${chips}`;
+}
+
+// โหลดข้อมูลตะกร้าของวันที่รับที่ยังไม่เคยโหลด (ให้ยอดรวมครบทุกวัน) แล้ววาดสรุปใหม่
+let _alertCartLoading = false;
+async function refreshAlertCartSum() {
+  renderAlertCartSum();
+  if (_alertCartLoading) return;
+  const miss = [...new Set(alertReceiveDates || [])].filter(d => d && !_dbAlertInputs[d]);
+  if (!miss.length) return;
+  _alertCartLoading = true;
+  try {
+    for (const d of miss) {
+      const rows = await fetchAlertInputsFromDB(d);
+      _dbAlertInputs[d] = {};
+      (rows || []).forEach(row => {
+        const key = `${row.gradegram}|${row.size}`;
+        if (!_dbAlertInputs[d][key]) _dbAlertInputs[d][key] = [];
+        _dbAlertInputs[d][key].push({ qty: row.qty, sup: row.sup, customer_roll: row.customer_roll, quality_b: row.quality_b, note: row.note, res_id: row.res_id || '' });
+      });
+    }
+  } catch (e) { console.warn('โหลดสรุปตะกร้าไม่สำเร็จ:', e); }
+  _alertCartLoading = false;
+  renderAlertCartSum();
+}
+
 function buildAlertFoot() {
   const footCache = window._alertFullCache || alertCache || [];
   const footShortage = footCache.filter(r => Number(r.alert) < 0).length;
   const footOK       = footCache.filter(r => Number(r.alert) === 0).length;
   const footOver     = footCache.filter(r => Number(r.alert) > 0).length;
 
+  setTimeout(() => { try { refreshAlertCartSum(); } catch (e) {} }, 0);
+
   return `<div class="report-foot" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-    <div class="alert-foot-summary">
-      <span class="item red">🔴 ${footShortage}</span>
-      <span class="item yellow">🟡 ${footOK}</span>
-      <span class="item green">🟢 ${footOver}</span>
+    <div class="ac-left">
+      <div class="alert-foot-summary">
+        <span class="item red">🔴 ${footShortage}</span>
+        <span class="item yellow">🟡 ${footOK}</span>
+        <span class="item green">🟢 ${footOver}</span>
+      </div>
+      <span class="ac-sep"></span>
+      <div id="alertCartSum" class="ac-sum"></div>
     </div>
     <div style="display:flex;gap:6px">
       <button class="primary" onclick="createPOFromAlert()">📄 สร้าง PO</button>
