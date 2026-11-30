@@ -151,6 +151,9 @@ html body #tab-dashboard .db-pt td.spk { width: 120px; } html body #tab-dashboar
 html body #tab-dashboard .db-pt .chg span { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 12.5px; }
 html body #tab-dashboard .db-pt .chg span.up { background: var(--db-up); color: var(--db-upc); } html body #tab-dashboard .db-pt .chg span.dn { background: var(--db-dn); color: var(--db-dnc); }
 
+html body #tab-dashboard .ch h3, html body #tab-dashboard .kt, html body #tab-dashboard .ks, html body #tab-dashboard .kv, html body #tab-dashboard .lg span, html body #tab-dashboard .db-filt > span, html body #tab-dashboard .db-filt .dd, html body #tab-dashboard .db-filt .dd-btn, html body #tab-dashboard .db-mo span, html body #tab-dashboard .rn b, html body #tab-dashboard .rv, html body #tab-dashboard .db-pt th, html body #tab-dashboard .db-pt td, html body #tab-dashboard .fb h4, html body #tab-dashboard .fb .row div, html body #tab-dashboard .db-sr, html body #tab-dashboard .db-tag, html body #tab-dashboard .db-btns button { white-space: nowrap; }
+html body #tab-dashboard .db-filt .dd-btn { min-width: 112px; }
+
 /* ---------- น้ำหนักตัวอักษร (ชนะกฎรวมของเว็บ) ---------- */
 html:root body #tab-dashboard, html:root body #tab-dashboard * { font-weight: 500 !important; }
 html:root body #tab-dashboard .db-vl, html:root body #tab-dashboard .db-bl { font-weight: 800 !important; }
