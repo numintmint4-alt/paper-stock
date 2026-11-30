@@ -102,7 +102,7 @@
         if (buy[p.sup]) buy[p.sup][i] += t;
         buyTot[i] += t; if (isFSC(it.g)) buyFsc[i] += t;
         const g = String(it.g || '-'); grades[g] = (grades[g] || 0) + t;
-        const sz = String(it.s || '-'); sizes[sz] = (sizes[sz] || 0) + t;
+        const sz = (it.s != null && it.s !== '' && isFinite(Number(it.s))) ? String(Number(it.s)) : String(it.s || '-'); sizes[sz] = (sizes[sz] || 0) + t;
         const pr = num(it.pr), qb = String(it.qb == null ? 'normal' : it.qb).toLowerCase();
         if (pr > 0 && qb === 'normal') { const o = (priceG[g] = priceG[g] || { tot: 0, byM: {} }); o.tot += kg; const c = (o.byM[i] = o.byM[i] || { a: 0, kg: 0 }); c.a += pr * kg; c.kg += kg; }
       });
