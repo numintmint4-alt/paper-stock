@@ -1,0 +1,15 @@
+/* ติดตาม FIFO ม้วนกระดาษ */
+.fifo { display: inline-block; min-width: 34px; padding: 3px 8px; border-radius: 9px; font-weight: 700; border: 1px solid; text-align: center; }
+.fifo.f1 { background: #dbe9ff; color: #1d5fd8; border-color: #1d5fd8; }
+.fifo.f2 { background: #fff1c2; color: #a86b00; border-color: #a86b00; }
+.fifo.f3 { background: #ffd9d9; color: #c92a2a; border-color: #c92a2a; }
+:root[data-theme="dark"] .fifo.f1 { background: #14306e; color: #7db4ff; border-color: #7db4ff; }
+:root[data-theme="dark"] .fifo.f2 { background: #4a3c10; color: #ffd34d; border-color: #ffd34d; }
+:root[data-theme="dark"] .fifo.f3 { background: #5a1a1a; color: #ff8a8a; border-color: #ff8a8a; }
+#tab-fifo .report-table td.clickable { text-align: center; cursor: pointer; }
+.fifo-ok { text-align: center; padding: 40px 10px; font-size: 17px; color: #15803d; }
+.fifo-ok span { font-size: 13px; color: #94a3b8; }
+.pop-table tr.fifo-bad td { background: #fff1f1; }
+.pop-table tr.fifo-ref td { background: #eef2ff; color: #3b4a8a; }
+:root[data-theme="dark"] .pop-table tr.fifo-bad td { background: #4f1717; }
+:root[data-theme="dark"] .pop-table tr.fifo-ref td { background: #1a2a63; color: #b8c6f5; }
