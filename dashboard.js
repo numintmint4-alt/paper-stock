@@ -174,16 +174,28 @@
       const s = niceScale(hi - lo * .8); step = s.step; mn = Math.floor(lo * .9 / step) * step; mx = mn + step * Math.ceil((hi * 1.05 - mn) / step);
     } else { const s = niceScale(hi); mx = s.max; step = s.step; }
     if (mx <= mn) mx = mn + 1;
-    const xs = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
+    const xs = i => L + (i + .5) * (W - L - R) / n;
     const Y = v => TP + (1 - (v - mn) / (mx - mn)) * (H - TP - BT);
-    const pp = C.buyTot.map((v, i) => [xs(i), Y(v)]), qq = C.prod.map((v, i) => [xs(i), Y(v)]);
+    let lastB = -1, lastQ = -1; C.buyTot.forEach((v, i) => { if (v > 0) lastB = i; }); C.prod.forEach((v, i) => { if (v > 0) lastQ = i; });
+    const pp = C.buyTot.slice(0, lastB + 1).map((v, i) => [xs(i), Y(v)]), qq = C.prod.slice(0, lastQ + 1).map((v, i) => [xs(i), Y(v)]);
+    const pth = a => a.length > 1 ? mono(a) : '';
     const dots = (a, cls) => a.map(p => `<circle class="db-dot ${cls}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3"/>`).join('');
-    const gw = n === 1 ? W - L - R : (W - L - R) / (n - 1);
+    const gw = (W - L - R) / n;
+    const pill = (x, y, v, cls) => { const t = fmt(v, 3), w = t.length * 7.4 + 16; return `<g class="db-pl ${cls}"><rect x="${(x - w / 2).toFixed(1)}" y="${(y - 11).toFixed(1)}" width="${w.toFixed(1)}" height="22" rx="11"/><text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle">${t}</text></g>`; };
     const vals = C.months.map((m, i) => {
-      const hiBuy = C.buyTot[i] >= C.prod[i];
-      const lab = (v, y, cls, py) => v > 0 ? `<text class="db-vl ${cls}" x="${xs(i).toFixed(1)}" y="${(y > H - BT - 7 ? py - 10 : y).toFixed(1)}" text-anchor="middle">${fmt(v, 3)}</text>` : '';
-      const yb = Y(C.buyTot[i]), yq = Y(C.prod[i]);
-      return lab(C.buyTot[i], hiBuy ? yb - 10 : yb + 20, 'a', yb) + lab(C.prod[i], hiBuy ? yq + 20 : yq - 10, 'b', yq);
+      const b = C.buyTot[i], q = C.prod[i], hasB = i <= lastB && b > 0, hasQ = i <= lastQ;
+      if (!hasB && !hasQ) return '';
+      const yb = Y(b), yq = Y(q), bHigh = b >= q, lim = H - BT - 12;
+      let out = '';
+      if (hasB && hasQ) {
+        let y1 = bHigh ? yb - 20 : yb + 20, y2 = bHigh ? yq + 20 : yq - 20;
+        if (y1 > lim) y1 = yb - 20; if (y2 > lim) y2 = yq - 20;
+        out += pill(xs(i), y1, b, 'a') + pill(xs(i), y2, q, 'b');
+      } else {
+        if (hasB) out += pill(xs(i), Math.max(yb - 20, TP + 6), b, 'a');
+        if (hasQ && q > 0) out += pill(xs(i), Math.max(yq - 20, TP + 6), q, 'b');
+      }
+      return out;
     }).join('');
     const hits = C.months.map((m, i) => {
       const tip = `<b>${TH_M[m - 1]} ${S.year + 543}</b><span><i style="background:var(--db-a)"></i>สั่งซื้อ <em>${fmt(C.buyTot[i], 3)}</em> ตัน</span><span><i style="background:var(--db-b)"></i>ผลิต <em>${fmt(C.prod[i], 3)}</em> ตัน</span><span>ผลต่าง <em>${fmt(C.buyTot[i] - C.prod[i], 3)}</em> ตัน</span>`;
@@ -191,9 +203,9 @@
     }).join('');
     const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs><linearGradient id="dbGa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="db-sa"/><stop offset="1" class="db-sa0"/></linearGradient></defs>
       ${axisSvg(mn, mx, step, v => fmt(v, 0))}${monthLabels(C, xs)}
-      <path d="${mono(pp)} L${xs(n - 1).toFixed(1)} ${H - BT} L${xs(0).toFixed(1)} ${H - BT} Z" fill="url(#dbGa)"/>
-      <path class="db-ln db-lnA" d="${mono(pp)}"/><path class="db-ln db-lnB" d="${mono(qq)}"/>${dots(pp, 'a')}${dots(qq, 'b')}${vals}${hits}</svg>`;
-    const diff = C.months.map((m, i) => { const d = C.buyTot[i] - C.prod[i]; return `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d, 3)}</span>`; }).join('');
+      ${pp.length > 1 ? `<path d="${pth(pp)} L${xs(lastB).toFixed(1)} ${H - BT} L${xs(0).toFixed(1)} ${H - BT} Z" fill="url(#dbGa)"/>` : ''}
+      <path class="db-ln db-lnA" d="${pth(pp)}"/><path class="db-ln db-lnB" d="${pth(qq)}"/>${dots(pp, 'a')}${dots(qq, 'b')}${vals}${hits}</svg>`;
+    const diff = C.months.map((m, i) => { if (i > lastB && i > lastQ) return '<span class="nd">–</span>'; const d = C.buyTot[i] - C.prod[i]; return `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d, 3)}</span>`; }).join('');
     return svg + `<div class="db-df" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em>ผลต่าง</em>${diff}<i></i></div>`;
   }
 
@@ -217,7 +229,7 @@
     }
     const defs = sups.map(s => `<linearGradient id="dbG_${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${supCol(s)}"/><stop offset="1" style="stop-color:${supCol(s)};stop-opacity:.45"/></linearGradient>`).join('');
     const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs>${defs}</defs>${axisSvg(0, sc.max, sc.step, v => fmt(v, 0))}${monthLabels(C, xs)}${bars}</svg>`;
-    const rows = sups.map(s => `<div class="db-df db-sh" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em style="color:${supCol(s)}">${esc(s)} %</em>${C.buy[s].map((v, i) => `<span style="--c:${supCol(s)};--cb:${supBg(s)}">${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) : '0.0'}%</span>`).join('')}<i></i></div>`).join('');
+    const rows = sups.map(s => `<div class="db-df db-sh" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em style="color:${supCol(s)}">${esc(s)} %</em>${C.buy[s].map((v, i) => `<span style="--c:${supCol(s)};--cb:${supBg(s)}">${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) + '%' : '–'}</span>`).join('')}<i></i></div>`).join('');
     return svg + rows;
   }
 
