@@ -33,45 +33,47 @@ body.is-home .page-banner, body.is-dash .page-banner { display: none !important;
 }
 
 /* ---------- หัว + ตัวกรอง ---------- */
-html body #tab-dashboard .db-hero { position: relative; overflow: hidden; border-radius: 24px; background: var(--db-hero); padding: 26px 40px 70px; color: #fff; min-height: 210px; }
+html body #tab-dashboard .db-hero { position: relative; overflow: hidden; border-radius: 24px; background: var(--db-hero); padding: 22px 40px 52px; color: #fff; min-height: 168px; }
 html body #tab-dashboard .db-hero:before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px); background-size: 44px 44px; -webkit-mask-image: linear-gradient(90deg,transparent,#000 75%); mask-image: linear-gradient(90deg,transparent,#000 75%); }
 html body #tab-dashboard .db-hero:after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg,transparent,#22e6ff,#b24bff,#ff4fa8,transparent); }
 html body #tab-dashboard .db-ring { position: absolute; right: -80px; bottom: -150px; width: 420px; height: 420px; border-radius: 50%; border: 2px solid rgba(255,255,255,.14); box-shadow: 0 0 0 40px rgba(255,255,255,.04),0 0 0 90px rgba(255,255,255,.03); }
 html body #tab-dashboard .db-tag { position: relative; display: inline-flex; gap: 8px; align-items: center; font-size: 13px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); padding: 6px 14px; border-radius: 99px; color: #fff; }
 html body #tab-dashboard .db-tag i { width: 8px; height: 8px; border-radius: 50%; background: #3dffb0; box-shadow: 0 0 10px #3dffb0; }
-html body #tab-dashboard .db-hero h1 { position: relative; margin: 14px 0 0; font-size: 40px; line-height: 1.2; color: #fff !important; text-shadow: none; }
+html body #tab-dashboard .db-hero h1 { position: relative; margin: 10px 0 0; font-size: 36px; line-height: 1.2; color: #fff !important; text-shadow: none; }
 html body #tab-dashboard .db-hero h1 span { background: linear-gradient(90deg,#7fd3ff,#3dffd0,#ff6fb5); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
 html body #tab-dashboard .db-hero p { position: relative; margin: 6px 0 0; font-size: 15px; opacity: .85; color: #fff; }
 html body #tab-dashboard .db-btns { position: absolute; right: 32px; top: 24px; display: flex; gap: 10px; }
 html body #tab-dashboard .db-btns button { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.34); color: #fff; padding: 9px 18px; border-radius: 12px; font-size: 13.5px; cursor: pointer; box-shadow: none; height: auto; }
 html body #tab-dashboard .db-btns button:hover { background: rgba(255,255,255,.26); }
-html body #tab-dashboard .db-filt { position: relative; margin: -46px 20px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--db-filt); backdrop-filter: blur(10px); border: var(--db-bd); border-radius: 18px; padding: 12px 18px; box-shadow: 0 14px 34px rgba(0,20,80,.25); font-size: 14px; color: var(--db-text); }
+html body #tab-dashboard .db-filt { position: relative; margin: -30px 20px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--db-filt); backdrop-filter: blur(10px); border: var(--db-bd); border-radius: 16px; padding: 6px 14px; box-shadow: 0 14px 34px rgba(0,20,80,.25); font-size: 14px; color: var(--db-text); }
 html body #tab-dashboard .db-mo { display: flex; flex-wrap: wrap; gap: 5px; }
-html body #tab-dashboard .db-mo span { padding: 6px 12px; border-radius: 99px; background: var(--db-chip); color: var(--db-chipc); font-size: 13.5px; cursor: pointer; user-select: none; }
+html body #tab-dashboard .db-mo span { padding: 3px 11px; border-radius: 99px; background: var(--db-chip); color: var(--db-chipc); font-size: 13.5px; cursor: pointer; user-select: none; }
 html body #tab-dashboard .db-mo span:hover { filter: brightness(.96); }
 html:root body #tab-dashboard .db-mo span.on { background: var(--db-on); color: #fff; box-shadow: var(--db-onsh); }
 
 /* ---------- การ์ด ---------- */
 html body #tab-dashboard .kp { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px; margin-bottom: 18px; }
-html body #tab-dashboard .k { position: relative; overflow: hidden; background: var(--db-kBg); border: var(--db-bd); border-radius: 22px; padding: 18px 20px 14px; box-shadow: var(--db-sh); color: var(--db-text); }
+html body #tab-dashboard .k { position: relative; overflow: hidden; background: var(--db-kBg); border: var(--db-bd); border-radius: 20px; padding: 12px 16px 10px; box-shadow: var(--db-sh); color: var(--db-text); }
 html body #tab-dashboard .k:before { content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 4px; border-radius: 0 0 4px 4px; background: var(--c); }
 html body #tab-dashboard .k:after { content: ''; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: var(--c); opacity: .09; }
 html body #tab-dashboard .k.a { --c: var(--db-a); background: var(--db-kA); border: 0; }
 html body #tab-dashboard .k.b { --c: var(--db-b); background: var(--db-kB); border: 0; }
 html body #tab-dashboard .k.a:before, html body #tab-dashboard .k.b:before { display: none; }
-html body #tab-dashboard .kic { width: 40px; height: 40px; border-radius: 13px; background: var(--c); display: grid; place-items: center; box-shadow: 0 8px 18px -6px var(--c); }
+html body #tab-dashboard .kh { display: flex; align-items: center; gap: 10px; padding-right: 76px; }
+html body #tab-dashboard .kic { flex: none; width: 32px; height: 32px; border-radius: 11px; background: var(--c); display: grid; place-items: center; box-shadow: 0 8px 18px -6px var(--c); }
 html body #tab-dashboard .k.a .kic, html body #tab-dashboard .k.b .kic { background: rgba(255,255,255,.24); box-shadow: none; }
-html body #tab-dashboard .kt { margin-top: 12px; font-size: 13.5px; color: var(--db-sub); }
-html body #tab-dashboard .kv { margin-top: 2px; font-size: 28px; line-height: 1.2; color: var(--db-strong); }
+html body #tab-dashboard .kt { font-size: 13.5px; color: var(--db-sub); line-height: 1.25; }
+html body #tab-dashboard .kv { margin-top: 6px; font-size: 26px; line-height: 1.2; color: var(--db-strong); }
 html body #tab-dashboard .kv small { margin-left: 5px; font-size: 14px; color: var(--db-mut); }
 html body #tab-dashboard .ks { margin-top: 2px; font-size: 12.5px; color: var(--c); }
 html body #tab-dashboard .k.a .kt, html body #tab-dashboard .k.b .kt, html body #tab-dashboard .k.a .kv, html body #tab-dashboard .k.b .kv, html body #tab-dashboard .k.a .kv small, html body #tab-dashboard .k.b .kv small, html body #tab-dashboard .k.a .ks, html body #tab-dashboard .k.b .ks { color: #fff; }
-html body #tab-dashboard .ksp { position: absolute; right: 14px; top: 16px; opacity: .9; }
-html body #tab-dashboard .g { display: grid; gap: 18px; margin-bottom: 18px; }
+html body #tab-dashboard .ksp { position: absolute; right: 12px; top: 10px; opacity: .9; }
+html body #tab-dashboard .ksp svg { width: 64px; height: 26px; }
+html body #tab-dashboard .g { display: grid; gap: 14px; margin-bottom: 14px; align-items: stretch; }
 html body #tab-dashboard .g2 { grid-template-columns: minmax(0,1fr) 340px; }
 html body #tab-dashboard .g3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
-html body #tab-dashboard .card { background: var(--db-card); border: var(--db-bd); border-radius: 22px; padding: 20px 22px; box-shadow: var(--db-sh); margin: 0; }
-html body #tab-dashboard .ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+html body #tab-dashboard .card { background: var(--db-card); border: var(--db-bd); border-radius: 20px; padding: 14px 18px 12px; box-shadow: var(--db-sh); margin: 0; }
+html body #tab-dashboard .ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
 html body #tab-dashboard .ch h3 { margin: 0; font-size: 17px; display: flex; gap: 10px; align-items: center; color: var(--db-strong); }
 html body #tab-dashboard .ch h3:before { content: ''; width: 5px; height: 20px; border-radius: 4px; background: var(--db-bar); }
 html body #tab-dashboard .lg { display: flex; gap: 16px; font-size: 12.5px; color: var(--db-sub); flex-wrap: wrap; }
@@ -88,6 +90,9 @@ html body #tab-dashboard .lg .g1 { color: var(--db-good); } html body #tab-dashb
 #tab-dashboard .db-lnA { stroke: var(--db-a); } #tab-dashboard .db-lnB { stroke: var(--db-b); }
 #tab-dashboard .db-dot { fill: var(--db-dot); stroke-width: 2.5; } #tab-dashboard .db-dot.a { stroke: var(--db-a); } #tab-dashboard .db-dot.b { stroke: var(--db-b); }
 #tab-dashboard .db-bl { font-size: 12px; }
+#tab-dashboard .db-vl { font-size: 11.5px; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
+#tab-dashboard .db-vl.a { fill: var(--db-a); } #tab-dashboard .db-vl.b { fill: var(--db-b); }
+:root:not([data-theme="dark"]) #tab-dashboard .db-vl { stroke: #fff; } :root[data-theme="dark"] #tab-dashboard .db-vl { stroke: #0c1740; }
 #tab-dashboard .db-bar { filter: var(--db-glow); }
 #tab-dashboard .db-hit { fill: transparent; cursor: crosshair; } #tab-dashboard .db-hit:hover { fill: rgba(120,160,255,.08); }
 #tab-dashboard .db-dtrack { stroke: var(--db-track); }
@@ -104,21 +109,23 @@ html body #tab-dashboard .db-sh em { font-weight: 700; }
 #dbTip span { display: block; white-space: nowrap; } #dbTip i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 7px; } #dbTip em { font-style: normal; font-weight: 700; }
 
 /* ---------- FSC / โดนัท ---------- */
-html body #tab-dashboard .fsc { display: flex; flex-direction: column; gap: 14px; }
-html body #tab-dashboard .fb { border-radius: 18px; padding: 16px 18px; color: #fff; }
+html body #tab-dashboard .fsc { display: flex; flex-direction: column; gap: 12px; }
+html body #tab-dashboard .fsc .fb { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+html body #tab-dashboard .fb { border-radius: 16px; padding: 12px 18px; color: #fff; }
 html body #tab-dashboard .fb.f1 { background: var(--db-f1); } html body #tab-dashboard .fb.f2 { background: var(--db-f2); }
 html body #tab-dashboard .fb h4 { margin: 0; font-size: 15px; color: #fff; }
 html body #tab-dashboard .fb .row { display: flex; gap: 22px; margin-top: 8px; }
 html body #tab-dashboard .fb .row div { font-size: 12.5px; color: #fff; opacity: .95; } html body #tab-dashboard .fb .row b { display: block; font-size: 26px; color: #fff; }
 html body #tab-dashboard .rings { display: flex; justify-content: space-around; }
 html body #tab-dashboard .rings > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12.5px; color: var(--db-sub); white-space: nowrap; }
-html body #tab-dashboard .dwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-html body #tab-dashboard .db-sr { display: grid; grid-template-columns: 14px 48px 1fr auto; gap: 8px; align-items: center; width: 100%; padding: 7px 0; border-bottom: 1px dashed var(--db-dash); font-size: 13.5px; }
+html body #tab-dashboard .dwrap { display: flex; align-items: center; gap: 12px; height: calc(100% - 38px); }
+html body #tab-dashboard .db-srs { flex: 1; min-width: 0; }
+html body #tab-dashboard .db-sr { display: grid; grid-template-columns: 12px 40px 1fr auto; gap: 6px; align-items: center; width: 100%; padding: 7px 0; border-bottom: 1px dashed var(--db-dash); font-size: 13.5px; }
 html body #tab-dashboard .db-sr:last-child { border: 0; } html body #tab-dashboard .db-sr i { width: 12px; height: 12px; border-radius: 4px; }
-html body #tab-dashboard .db-sr b { color: var(--db-strong); } html body #tab-dashboard .db-sr span { text-align: right; color: var(--db-sub); } html body #tab-dashboard .db-sr em { font-style: normal; min-width: 58px; text-align: right; color: var(--db-strong); }
+html body #tab-dashboard .db-sr b { color: var(--db-strong); } html body #tab-dashboard .db-sr span { display: none; } html body #tab-dashboard .db-sr em { font-style: normal; min-width: 58px; text-align: right; color: var(--db-strong); }
 
 /* ---------- Top 5 ---------- */
-html body #tab-dashboard .rk { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--db-dash); }
+html body #tab-dashboard .rk { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--db-dash); }
 html body #tab-dashboard .rk:last-child { border: 0; }
 html body #tab-dashboard .no { width: 30px; height: 30px; border-radius: 10px; background: var(--db-track); color: var(--db-sub); display: grid; place-items: center; font-size: 14px; }
 html body #tab-dashboard .no.n0 { background: var(--db-medal); color: #fff; } html body #tab-dashboard .no.n1 { background: linear-gradient(135deg,#c3d0e8,#8497b8); color: #fff; } html body #tab-dashboard .no.n2 { background: linear-gradient(135deg,#e39a63,#c0723a); color: #fff; }
