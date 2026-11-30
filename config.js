@@ -15,6 +15,7 @@ window.APP_CONFIG = {
   // เมนูซ้าย: จัดกลุ่มตามนี้ (tab = หน้าเดิม, sec = ส่วนในหน้าตั้งค่า)
   menu: [
     { id: 'buy', title: 'จัดซื้อม้วนกระดาษ', icon: 'cart', img: 'img/turntable.jpg', items: [
+      { tab: 'dashboard',      title: 'Dashboard',                              icon: 'chart' },
       { tab: 'matrix',         title: 'ระดับ Stock ม้วนกระดาษ',                 icon: 'levels' },
       { tab: 'receive',        title: 'รายงานสั่งซื้อม้วนกระดาษประจำวัน',        icon: 'clipboard' },
       { tab: 'alert',          title: 'สั่งซื้อม้วนกระดาษประจำวัน',              icon: 'bell' },
