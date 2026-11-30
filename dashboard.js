@@ -90,7 +90,7 @@
     let poCount = 0, headerOnly = !!pos._headerOnly;
 
     pos.forEach(p => {
-      const st = String(p.st || '').toLowerCase(); if (st === 'cancelled' || st === 'deleted') return;
+      const st = String(p.st || '').toLowerCase(); if (st !== 'saved' && st !== 'sent') return;   // นับเฉพาะ PO ที่ Saved แล้ว (Sent = ส่งต่อจาก Saved)
       const m = parseInt(String(p.d).slice(5, 7), 10); if (!(m in idx) || String(p.d).slice(0, 4) != yr) return;
       if (S.sup !== 'ALL' && p.sup !== S.sup) return;
       const i = idx[m]; poCount++;
@@ -152,6 +152,8 @@
     return { max: step * 4, step };
   };
   const supCol = s => SUP_COLOR[s] || 'var(--db-ot)';
+  const SUP_BG = { MKP: 'rgba(31,209,143,.18)', EKP: 'rgba(255,147,49,.18)', SCK: 'rgba(52,164,255,.18)', SCGP: 'rgba(52,164,255,.18)' };
+  const supBg = s => SUP_BG[s] || 'rgba(154,167,196,.2)';
   const W = 1090, L = 56, R = 18, TP = 22, BT = 32; let H = 250;
 
   function axisSvg(mn, mx, step, f) {
@@ -175,13 +177,13 @@
     const xs = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
     const Y = v => TP + (1 - (v - mn) / (mx - mn)) * (H - TP - BT);
     const pp = C.buyTot.map((v, i) => [xs(i), Y(v)]), qq = C.prod.map((v, i) => [xs(i), Y(v)]);
-    const dots = (a, cls) => a.map(p => `<circle class="db-dot ${cls}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5"/>`).join('');
+    const dots = (a, cls) => a.map(p => `<circle class="db-dot ${cls}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3"/>`).join('');
     const gw = n === 1 ? W - L - R : (W - L - R) / (n - 1);
     const vals = C.months.map((m, i) => {
       const hiBuy = C.buyTot[i] >= C.prod[i];
-      const lab = (v, y, cls, py) => v > 0 ? `<text class="db-vl ${cls}" x="${xs(i).toFixed(1)}" y="${(y > H - BT - 6 ? py - 11 : y).toFixed(1)}" text-anchor="middle">${fmt(v, 1)}</text>` : '';
+      const lab = (v, y, cls, py) => v > 0 ? `<text class="db-vl ${cls}" x="${xs(i).toFixed(1)}" y="${(y > H - BT - 7 ? py - 10 : y).toFixed(1)}" text-anchor="middle">${fmt(v, 3)}</text>` : '';
       const yb = Y(C.buyTot[i]), yq = Y(C.prod[i]);
-      return lab(C.buyTot[i], hiBuy ? yb - 11 : yb + 19, 'a', yb) + lab(C.prod[i], hiBuy ? yq + 19 : yq - 11, 'b', yq);
+      return lab(C.buyTot[i], hiBuy ? yb - 10 : yb + 20, 'a', yb) + lab(C.prod[i], hiBuy ? yq + 20 : yq - 10, 'b', yq);
     }).join('');
     const hits = C.months.map((m, i) => {
       const tip = `<b>${TH_M[m - 1]} ${S.year + 543}</b><span><i style="background:var(--db-a)"></i>สั่งซื้อ <em>${fmt(C.buyTot[i], 3)}</em> ตัน</span><span><i style="background:var(--db-b)"></i>ผลิต <em>${fmt(C.prod[i], 3)}</em> ตัน</span><span>ผลต่าง <em>${fmt(C.buyTot[i] - C.prod[i], 3)}</em> ตัน</span>`;
@@ -191,14 +193,14 @@
       ${axisSvg(mn, mx, step, v => fmt(v, 0))}${monthLabels(C, xs)}
       <path d="${mono(pp)} L${xs(n - 1).toFixed(1)} ${H - BT} L${xs(0).toFixed(1)} ${H - BT} Z" fill="url(#dbGa)"/>
       <path class="db-ln db-lnA" d="${mono(pp)}"/><path class="db-ln db-lnB" d="${mono(qq)}"/>${dots(pp, 'a')}${dots(qq, 'b')}${vals}${hits}</svg>`;
-    const diff = C.months.map((m, i) => { const d = C.buyTot[i] - C.prod[i]; return `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d, 0)}</span>`; }).join('');
+    const diff = C.months.map((m, i) => { const d = C.buyTot[i] - C.prod[i]; return `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d, 3)}</span>`; }).join('');
     return svg + `<div class="db-df" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em>ผลต่าง</em>${diff}<i></i></div>`;
   }
 
   function barChart(C) {
-    H = 235;
+    H = 250;
     const n = C.n, sups = C.sups;
-    const hi = Math.max(0, ...sups.map(s => Math.max(0, ...C.buy[s]))), sc = niceScale(hi * 1.18);
+    const hi = Math.max(0, ...sups.map(s => Math.max(0, ...C.buy[s]))), sc = niceScale(hi * 1.45);
     const xs = i => L + (i + .5) * (W - L - R) / n, GW = (W - L - R) / n;
     const k = Math.max(sups.length, 1), bw = Math.min(30, GW / (k + 1.1)), gap = 4;
     const Y = v => TP + (1 - v / sc.max) * (H - TP - BT);
@@ -208,14 +210,14 @@
       sups.forEach((s, j) => {
         const v = C.buy[s][i], cx = xs(i) + (j - (k - 1) / 2) * (bw + gap), y = Y(v), h = Math.max(H - BT - y, 0);
         bars += `<rect class="db-bar" style="fill:url(#dbG_${s})" x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5"/>`;
-        if (v > 0) bars += `<text class="db-bl" style="fill:${supCol(s)}" transform="translate(${(cx + 4).toFixed(1)},${(y - 7).toFixed(1)}) rotate(-90)">${fmt(v, 1)}</text>`;
+        if (v > 0) bars += `<text class="db-bl" style="fill:${supCol(s)}" transform="translate(${(cx + 4).toFixed(1)},${(y - 7).toFixed(1)}) rotate(-90)">${fmt(v, 3)}</text>`;
         tip += `<span><i style="background:${supCol(s)}"></i>${esc(s)} <em>${fmt(v, 3)}</em> ตัน (${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) : '0.0'}%)</span>`;
       });
       bars += `<rect class="db-hit" data-tip="${esc(tip)}" x="${(xs(i) - GW / 2).toFixed(1)}" y="${TP}" width="${GW.toFixed(1)}" height="${H - TP - BT}"/>`;
     }
     const defs = sups.map(s => `<linearGradient id="dbG_${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${supCol(s)}"/><stop offset="1" style="stop-color:${supCol(s)};stop-opacity:.45"/></linearGradient>`).join('');
     const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs>${defs}</defs>${axisSvg(0, sc.max, sc.step, v => fmt(v, 0))}${monthLabels(C, xs)}${bars}</svg>`;
-    const rows = sups.map(s => `<div class="db-df db-sh" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em style="color:${supCol(s)}">${esc(s)} %</em>${C.buy[s].map((v, i) => `<span style="--c:${supCol(s)}">${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) : '0.0'}%</span>`).join('')}<i></i></div>`).join('');
+    const rows = sups.map(s => `<div class="db-df db-sh" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em style="color:${supCol(s)}">${esc(s)} %</em>${C.buy[s].map((v, i) => `<span style="--c:${supCol(s)};--cb:${supBg(s)}">${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) : '0.0'}%</span>`).join('')}<i></i></div>`).join('');
     return svg + rows;
   }
 
@@ -223,8 +225,8 @@
     const tot = C.sups.map(s => C.buy[s].reduce((a, b) => a + b, 0)), T0 = tot.reduce((a, b) => a + b, 0);
     const r = 62, Cc = 2 * Math.PI * r; let off = 0;
     const seg = T0 > 0 ? C.sups.map((s, i) => { const fr = tot[i] / T0; const e = `<circle class="db-dseg" style="stroke:${supCol(s)}" cx="90" cy="90" r="${r}" stroke-width="20" fill="none" stroke-dasharray="${Math.max(Cc * fr - 3, 0.5).toFixed(1)} ${Cc.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 90 90)"/>`; off += Cc * fr; return e; }).join('') : '';
-    const rows = C.sups.map((s, i) => `<div class="db-sr"><i style="background:${supCol(s)}"></i><b>${esc(s)}</b><span>${fmt(tot[i], 1)} ตัน</span><em>${T0 > 0 ? fmt(tot[i] / T0 * 100, 2) : '0.00'}%</em></div>`).join('');
-    return `<svg width="150" height="150" viewBox="0 0 180 180"><circle class="db-dtrack" cx="90" cy="90" r="${r}" fill="none" stroke-width="20"/>${seg}<text class="db-dt1" x="90" y="86" text-anchor="middle">รวม</text><text class="db-dt2" x="90" y="108" text-anchor="middle">${T0 >= 1000 ? fmt(T0 / 1000, 1) + 'k' : fmt(T0, 1)}</text></svg><div class="db-srs">${rows}</div>`;
+    const rows = C.sups.map((s, i) => `<div class="db-sr"><i style="background:${supCol(s)}"></i><b>${esc(s)}</b><span>${fmt(tot[i], 3)} ตัน</span><em>${T0 > 0 ? fmt(tot[i] / T0 * 100, 2) : '0.00'}%</em></div>`).join('');
+    return `<svg width="150" height="150" viewBox="0 0 180 180"><circle class="db-dtrack" cx="90" cy="90" r="${r}" fill="none" stroke-width="20"/>${seg}<text class="db-dt1" x="90" y="86" text-anchor="middle">รวม</text><text class="db-dt2" x="90" y="108" text-anchor="middle">${fmt(T0, 3)}</text></svg><div class="db-srs">${rows}</div>`;
   }
 
   function ring(p, cls, label) {
@@ -243,7 +245,7 @@
   function rank(rows, cls, unit, prefix = '') {
     if (!rows.length) return '<div class="db-empty">ยังไม่มีข้อมูลในช่วงที่เลือก</div>';
     const m = rows[0][1] || 1;
-    return rows.map((r, i) => `<div class="rk"><span class="no n${i}">${i + 1}</span><div class="rn"><b>${esc(prefix + r[0])}</b><div class="bar"><u class="${cls}" style="width:${(r[1] / m * 100).toFixed(0)}%"></u></div></div><div class="rv">${fmt(r[1], 1)}<small>${unit}</small></div></div>`).join('');
+    return rows.map((r, i) => `<div class="rk"><span class="no n${i}">${i + 1}</span><div class="rn"><b>${esc(prefix + r[0])}</b><div class="bar"><u class="${cls}" style="width:${(r[1] / m * 100).toFixed(0)}%"></u></div></div><div class="rv">${fmt(r[1], 3)}<small>${unit}</small></div></div>`).join('');
   }
 
   function priceTable(C) {
@@ -289,8 +291,8 @@
 
     root.innerHTML = note + `
       <div class="kp">
-        ${kpi('a', IC_BOX, 'สั่งซื้อรวม' + suffix, fmt(buyAll, 3), 'PO ทั้งหมด ' + C.poCount.toLocaleString() + ' ใบ', C.buyTot)}
-        ${kpi('b', IC_FAC, 'ผลิตรวม' + suffix, fmt(prodAll, 3), 'ผลต่าง (สั่งซื้อ − ผลิต) ' + (diffAll >= 0 ? '+' : '') + fmt(diffAll, 1) + ' ตัน', C.prod)}
+        ${kpi('a', IC_BOX, 'สั่งซื้อรวม' + suffix, fmt(buyAll, 3), 'PO ที่ Saved แล้ว ' + C.poCount.toLocaleString() + ' ใบ', C.buyTot)}
+        ${kpi('b', IC_FAC, 'ผลิตรวม' + suffix, fmt(prodAll, 3), 'ผลต่าง (สั่งซื้อ − ผลิต) ' + (diffAll >= 0 ? '+' : '') + fmt(diffAll, 3) + ' ตัน', C.prod)}
         ${supCards}
       </div>
       <div class="g g2">
@@ -357,6 +359,7 @@
     });
     $('dbRefresh').onclick = () => load(true);
     $('dbPrint').onclick = () => window.print();
+    $('dbImg').onclick = exportImage;
     // ป้ายบอกค่าเมื่อชี้เมาส์ที่กราฟ
     const tip = document.createElement('div'); tip.id = 'dbTip'; document.body.appendChild(tip);
     root.addEventListener('mousemove', e => {
@@ -367,6 +370,38 @@
       tip.style.left = x + 'px'; tip.style.top = Math.max(e.clientY - tip.offsetHeight - 12, 8) + 'px';
     });
     root.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  }
+
+  // ---------- Export เป็นรูปภาพ (ทั้งหน้าต่าง) ----------
+  function loadLib() {
+    return new Promise((res, rej) => {
+      if (window.htmlToImage) return res();
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+      sc.onload = () => window.htmlToImage ? res() : rej(new Error('โหลดตัวสร้างรูปไม่สำเร็จ'));
+      sc.onerror = () => rej(new Error('โหลดตัวสร้างรูปไม่สำเร็จ (ตรวจอินเทอร์เน็ต)'));
+      document.head.appendChild(sc);
+    });
+  }
+  async function exportImage() {
+    const btn = $('dbImg'), node = $('tab-dashboard'); if (!btn || !node) return;
+    const old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ กำลังสร้างรูป…';
+    try {
+      await loadLib();
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const url = await window.htmlToImage.toPng(node, {
+        pixelRatio: 2, cacheBust: true, backgroundColor: dark ? '#060c22' : '#eaf1fd',
+        filter: n => !(n.classList && (n.classList.contains('db-btns') || n.id === 'dbTip'))
+      });
+      const a = document.createElement('a');
+      const d = new Date(), pad = x => String(x).padStart(2, '0');
+      a.download = 'Dashboard_PaperRoll_' + S.year + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.png';
+      a.href = url; document.body.appendChild(a); a.click(); a.remove();
+      if (typeof showToast === 'function') showToast('✅ บันทึกรูป Dashboard แล้ว', 'ok', 2500);
+    } catch (e) {
+      console.error('[dashboard] export image', e);
+      if (typeof showToast === 'function') showToast('❌ สร้างรูปไม่สำเร็จ: ' + (e.message || e), 'err', 4000); else alert('สร้างรูปไม่สำเร็จ: ' + (e.message || e));
+    } finally { btn.disabled = false; btn.textContent = old; }
   }
 
   window.initDashboardTab = function () { bind(); renderFilters(); load(false); };
