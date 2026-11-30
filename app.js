@@ -316,6 +316,7 @@ function showApp() {
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin()));
   if (!HAS_EDGE_FUNCTION) $('accUsersWrap').classList.add('hidden');
   refreshAll();
+  const homeBtn = document.querySelector('.sb-item[data-tab="home"]'); if (homeBtn) homeBtn.click();   // เข้าสู่ระบบแล้วเริ่มที่หน้าหลัก
 }
 
 $('loginBtn').onclick = async () => {
@@ -342,7 +343,7 @@ $('logoutBtn').onclick = async () => {
 };
 
 // ================= TABS =================
-const TAB_LIST = ['matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue'];
+const TAB_LIST = ['home','matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue'];
 
 document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
   btn.onclick = () => {
