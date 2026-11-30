@@ -389,8 +389,11 @@
     try {
       await loadLib();
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const PAD = 32, w = node.offsetWidth, h = node.offsetHeight;   // เว้นขอบรอบรูป ไม่ให้เนื้อหาชิดขอบ
       const url = await window.htmlToImage.toPng(node, {
         pixelRatio: 2, cacheBust: true, backgroundColor: dark ? '#060c22' : '#eaf1fd',
+        width: w + PAD * 2, height: h + PAD * 2,
+        style: { boxSizing: 'content-box', width: w + 'px', margin: '0', padding: PAD + 'px', transform: 'none' },
         filter: n => !(n.classList && (n.classList.contains('db-btns') || n.id === 'dbTip'))
       });
       const a = document.createElement('a');
