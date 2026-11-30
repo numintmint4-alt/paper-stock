@@ -251,6 +251,16 @@ async function loadReservations() {
         d.setDate(d.getDate() + 1);
         const nextDayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+        // 2.5 ต่ออายุเซสชันก่อน (พักนานแล้วกลับมา โทเคนหมดอายุ ฐานข้อมูลจะตอบว่างเปล่า)
+        if (window.ensureFreshSession) {
+            const ok = await window.ensureFreshSession();
+            if (mySeq !== resLoadSeq) return;
+            if (!ok) {
+                tbody.innerHTML = '<tr><td colspan="100%" style="text-align:center;color:#dc2626;padding:30px;">เซสชันหมดอายุ (พักหน้าจอนาน) กรุณาเข้าสู่ระบบใหม่<br><button type="button" class="primary" style="margin-top:12px;padding:8px 18px" onclick="location.reload()">🔄 โหลดหน้าใหม่</button></td></tr>';
+                return;
+            }
+        }
+
         // 3. ดึง Master + การจอง + Audit Log "พร้อมกัน" (เดิมดึงทีละชุด ช้ากว่า)
         //    การจอง: สะสมทุกสถานะ ตั้งแต่อดีตถึงวันที่เลือก (แบ่งหน้าละ 1,000 แถว เรียงด้วย id)
         //    Log: ใช้ .lt กับ 00:00 ของ "วันถัดไป" ตามเวลาไทย (+07:00)
@@ -282,8 +292,10 @@ async function loadReservations() {
         if (dateLabel) {
             const dLabel = new Date(filterDate + 'T00:00:00');
             const dateStr = dLabel.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
-            dateLabel.innerHTML = `ตารางการจองม้วนกระดาษ ณ วันที่ : <span style="color: var(--primary);">${dateStr}</span>`;
+            dateLabel.innerHTML = `ตารางการจองม้วนกระดาษ ณ วันที่ : <span style="color: var(--primary);">${dateStr}</span>` +
+                ` <small style="font-size:12px;color:#94a3b8;font-weight:500;margin-left:8px">(โหลดแล้ว: การจอง ${resState.data.length} แถว · ตัดยอด ${resState.logs.length} แถว)</small>`;
         }
+        console.log('[reservations] filterDate=', filterDate, 'จอง=', resState.data.length, 'log=', resState.logs.length, 'master=', (window.fcState.masterData || []).length);
 
         renderReservationsTable();
 
