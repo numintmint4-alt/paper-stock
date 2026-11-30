@@ -295,6 +295,24 @@ function toggleAcc(head, bodyId) {
   }
 }
 
+// ================= SESSION: ต่ออายุอัตโนมัติ (พักนานแล้วกลับมา) =================
+// พักจอนานๆ โทเคนหมดอายุ -> ถ้าไม่ต่ออายุ ฐานข้อมูลจะตอบ "ว่าง" โดยไม่มี error (ตารางโล่ง)
+// คืนค่า true = พร้อมใช้งาน, false = ต้องเข้าสู่ระบบใหม่
+window.ensureFreshSession = async function () {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const expMs = session ? (session.expires_at || 0) * 1000 : 0;
+    if (session && expMs - Date.now() > 60000) return true;       // ยังเหลือเกิน 1 นาที
+    if (session && !session.expires_at) return true;              // ไม่มีข้อมูลหมดอายุ ถือว่าใช้ได้
+    const { data, error } = await supabase.auth.refreshSession();
+    if (data && data.session && !error) return true;
+    return !!(session && expMs > Date.now());                     // ต่ออายุไม่สำเร็จ แต่โทเคนเดิมยังไม่หมด ใช้ต่อได้
+  } catch (e) { console.warn('ensureFreshSession:', e); return false; }
+};
+// กลับมาเปิดหน้าเว็บหลังพัก -> ต่ออายุทันที
+document.addEventListener('visibilitychange', () => { if (!document.hidden && currentUser) window.ensureFreshSession(); });
+window.addEventListener('online', () => { if (currentUser) window.ensureFreshSession(); });
+
 // ================= AUTH =================
 async function initSession() {
   const { data: { session } } = await supabase.auth.getSession();
