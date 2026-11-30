@@ -103,8 +103,8 @@
         buyTot[i] += t; if (isFSC(it.g)) buyFsc[i] += t;
         const g = String(it.g || '-'); grades[g] = (grades[g] || 0) + t;
         const sz = String(it.s || '-'); sizes[sz] = (sizes[sz] || 0) + t;
-        const pr = num(it.pr);
-        if (pr > 0) { const o = (priceG[g] = priceG[g] || { tot: 0, byM: {} }); o.tot += kg; const c = (o.byM[i] = o.byM[i] || { a: 0, kg: 0 }); c.a += pr * kg; c.kg += kg; }
+        const pr = num(it.pr), qb = String(it.qb == null ? 'normal' : it.qb).toLowerCase();
+        if (pr > 0 && qb === 'normal') { const o = (priceG[g] = priceG[g] || { tot: 0, byM: {} }); o.tot += kg; const c = (o.byM[i] = o.byM[i] || { a: 0, kg: 0 }); c.a += pr * kg; c.kg += kg; }
       });
     });
 
@@ -129,6 +129,22 @@
     }
     return d;
   };
+  // เส้นโค้งแบบ monotone: เรียบแต่ไม่พุ่งเกิน/ต่ำกว่าข้อมูลจริง
+  const mono = (pts) => {
+    const n = pts.length; if (n < 2) return pts.length ? 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1) : '';
+    const dx = [], sl = [], m = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; sl[i] = (pts[i + 1][1] - pts[i][1]) / (dx[i] || 1); }
+    m[0] = sl[0]; m[n - 1] = sl[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (sl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      const a = m[i] / sl[i], b = m[i + 1] / sl[i], h = Math.hypot(a, b);
+      if (h > 3) { const t = 3 / h; m[i] = t * a * sl[i]; m[i + 1] = t * b * sl[i]; }
+    }
+    let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 0; i < n - 1; i++) d += 'C' + (pts[i][0] + dx[i] / 3).toFixed(1) + ' ' + (pts[i][1] + m[i] * dx[i] / 3).toFixed(1) + ',' + (pts[i + 1][0] - dx[i] / 3).toFixed(1) + ' ' + (pts[i + 1][1] - m[i + 1] * dx[i] / 3).toFixed(1) + ',' + pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1);
+    return d;
+  };
   const niceScale = (mx) => {
     if (!(mx > 0)) return { max: 1, step: .25 };
     const raw = mx * 1.12 / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
@@ -136,7 +152,7 @@
     return { max: step * 4, step };
   };
   const supCol = s => SUP_COLOR[s] || 'var(--db-ot)';
-  const W = 1090, H = 330, L = 56, R = 18, TP = 22, BT = 34;
+  const W = 1090, L = 56, R = 18, TP = 22, BT = 32; let H = 250;
 
   function axisSvg(mn, mx, step, f) {
     let g = '';
@@ -149,6 +165,7 @@
   const monthLabels = (C, xs) => C.months.map((m, i) => `<text class="db-ml" x="${xs(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${TH_M[m - 1]}</text>`).join('');
 
   function lineChart(C) {
+    H = 250;
     const n = C.n, all = C.buyTot.concat(C.prod), hi = Math.max(...all, 0), lo = Math.min(...all.filter(v => v > 0), hi);
     let mn = 0, mx, step;
     if (hi > 0 && lo / hi > .55) { // ข้อมูลใกล้กัน → ไม่เริ่มจาก 0 เพื่อให้เห็นความต่าง
@@ -160,19 +177,26 @@
     const pp = C.buyTot.map((v, i) => [xs(i), Y(v)]), qq = C.prod.map((v, i) => [xs(i), Y(v)]);
     const dots = (a, cls) => a.map(p => `<circle class="db-dot ${cls}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5"/>`).join('');
     const gw = n === 1 ? W - L - R : (W - L - R) / (n - 1);
+    const vals = C.months.map((m, i) => {
+      const hiBuy = C.buyTot[i] >= C.prod[i];
+      const lab = (v, y, cls, py) => v > 0 ? `<text class="db-vl ${cls}" x="${xs(i).toFixed(1)}" y="${(y > H - BT - 6 ? py - 11 : y).toFixed(1)}" text-anchor="middle">${fmt(v, 1)}</text>` : '';
+      const yb = Y(C.buyTot[i]), yq = Y(C.prod[i]);
+      return lab(C.buyTot[i], hiBuy ? yb - 11 : yb + 19, 'a', yb) + lab(C.prod[i], hiBuy ? yq + 19 : yq - 11, 'b', yq);
+    }).join('');
     const hits = C.months.map((m, i) => {
       const tip = `<b>${TH_M[m - 1]} ${S.year + 543}</b><span><i style="background:var(--db-a)"></i>สั่งซื้อ <em>${fmt(C.buyTot[i], 3)}</em> ตัน</span><span><i style="background:var(--db-b)"></i>ผลิต <em>${fmt(C.prod[i], 3)}</em> ตัน</span><span>ผลต่าง <em>${fmt(C.buyTot[i] - C.prod[i], 3)}</em> ตัน</span>`;
       return `<rect class="db-hit" data-tip="${esc(tip)}" x="${(xs(i) - gw / 2).toFixed(1)}" y="${TP}" width="${gw.toFixed(1)}" height="${H - TP - BT}"/>`;
     }).join('');
     const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs><linearGradient id="dbGa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="db-sa"/><stop offset="1" class="db-sa0"/></linearGradient></defs>
       ${axisSvg(mn, mx, step, v => fmt(v, 0))}${monthLabels(C, xs)}
-      <path d="${smooth(pp)} L${xs(n - 1).toFixed(1)} ${H - BT} L${xs(0).toFixed(1)} ${H - BT} Z" fill="url(#dbGa)"/>
-      <path class="db-ln db-lnA" d="${smooth(pp)}"/><path class="db-ln db-lnB" d="${smooth(qq)}"/>${dots(pp, 'a')}${dots(qq, 'b')}${hits}</svg>`;
+      <path d="${mono(pp)} L${xs(n - 1).toFixed(1)} ${H - BT} L${xs(0).toFixed(1)} ${H - BT} Z" fill="url(#dbGa)"/>
+      <path class="db-ln db-lnA" d="${mono(pp)}"/><path class="db-ln db-lnB" d="${mono(qq)}"/>${dots(pp, 'a')}${dots(qq, 'b')}${vals}${hits}</svg>`;
     const diff = C.months.map((m, i) => { const d = C.buyTot[i] - C.prod[i]; return `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d, 0)}</span>`; }).join('');
     return svg + `<div class="db-df" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em>ผลต่าง</em>${diff}<i></i></div>`;
   }
 
   function barChart(C) {
+    H = 235;
     const n = C.n, sups = C.sups;
     const hi = Math.max(0, ...sups.map(s => Math.max(0, ...C.buy[s]))), sc = niceScale(hi * 1.18);
     const xs = i => L + (i + .5) * (W - L - R) / n, GW = (W - L - R) / n;
@@ -200,7 +224,7 @@
     const r = 62, Cc = 2 * Math.PI * r; let off = 0;
     const seg = T0 > 0 ? C.sups.map((s, i) => { const fr = tot[i] / T0; const e = `<circle class="db-dseg" style="stroke:${supCol(s)}" cx="90" cy="90" r="${r}" stroke-width="20" fill="none" stroke-dasharray="${Math.max(Cc * fr - 3, 0.5).toFixed(1)} ${Cc.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 90 90)"/>`; off += Cc * fr; return e; }).join('') : '';
     const rows = C.sups.map((s, i) => `<div class="db-sr"><i style="background:${supCol(s)}"></i><b>${esc(s)}</b><span>${fmt(tot[i], 1)} ตัน</span><em>${T0 > 0 ? fmt(tot[i] / T0 * 100, 2) : '0.00'}%</em></div>`).join('');
-    return `<svg width="180" height="180" viewBox="0 0 180 180"><circle class="db-dtrack" cx="90" cy="90" r="${r}" fill="none" stroke-width="20"/>${seg}<text class="db-dt1" x="90" y="86" text-anchor="middle">รวม</text><text class="db-dt2" x="90" y="108" text-anchor="middle">${T0 >= 1000 ? fmt(T0 / 1000, 1) + 'k' : fmt(T0, 1)}</text></svg>${rows}`;
+    return `<svg width="150" height="150" viewBox="0 0 180 180"><circle class="db-dtrack" cx="90" cy="90" r="${r}" fill="none" stroke-width="20"/>${seg}<text class="db-dt1" x="90" y="86" text-anchor="middle">รวม</text><text class="db-dt2" x="90" y="108" text-anchor="middle">${T0 >= 1000 ? fmt(T0 / 1000, 1) + 'k' : fmt(T0, 1)}</text></svg><div class="db-srs">${rows}</div>`;
   }
 
   function ring(p, cls, label) {
@@ -226,15 +250,17 @@
     const n = C.n;
     const rows = Object.entries(C.priceG).sort((a, b) => b[1].tot - a[1].tot).slice(0, 10);
     if (!rows.length) return `<div class="db-empty">${C.headerOnly ? 'ต้องรันไฟล์ dashboard.sql ก่อน จึงจะเห็นราคาแยกเกรด' : 'ยังไม่มีข้อมูลราคาในช่วงที่เลือก'}</div>`;
-    let h = `<table class="db-pt"><thead><tr><th></th>${C.months.map(m => `<th>${TH_M[m - 1]}</th>`).join('')}<th>แนวโน้ม</th><th>เทียบเดือนแรก</th></tr></thead><tbody>`;
+    const cols = []; for (let i = 0; i < n; i++) if (rows.some(([, o]) => o.byM[i])) cols.push(i);
+    const lastCol = cols[cols.length - 1];
+    let h = `<table class="db-pt"><thead><tr><th></th>${cols.map(i => `<th>${TH_M[C.months[i] - 1]}</th>`).join('')}<th>แนวโน้ม</th><th>เทียบเดือนแรก</th></tr></thead><tbody>`;
     rows.forEach(([g, o]) => {
-      const v = Array.from({ length: n }, (_, i) => o.byM[i] ? o.byM[i].a / o.byM[i].kg : null);
+      const v = cols.map(i => o.byM[i] ? o.byM[i].a / o.byM[i].kg : null);
       const have = v.filter(x => x != null), lo = Math.min(...have), hi = Math.max(...have);
-      const firstI = v.findIndex(x => x != null), lastI = v.length - 1 - [...v].reverse().findIndex(x => x != null);
+      const firstI = v.findIndex(x => x != null), lastI = v.length - 1 - [...v].reverse().findIndex(x => x != null), curI = cols.length - 1;
       const ch = have.length > 1 ? v[lastI] - v[firstI] : 0;
       const col = ch > 0 ? 'var(--db-bad)' : 'var(--db-good)';
-      const pts = have.length > 1 ? v.map((x, i) => x == null ? null : [i * 100 / Math.max(n - 1, 1), 26 - (x - lo) / (hi - lo || 1) * 22]).filter(Boolean) : [];
-      h += `<tr><th>${esc(g)}</th>${v.map((x, i) => `<td class="${x == null ? 'na' : (have.length > 1 && x === lo ? 'mn' : have.length > 1 && x === hi ? 'mx' : '')}${i === lastI && x != null ? ' cur' : ''}">${x == null ? '–' : x.toFixed(2)}</td>`).join('')}` +
+      const pts = have.length > 1 ? v.map((x, i) => x == null ? null : [i * 100 / Math.max(cols.length - 1, 1), 26 - (x - lo) / (hi - lo || 1) * 22]).filter(Boolean) : [];
+      h += `<tr><th>${esc(g)}</th>${v.map((x, i) => `<td class="${x == null ? 'na' : (have.length > 1 && x === lo ? 'mn' : have.length > 1 && x === hi ? 'mx' : '')}${i === curI ? ' cur' : ''}">${x == null ? '–' : x.toFixed(2)}</td>`).join('')}` +
         `<td class="spk">${pts.length > 1 ? `<svg width="100" height="30"><path d="${smooth(pts)}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/></svg>` : ''}</td>` +
         `<td class="chg">${have.length > 1 ? `<span class="${ch > 0 ? 'dn' : 'up'}">${ch > 0 ? '▲ +' : ch < 0 ? '▼ ' : ''}${ch.toFixed(2)}</span>` : '–'}</td></tr>`;
     });
@@ -243,7 +269,7 @@
 
   // ---------- วาดหน้า ----------
   function kpi(cls, icon, title, val, sub, arr, color) {
-    return `<div class="k ${cls}" style="${color ? '--c:' + color : ''}"><div class="kic">${icon}</div><div class="kt">${title}</div><div class="kv">${val}<small>ตัน</small></div><div class="ks">${sub}</div><div class="ksp">${spark(arr, cls === 'a' || cls === 'b' ? '#fff' : color)}</div></div>`;
+    return `<div class="k ${cls}" style="${color ? '--c:' + color : ''}"><div class="kh"><div class="kic">${icon}</div><div class="kt">${title}</div></div><div class="kv">${val}<small>ตัน</small></div><div class="ks">${sub}</div><div class="ksp">${spark(arr, cls === 'a' || cls === 'b' ? '#fff' : color)}</div></div>`;
   }
   const IC_BOX = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>';
   const IC_FAC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2"/><path d="M7 10V5h4v5M15 10V7h3v3"/></svg>';
@@ -271,8 +297,7 @@
         <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ผลิต รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ผลิต</span></div></div>${lineChart(C)}</div>
         <div class="card fsc"><div class="ch"><h3>สัดส่วน FSC</h3></div>
           <div class="fb f1"><h4>FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(fscB, 2)}%</b></div><div>ผลิต<b>${fmt(fscP, 2)}%</b></div></div></div>
-          <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b></div><div>ผลิต<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b></div></div></div>
-          <div class="rings">${ring(fscB, 'db-rg1', 'FSC สั่งซื้อ')}${ring(fscP, 'db-rg2', 'FSC ผลิต')}</div></div>
+          <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b></div><div>ผลิต<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b></div></div></div></div>
       </div>
       <div class="g g2">
         <div class="card"><div class="ch"><h3>สั่งซื้อรายเดือน แยกผู้ขาย (ตัน)</h3><div class="lg">${supLeg}</div></div>${barChart(C)}</div>
