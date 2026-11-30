@@ -1081,5 +1081,13 @@
   html body #poFormBody .po-info-bar .dd-btn { height: 34px; padding: 0 8px 0 16px; font-size: 13.5px; }
   html body #poFormBody .po-info-bar .dd-btn .dd-chev { width: 22px; height: 22px; padding: 5px; }
   html body #poFormBody .add-items-table thead th:nth-child(3), html body #poFormBody .add-items-table tbody td:nth-child(3) { text-align: left !important; padding-left: 12px !important; }
+  /* ===== สรุปม้วนในตะกร้า (แถบล่างหน้าสั่งซื้อประจำวัน) ===== */
+  html body .ac-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  html body .ac-sep { width: 1px; height: 26px; background: #cfdcf3; }
+  html body .ac-sum { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  html:root body .ac-tot { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 190px; padding: 0 18px; border-radius: 99px; background: linear-gradient(90deg,#0b3f95,#1677ff); color: #fff; font-size: 13.5px; font-weight: 700 !important; box-shadow: 0 6px 14px rgba(22,119,255,.35); }
+  html:root body .ac-tot b { font-size: 17px; font-weight: 700 !important; }
+  html:root body .ac-chip { display: inline-flex; align-items: center; justify-content: center; height: 34px; min-width: 150px; padding: 0 16px; border-radius: 99px; color: #fff; font-size: 13.5px; font-weight: 700 !important; white-space: nowrap; }
+  html:root body .ac-empty { display: inline-flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 99px; background: #eef3fb; color: #8aa0c4; font-size: 13.5px; font-weight: 600 !important; }
 }
 @media print { .fc-rail, .fc-pgnav { display: none !important; } .fc-tbl-wrap.fc-pg-hide { display: block !important; } .szh-pop, .sz-hide-btn { display: none !important; } .report-title .dd-btn { display: none !important; } .calc-note { display: none !important; } .ss-share { display: none !important; } .ss-chip { background: none !important; padding: 0 !important; } }
