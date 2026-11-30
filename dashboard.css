@@ -62,7 +62,7 @@ html body #tab-dashboard .k.a:before, html body #tab-dashboard .k.b:before { dis
 html body #tab-dashboard .kh { display: flex; align-items: center; gap: 10px; padding-right: 70px; }
 html body #tab-dashboard .kic { flex: none; width: 38px; height: 38px; border-radius: 12px; background: var(--c); display: grid; place-items: center; box-shadow: 0 8px 18px -6px var(--c); }
 html body #tab-dashboard .k.a .kic, html body #tab-dashboard .k.b .kic { background: rgba(255,255,255,.24); box-shadow: none; }
-html body #tab-dashboard .kt { font-size: 16px; color: var(--db-sub); line-height: 1.25; }
+html body #tab-dashboard .kt { font-size: 18px; color: var(--db-sub); line-height: 1.25; }
 html body #tab-dashboard .kv { margin-top: 6px; font-size: 32px; line-height: 1.2; color: var(--db-strong); }
 html body #tab-dashboard .kv small { margin-left: 5px; font-size: 16px; color: var(--db-mut); }
 html body #tab-dashboard .ks { margin-top: 2px; font-size: 14px; color: var(--c); }
@@ -74,7 +74,7 @@ html body #tab-dashboard .g2 { grid-template-columns: minmax(0,1fr) 340px; }
 html body #tab-dashboard .g3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
 html body #tab-dashboard .card { background: var(--db-card); border: var(--db-bd); border-radius: 20px; padding: 14px 18px 12px; box-shadow: var(--db-sh); margin: 0; }
 html body #tab-dashboard .ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
-html body #tab-dashboard .ch h3 { margin: 0; font-size: 17px; display: flex; gap: 10px; align-items: center; color: var(--db-strong); }
+html body #tab-dashboard .ch h3 { margin: 0; font-size: 20px; display: flex; gap: 10px; align-items: center; color: var(--db-strong); }
 html body #tab-dashboard .ch h3:before { content: ''; width: 5px; height: 20px; border-radius: 4px; background: var(--db-bar); }
 html body #tab-dashboard .lg { display: flex; gap: 16px; font-size: 12.5px; color: var(--db-sub); flex-wrap: wrap; }
 html body #tab-dashboard .lg i { display: inline-block; width: 11px; height: 11px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
@@ -90,7 +90,10 @@ html body #tab-dashboard .lg .g1 { color: var(--db-good); } html body #tab-dashb
 #tab-dashboard .db-lnA { stroke: var(--db-a); } #tab-dashboard .db-lnB { stroke: var(--db-b); }
 #tab-dashboard .db-dot { fill: var(--db-dot); stroke-width: 2.5; } #tab-dashboard .db-dot.a { stroke: var(--db-a); } #tab-dashboard .db-dot.b { stroke: var(--db-b); }
 #tab-dashboard .db-bl { font-size: 13px; }
-#tab-dashboard .db-vl { font-size: 13.5px; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
+#tab-dashboard .db-pl text { font-size: 13px; text-anchor: middle; } #tab-dashboard .db-pl rect { stroke-opacity: .55; stroke-width: 1; }
+#tab-dashboard .db-pl.a text { fill: var(--db-a); } #tab-dashboard .db-pl.a rect { stroke: var(--db-a); } #tab-dashboard .db-pl.b text { fill: var(--db-b); } #tab-dashboard .db-pl.b rect { stroke: var(--db-b); }
+:root:not([data-theme="dark"]) #tab-dashboard .db-pl rect { fill: #fff; } :root[data-theme="dark"] #tab-dashboard .db-pl rect { fill: #0e1b4a; }
+#tab-dashboard .db-df .nd { color: var(--db-sub); background: transparent; }
 #tab-dashboard .db-vl.a { fill: var(--db-a); } #tab-dashboard .db-vl.b { fill: var(--db-b); }
 :root:not([data-theme="dark"]) #tab-dashboard .db-vl { stroke: #fff; } :root[data-theme="dark"] #tab-dashboard .db-vl { stroke: #0c1740; }
 #tab-dashboard .db-bar { filter: var(--db-glow); }
@@ -167,7 +170,7 @@ html body #tab-dashboard .db-filt .dd-btn .dd-lb { overflow: visible; text-overf
 
 /* ---------- น้ำหนักตัวอักษร (ชนะกฎรวมของเว็บ) ---------- */
 html:root body #tab-dashboard, html:root body #tab-dashboard * { font-weight: 500 !important; }
-html:root body #tab-dashboard .db-vl, html:root body #tab-dashboard .db-bl { font-weight: 800 !important; }
+html:root body #tab-dashboard .db-pl text, html:root body #tab-dashboard .db-bl { font-weight: 800 !important; }
 html:root body #tab-dashboard .db-dt2, html:root body #tab-dashboard .db-tile .pcv { font-weight: 700 !important; }
 html:root body #tab-dashboard :where(h1,h3,h4,b,strong,.kv,.rv,.no,.db-hero button,em) { font-weight: 700 !important; }
 html:root body #tab-dashboard .db-hero, html:root body #tab-dashboard .db-hero *, html:root body #tab-dashboard .fb, html:root body #tab-dashboard .fb *, html:root body #tab-dashboard .k.a *, html:root body #tab-dashboard .k.b *, html:root body #tab-dashboard .no.n0, html:root body #tab-dashboard .db-mo span.on { font-weight: 700 !important; }
@@ -182,3 +185,5 @@ html:root body #tab-dashboard .db-hero, html:root body #tab-dashboard .db-hero *
   #tab-dashboard .card, #tab-dashboard .k { box-shadow: none !important; break-inside: avoid; }
   #tab-dashboard { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+html:root body #tab-dashboard .ch h3, html:root body #tab-dashboard .k .kt, html:root body #tab-dashboard .k.a .kt, html:root body #tab-dashboard .k.b .kt { font-weight: 600 !important; }
