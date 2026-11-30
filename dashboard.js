@@ -223,10 +223,20 @@
 
   function donut(C) {
     const tot = C.sups.map(s => C.buy[s].reduce((a, b) => a + b, 0)), T0 = tot.reduce((a, b) => a + b, 0);
-    const r = 62, Cc = 2 * Math.PI * r; let off = 0;
-    const seg = T0 > 0 ? C.sups.map((s, i) => { const fr = tot[i] / T0; const e = `<circle class="db-dseg" style="stroke:${supCol(s)}" cx="90" cy="90" r="${r}" stroke-width="20" fill="none" stroke-dasharray="${Math.max(Cc * fr - 3, 0.5).toFixed(1)} ${Cc.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 90 90)"/>`; off += Cc * fr; return e; }).join('') : '';
-    const rows = C.sups.map((s, i) => `<div class="db-sr"><i style="background:${supCol(s)}"></i><b>${esc(s)}</b><span>${fmt(tot[i], 3)} ตัน</span><em>${T0 > 0 ? fmt(tot[i] / T0 * 100, 2) : '0.00'}%</em></div>`).join('');
-    return `<svg width="150" height="150" viewBox="0 0 180 180"><circle class="db-dtrack" cx="90" cy="90" r="${r}" fill="none" stroke-width="20"/>${seg}<text class="db-dt1" x="90" y="86" text-anchor="middle">รวม</text><text class="db-dt2" x="90" y="108" text-anchor="middle">${fmt(T0, 3)}</text></svg><div class="db-srs">${rows}</div>`;
+    const cx = 130, cy = 128, r = 98, START = -176, SWEEP = 172, GAP = 3;
+    const pt = t => [cx + r * Math.cos(t * Math.PI / 180), cy + r * Math.sin(t * Math.PI / 180)];
+    const arc = (s0, e0) => { const [x1, y1] = pt(s0), [x2, y2] = pt(e0); return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${(e0 - s0) > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`; };
+    let a = START, defs = '', segs = '';
+    if (T0 > 0) C.sups.forEach((s, i) => {
+      const sw = SWEEP * tot[i] / T0; if (sw <= 0) return;
+      const st = a + (i ? GAP / 2 : 0), en = Math.max(a + sw - (i < C.sups.length - 1 ? GAP / 2 : 0), st + 0.8); a += sw;
+      defs += `<linearGradient id="dbgg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${supCol(s)}"/><stop offset="1" style="stop-color:${supCol(s)};stop-opacity:.72"/></linearGradient>`;
+      segs += `<path class="db-gseg" d="${arc(st, en)}" stroke="url(#dbgg${i})"/>`;
+    });
+    const svg = `<svg class="db-gsvg" viewBox="0 0 260 150"><defs>${defs}</defs><path class="db-gtrack" d="${arc(START, START + SWEEP)}"/>${segs}<text class="db-dt1" x="130" y="94" text-anchor="middle">${S.months.size ? 'รวม' : 'รวมทั้งปี'}</text><text class="db-dt2" x="130" y="122" text-anchor="middle">${fmt(T0, 3)}</text><text class="db-dt1" x="130" y="142" text-anchor="middle">ตัน</text></svg>`;
+    const stack = `<div class="db-stack">${C.sups.map((s, i) => tot[i] > 0 ? `<span style="width:${(tot[i] / T0 * 100).toFixed(2)}%;background:${supCol(s)}"></span>` : '').join('')}</div>`;
+    const tiles = C.sups.map((s, i) => `<div class="db-tile" style="--c:${supCol(s)}"><div class="tn">${esc(s)}</div><div class="pcv">${T0 > 0 ? fmt(tot[i] / T0 * 100, 2) : '0.00'}%</div><div class="tt">${fmt(tot[i], 3)}</div></div>`).join('');
+    return `${svg}${T0 > 0 ? stack : ''}<div class="db-tiles">${tiles}</div>`;
   }
 
   function ring(p, cls, label) {
@@ -273,9 +283,10 @@
   function kpi(cls, icon, title, val, sub, arr, color) {
     return `<div class="k ${cls}" style="${color ? '--c:' + color : ''}"><div class="kh"><div class="kic">${icon}</div><div class="kt">${title}</div></div><div class="kv">${val}<small>ตัน</small></div><div class="ks">${sub}</div><div class="ksp">${spark(arr, cls === 'a' || cls === 'b' ? '#fff' : color)}</div></div>`;
   }
-  const IC_BOX = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>';
-  const IC_FAC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2"/><path d="M7 10V5h4v5M15 10V7h3v3"/></svg>';
-  const IC_CLK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const icn = p => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  const IC_BOX = icn('<circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2.5 3.5h2.7l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.5 8H6.2"/>');
+  const IC_FAC = icn('<path d="M3 20V9l5 3V9l5 3V6h3l1 14z"/><path d="M3 20h18"/><path d="M8 16h1M12 16h1M16 16h1"/>');
+  const IC_CLK = icn('<path d="M2 6.5h11V17H2z"/><path d="M13 9.5h4l3 3.2V17h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>');
 
   function render() {
     const root = $('dbBody'); if (!root || !S.data) return;
