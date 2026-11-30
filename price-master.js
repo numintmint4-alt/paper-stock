@@ -49,7 +49,7 @@ async function initPriceMaster() {
   await loadPriceMasterList();
 
   // ถ้าเดือนนี้ยังไม่มีราคา → ถามก่อนว่าจะ copy จากเดือนก่อนไหม (ไม่เขียนข้อมูลเองอัตโนมัติอีกแล้ว)
-  renderPMList();
+  renderPMList(true);
   if (!pmCache.length) await promptCopyFromPrevMonth();
 }
 
@@ -211,7 +211,7 @@ async function onPMonthChange() {
 
   // ถ้าเดือนใหม่ไม่มีราคา → ถามก่อนว่าจะ copy จากเดือนก่อนไหม
   const msgEl = $('pmMsg'); if (msgEl) msgEl.innerHTML = '';
-  renderPMList();
+  renderPMList(true);
   if (!pmCache.length) await promptCopyFromPrevMonth();
 }
 
@@ -228,9 +228,21 @@ async function onPMNcDiscountChange() {
 //  RENDER LIST
 // ═══════════════════════════════════════════════════════════════
 
-function renderPMList() {
+function renderPMList(resetScroll) {
   const body = $('pmBody');
   if (!body) return;
+
+  // จำตำแหน่งเลื่อนไว้ก่อนวาดตารางใหม่ (กันเด้งกลับบรรทัดบนหลังแก้ไข/ลบ)
+  const _sc = body.querySelector('.set-scroll');
+  const _scTop = (!resetScroll && _sc) ? _sc.scrollTop : 0;
+  const _mainEl = $('main');
+  const _mainTop = (!resetScroll && _mainEl) ? _mainEl.scrollTop : 0;
+  const _winY = resetScroll ? 0 : (window.scrollY || 0);
+  const _restore = () => {
+    const sc2 = body.querySelector('.set-scroll'); if (sc2) sc2.scrollTop = _scTop;
+    if (_mainEl) _mainEl.scrollTop = _mainTop;
+    window.scrollTo(0, _winY);
+  };
 
   // ปุ่ม "เพิ่มราคาใหม่" ด้านบน
   const topBar = `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;gap:8px">
@@ -266,6 +278,7 @@ function renderPMList() {
 
   html += '</tbody></table></div>';
   body.innerHTML = html;
+  _restore();
 }
 
 // ═══════════════════════════════════════════════════════════════
