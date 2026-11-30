@@ -551,7 +551,12 @@ async function openStockDetail(gradegram, size) {
     }
     const fmtRecv = v => {
       if (!v) return '-';
-      const d = new Date(v); if (isNaN(d)) return esc(String(v));
+      const t = String(v).trim();
+      let d;
+      if (/^\d{4,6}(\.\d+)?$/.test(t)) d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86400000); // เลขวันที่แบบ Excel
+      else d = new Date(t);
+      if (isNaN(d)) return esc(t);
+      if (/^\d{4,6}(\.\d+)?$/.test(t)) return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + (d.getUTCFullYear() + 543);
       return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + (d.getFullYear() + 543);
     };
 
