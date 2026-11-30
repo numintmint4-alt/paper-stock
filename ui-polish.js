@@ -318,7 +318,7 @@
   }
 
   function scan() {
-    document.querySelectorAll('.filters select:not([data-dd]), .ui-filters select:not([data-dd]), #alertMatrixCellBody select:not([data-dd]), .bn-ctl select:not([data-dd])').forEach(enhanceSelect);
+    document.querySelectorAll('.filters select:not([data-dd]), .ui-filters select:not([data-dd]), #alertMatrixCellBody select:not([data-dd]), .bn-ctl select:not([data-dd]), #poFormBody select:not([data-dd])').forEach(enhanceSelect);
     document.querySelectorAll('input[type="month"]:not([data-mp])').forEach(i => { if (!i.closest('.modal-bg.hidden')) enhanceMonth(i); });
     document.querySelectorAll('input[type="date"]:not([data-dp])').forEach(enhanceDate);
   }
