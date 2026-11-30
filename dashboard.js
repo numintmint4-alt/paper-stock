@@ -1,0 +1,348 @@
+/* =====================================================================
+   dashboard.js — หน้า "Dashboard : Paper Roll Purchasing"
+   ข้อมูล: สั่งซื้อ (PO + รายการ) จาก get_dashboard_po_items · การผลิต/ลูกค้า จาก get_dashboard_usage
+   (ทั้งสองฟังก์ชันอยู่ในไฟล์ dashboard.sql) · ถ้ายังไม่ได้รัน SQL จะใช้วิธีสำรองเท่าที่ทำได้
+   ===================================================================== */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const SUP_COLOR = { MKP: 'var(--db-mk)', EKP: 'var(--db-ek)', SCK: 'var(--db-sc)', SCGP: 'var(--db-sc)' };
+  const SUP_ORDER = ['MKP', 'EKP', 'SCK', 'SCGP'];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+  const fmt = (v, d = 1) => num(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const isFSC = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
+
+  const S = {
+    year: new Date().getFullYear(), months: new Set(), sup: 'ALL',
+    data: null, loadedYear: null, loading: false, notice: [], updated: null
+  };
+
+  // ---------- โหลดข้อมูล ----------
+  async function fetchAll(year) {
+    const from = year + '-01-01', to = year + '-12-31';
+    const notice = [];
+    let pos = null, usage = null;
+
+    // สั่งซื้อ
+    try {
+      const { data, error } = await supabase.rpc('get_dashboard_po_items', { p_from: from, p_to: to });
+      if (error) throw error;
+      pos = Array.isArray(data) ? data : [];
+    } catch (e) {
+      console.warn('[dashboard] get_dashboard_po_items:', e);
+      notice.push('ยังไม่ได้รันไฟล์ dashboard.sql — จึงแสดงได้เฉพาะยอดสั่งซื้อรวมของแต่ละผู้ขาย ส่วน Top 5 เกรด/Size และตารางราคายังไม่มีข้อมูล');
+      pos = [];
+      const all = await Promise.all(Array.from({ length: 12 }, (_, i) => {
+        const m = year + '-' + String(i + 1).padStart(2, '0');
+        return supabase.rpc('get_purchase_orders', { p_month: m, p_sup: null, p_status: null }).then(r => r.data || []).catch(() => []);
+      }));
+      all.forEach(list => list.forEach(h => pos.push({
+        po: h.po_no, sup: h.sup_code, d: String(h.ref_receive || h.po_date || '').slice(0, 10), st: h.status,
+        items: [], hdr_kg: num(h.total_kg)
+      })));
+      pos._headerOnly = true;
+    }
+
+    // ผลิต / ลูกค้า
+    try {
+      const { data, error } = await supabase.rpc('get_dashboard_usage', { p_from: from, p_to: to });
+      if (error) throw error;
+      usage = data || { monthly: [], cust: [] };
+    } catch (e) {
+      console.warn('[dashboard] get_dashboard_usage → ใช้วิธีสำรอง', e);
+      const rows = await fetchAllRows(() => supabase.from('usage_records_raw')
+        .select('usage_date, used_kgs, grade, customer_name, customer_code').eq('is_valid', true)
+        .gte('usage_date', from).lte('usage_date', to));
+      const mon = {}, cu = {};
+      rows.forEach(r => {
+        const m = String(r.usage_date || '').slice(0, 7); if (!m) return;
+        const kg = num(r.used_kgs);
+        (mon[m] = mon[m] || { m, kg: 0, fsc: 0 }); mon[m].kg += kg; if (isFSC(r.grade)) mon[m].fsc += kg;
+        const n = (r.customer_name || '').trim() || (r.customer_code || '').trim() || 'ไม่ระบุ';
+        const k = m + '|' + n; (cu[k] = cu[k] || { m, n, kg: 0 }); cu[k].kg += kg;
+      });
+      usage = { monthly: Object.values(mon), cust: Object.values(cu) };
+    }
+    return { pos, usage, notice };
+  }
+
+  // ---------- คำนวณตามตัวกรอง ----------
+  function compute() {
+    const { pos, usage } = S.data;
+    const yr = S.year;
+    // เดือนที่แสดง
+    let hasData = new Array(12).fill(false);
+    pos.forEach(p => { const m = parseInt(String(p.d).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(p.d).slice(0, 4) == yr) hasData[m - 1] = true; });
+    (usage.monthly || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m >= 1 && m <= 12) hasData[m - 1] = true; });
+    let last = hasData.lastIndexOf(true); if (last < 0) last = 0;
+    const months = S.months.size ? [...S.months].sort((a, b) => a - b) : Array.from({ length: last + 1 }, (_, i) => i + 1);
+    const idx = {}; months.forEach((m, i) => idx[m] = i);
+    const n = months.length;
+
+    const supSet = new Set(); pos.forEach(p => { if (p.sup) supSet.add(p.sup); });
+    const sups = [...supSet].sort((a, b) => { const ia = SUP_ORDER.indexOf(a), ib = SUP_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+
+    const buy = {}; sups.forEach(s => buy[s] = new Array(n).fill(0));
+    const buyTot = new Array(n).fill(0), buyFsc = new Array(n).fill(0);
+    const grades = {}, sizes = {}, priceG = {};
+    let poCount = 0, headerOnly = !!pos._headerOnly;
+
+    pos.forEach(p => {
+      const st = String(p.st || '').toLowerCase(); if (st === 'cancelled' || st === 'deleted') return;
+      const m = parseInt(String(p.d).slice(5, 7), 10); if (!(m in idx) || String(p.d).slice(0, 4) != yr) return;
+      if (S.sup !== 'ALL' && p.sup !== S.sup) return;
+      const i = idx[m]; poCount++;
+      if (headerOnly) { const t = num(p.hdr_kg) / 1000; buy[p.sup] && (buy[p.sup][i] += t); buyTot[i] += t; return; }
+      (p.items || []).forEach(it => {
+        if (String(it.st || '').toLowerCase() === 'cancelled') return;
+        const kg = num(it.kg); if (kg <= 0) return;
+        const t = kg / 1000;
+        if (buy[p.sup]) buy[p.sup][i] += t;
+        buyTot[i] += t; if (isFSC(it.g)) buyFsc[i] += t;
+        const g = String(it.g || '-'); grades[g] = (grades[g] || 0) + t;
+        const sz = String(it.s || '-'); sizes[sz] = (sizes[sz] || 0) + t;
+        const pr = num(it.pr);
+        if (pr > 0) { const o = (priceG[g] = priceG[g] || { tot: 0, byM: {} }); o.tot += kg; const c = (o.byM[i] = o.byM[i] || { a: 0, kg: 0 }); c.a += pr * kg; c.kg += kg; }
+      });
+    });
+
+    const prod = new Array(n).fill(0), prodFsc = new Array(n).fill(0);
+    (usage.monthly || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m in idx) { prod[idx[m]] += num(u.kg) / 1000; prodFsc[idx[m]] += num(u.fsc) / 1000; } });
+    const cust = {};
+    (usage.cust || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m in idx) cust[u.n] = (cust[u.n] || 0) + num(u.kg) / 1000; });
+
+    const top = (o, k = 5) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k);
+    return { months, n, sups, buy, buyTot, buyFsc, prod, prodFsc, poCount, headerOnly, hasData,
+      topGrade: top(grades), topSize: top(sizes), topCust: top(cust), priceG };
+  }
+
+  // ---------- SVG helpers ----------
+  const smooth = (pts, mv = true) => {
+    if (!pts.length) return '';
+    let d = (mv ? 'M' : 'L') + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ',' +
+        (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ',' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    return d;
+  };
+  const niceScale = (mx) => {
+    if (!(mx > 0)) return { max: 1, step: .25 };
+    const raw = mx * 1.12 / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+    return { max: step * 4, step };
+  };
+  const supCol = s => SUP_COLOR[s] || 'var(--db-ot)';
+  const W = 1090, H = 330, L = 56, R = 18, TP = 22, BT = 34;
+
+  function axisSvg(mn, mx, step, f) {
+    let g = '';
+    for (let v = mn; v <= mx + step / 1000; v += step) {
+      const y = TP + (1 - (v - mn) / (mx - mn)) * (H - TP - BT);
+      g += `<line class="db-gl" x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="db-ax" x="${L - 9}" y="${(y + 4).toFixed(1)}" text-anchor="end">${f(v)}</text>`;
+    }
+    return g;
+  }
+  const monthLabels = (C, xs) => C.months.map((m, i) => `<text class="db-ml" x="${xs(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${TH_M[m - 1]}</text>`).join('');
+
+  function lineChart(C) {
+    const n = C.n, all = C.buyTot.concat(C.prod), hi = Math.max(...all, 0), lo = Math.min(...all.filter(v => v > 0), hi);
+    let mn = 0, mx, step;
+    if (hi > 0 && lo / hi > .55) { // ข้อมูลใกล้กัน → ไม่เริ่มจาก 0 เพื่อให้เห็นความต่าง
+      const s = niceScale(hi - lo * .8); step = s.step; mn = Math.floor(lo * .9 / step) * step; mx = mn + step * Math.ceil((hi * 1.05 - mn) / step);
+    } else { const s = niceScale(hi); mx = s.max; step = s.step; }
+    if (mx <= mn) mx = mn + 1;
+    const xs = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
+    const Y = v => TP + (1 - (v - mn) / (mx - mn)) * (H - TP - BT);
+    const pp = C.buyTot.map((v, i) => [xs(i), Y(v)]), qq = C.prod.map((v, i) => [xs(i), Y(v)]);
+    const dots = (a, cls) => a.map(p => `<circle class="db-dot ${cls}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5"/>`).join('');
+    const gw = n === 1 ? W - L - R : (W - L - R) / (n - 1);
+    const hits = C.months.map((m, i) => {
+      const tip = `<b>${TH_M[m - 1]} ${S.year + 543}</b><span><i style="background:var(--db-a)"></i>สั่งซื้อ <em>${fmt(C.buyTot[i], 3)}</em> ตัน</span><span><i style="background:var(--db-b)"></i>ผลิต <em>${fmt(C.prod[i], 3)}</em> ตัน</span><span>ผลต่าง <em>${fmt(C.buyTot[i] - C.prod[i], 3)}</em> ตัน</span>`;
+      return `<rect class="db-hit" data-tip="${esc(tip)}" x="${(xs(i) - gw / 2).toFixed(1)}" y="${TP}" width="${gw.toFixed(1)}" height="${H - TP - BT}"/>`;
+    }).join('');
+    const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs><linearGradient id="dbGa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="db-sa"/><stop offset="1" class="db-sa0"/></linearGradient></defs>
+      ${axisSvg(mn, mx, step, v => fmt(v, 0))}${monthLabels(C, xs)}
+      <path d="${smooth(pp)} L${xs(n - 1).toFixed(1)} ${H - BT} L${xs(0).toFixed(1)} ${H - BT} Z" fill="url(#dbGa)"/>
+      <path class="db-ln db-lnA" d="${smooth(pp)}"/><path class="db-ln db-lnB" d="${smooth(qq)}"/>${dots(pp, 'a')}${dots(qq, 'b')}${hits}</svg>`;
+    const diff = C.months.map((m, i) => { const d = C.buyTot[i] - C.prod[i]; return `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d, 0)}</span>`; }).join('');
+    return svg + `<div class="db-df" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em>ผลต่าง</em>${diff}<i></i></div>`;
+  }
+
+  function barChart(C) {
+    const n = C.n, sups = C.sups;
+    const hi = Math.max(0, ...sups.map(s => Math.max(0, ...C.buy[s]))), sc = niceScale(hi * 1.18);
+    const xs = i => L + (i + .5) * (W - L - R) / n, GW = (W - L - R) / n;
+    const k = Math.max(sups.length, 1), bw = Math.min(30, GW / (k + 1.1)), gap = 4;
+    const Y = v => TP + (1 - v / sc.max) * (H - TP - BT);
+    let bars = '';
+    for (let i = 0; i < n; i++) {
+      let tip = `<b>${TH_M[C.months[i] - 1]} ${S.year + 543}</b>`;
+      sups.forEach((s, j) => {
+        const v = C.buy[s][i], cx = xs(i) + (j - (k - 1) / 2) * (bw + gap), y = Y(v), h = Math.max(H - BT - y, 0);
+        bars += `<rect class="db-bar" style="fill:url(#dbG_${s})" x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5"/>`;
+        if (v > 0) bars += `<text class="db-bl" style="fill:${supCol(s)}" transform="translate(${(cx + 4).toFixed(1)},${(y - 7).toFixed(1)}) rotate(-90)">${fmt(v, 1)}</text>`;
+        tip += `<span><i style="background:${supCol(s)}"></i>${esc(s)} <em>${fmt(v, 3)}</em> ตัน (${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) : '0.0'}%)</span>`;
+      });
+      bars += `<rect class="db-hit" data-tip="${esc(tip)}" x="${(xs(i) - GW / 2).toFixed(1)}" y="${TP}" width="${GW.toFixed(1)}" height="${H - TP - BT}"/>`;
+    }
+    const defs = sups.map(s => `<linearGradient id="dbG_${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${supCol(s)}"/><stop offset="1" style="stop-color:${supCol(s)};stop-opacity:.45"/></linearGradient>`).join('');
+    const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs>${defs}</defs>${axisSvg(0, sc.max, sc.step, v => fmt(v, 0))}${monthLabels(C, xs)}${bars}</svg>`;
+    const rows = sups.map(s => `<div class="db-df db-sh" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em style="color:${supCol(s)}">${esc(s)} %</em>${C.buy[s].map((v, i) => `<span style="--c:${supCol(s)}">${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) : '0.0'}%</span>`).join('')}<i></i></div>`).join('');
+    return svg + rows;
+  }
+
+  function donut(C) {
+    const tot = C.sups.map(s => C.buy[s].reduce((a, b) => a + b, 0)), T0 = tot.reduce((a, b) => a + b, 0);
+    const r = 62, Cc = 2 * Math.PI * r; let off = 0;
+    const seg = T0 > 0 ? C.sups.map((s, i) => { const fr = tot[i] / T0; const e = `<circle class="db-dseg" style="stroke:${supCol(s)}" cx="90" cy="90" r="${r}" stroke-width="20" fill="none" stroke-dasharray="${Math.max(Cc * fr - 3, 0.5).toFixed(1)} ${Cc.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 90 90)"/>`; off += Cc * fr; return e; }).join('') : '';
+    const rows = C.sups.map((s, i) => `<div class="db-sr"><i style="background:${supCol(s)}"></i><b>${esc(s)}</b><span>${fmt(tot[i], 1)} ตัน</span><em>${T0 > 0 ? fmt(tot[i] / T0 * 100, 2) : '0.00'}%</em></div>`).join('');
+    return `<svg width="180" height="180" viewBox="0 0 180 180"><circle class="db-dtrack" cx="90" cy="90" r="${r}" fill="none" stroke-width="20"/>${seg}<text class="db-dt1" x="90" y="86" text-anchor="middle">รวม</text><text class="db-dt2" x="90" y="108" text-anchor="middle">${T0 >= 1000 ? fmt(T0 / 1000, 1) + 'k' : fmt(T0, 1)}</text></svg>${rows}`;
+  }
+
+  function ring(p, cls, label) {
+    const r = 40, Cc = 2 * Math.PI * r;
+    return `<div><svg width="104" height="104" viewBox="0 0 104 104"><circle class="db-dtrack" cx="52" cy="52" r="${r}" fill="none" stroke-width="12"/><circle class="${cls}" cx="52" cy="52" r="${r}" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(Cc * p / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 52 52)"/><text class="db-dt3" x="52" y="58" text-anchor="middle">${fmt(p, 1)}%</text></svg>${label}</div>`;
+  }
+
+  const spark = (a, color) => {
+    if (a.length < 2) return '';
+    const w = 120, h = 36, lo = Math.min(...a), hi = Math.max(...a);
+    const pts = a.map((v, i) => [i * w / (a.length - 1), h - 4 - (v - lo) / (hi - lo || 1) * (h - 10)]);
+    return `<svg width="${w}" height="${h}"><path d="${smooth(pts)}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  };
+  const sum = a => a.reduce((x, y) => x + y, 0);
+
+  function rank(rows, cls, unit, prefix = '') {
+    if (!rows.length) return '<div class="db-empty">ยังไม่มีข้อมูลในช่วงที่เลือก</div>';
+    const m = rows[0][1] || 1;
+    return rows.map((r, i) => `<div class="rk"><span class="no n${i}">${i + 1}</span><div class="rn"><b>${esc(prefix + r[0])}</b><div class="bar"><u class="${cls}" style="width:${(r[1] / m * 100).toFixed(0)}%"></u></div></div><div class="rv">${fmt(r[1], 1)}<small>${unit}</small></div></div>`).join('');
+  }
+
+  function priceTable(C) {
+    const n = C.n;
+    const rows = Object.entries(C.priceG).sort((a, b) => b[1].tot - a[1].tot).slice(0, 10);
+    if (!rows.length) return `<div class="db-empty">${C.headerOnly ? 'ต้องรันไฟล์ dashboard.sql ก่อน จึงจะเห็นราคาแยกเกรด' : 'ยังไม่มีข้อมูลราคาในช่วงที่เลือก'}</div>`;
+    let h = `<table class="db-pt"><thead><tr><th></th>${C.months.map(m => `<th>${TH_M[m - 1]}</th>`).join('')}<th>แนวโน้ม</th><th>เทียบเดือนแรก</th></tr></thead><tbody>`;
+    rows.forEach(([g, o]) => {
+      const v = Array.from({ length: n }, (_, i) => o.byM[i] ? o.byM[i].a / o.byM[i].kg : null);
+      const have = v.filter(x => x != null), lo = Math.min(...have), hi = Math.max(...have);
+      const firstI = v.findIndex(x => x != null), lastI = v.length - 1 - [...v].reverse().findIndex(x => x != null);
+      const ch = have.length > 1 ? v[lastI] - v[firstI] : 0;
+      const col = ch > 0 ? 'var(--db-bad)' : 'var(--db-good)';
+      const pts = have.length > 1 ? v.map((x, i) => x == null ? null : [i * 100 / Math.max(n - 1, 1), 26 - (x - lo) / (hi - lo || 1) * 22]).filter(Boolean) : [];
+      h += `<tr><th>${esc(g)}</th>${v.map((x, i) => `<td class="${x == null ? 'na' : (have.length > 1 && x === lo ? 'mn' : have.length > 1 && x === hi ? 'mx' : '')}${i === lastI && x != null ? ' cur' : ''}">${x == null ? '–' : x.toFixed(2)}</td>`).join('')}` +
+        `<td class="spk">${pts.length > 1 ? `<svg width="100" height="30"><path d="${smooth(pts)}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/></svg>` : ''}</td>` +
+        `<td class="chg">${have.length > 1 ? `<span class="${ch > 0 ? 'dn' : 'up'}">${ch > 0 ? '▲ +' : ch < 0 ? '▼ ' : ''}${ch.toFixed(2)}</span>` : '–'}</td></tr>`;
+    });
+    return h + '</tbody></table>';
+  }
+
+  // ---------- วาดหน้า ----------
+  function kpi(cls, icon, title, val, sub, arr, color) {
+    return `<div class="k ${cls}" style="${color ? '--c:' + color : ''}"><div class="kic">${icon}</div><div class="kt">${title}</div><div class="kv">${val}<small>ตัน</small></div><div class="ks">${sub}</div><div class="ksp">${spark(arr, cls === 'a' || cls === 'b' ? '#fff' : color)}</div></div>`;
+  }
+  const IC_BOX = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>';
+  const IC_FAC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2"/><path d="M7 10V5h4v5M15 10V7h3v3"/></svg>';
+  const IC_CLK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+  function render() {
+    const root = $('dbBody'); if (!root || !S.data) return;
+    const C = compute();
+    const buyAll = sum(C.buyTot), prodAll = sum(C.prod);
+    const supTot = C.sups.map(s => sum(C.buy[s]));
+    const supCards = C.sups.slice(0, 3).map((s, i) => kpi('s', IC_CLK, 'ซื้อจาก ' + esc(s) + (S.months.size ? '' : ' ทั้งปี'), fmt(supTot[i], 3), (buyAll > 0 ? fmt(supTot[i] / buyAll * 100, 2) : '0.00') + '% ของยอดสั่งซื้อ', C.buy[s], supCol(s))).join('');
+    const fscB = buyAll > 0 ? sum(C.buyFsc) / buyAll * 100 : 0, fscP = prodAll > 0 ? sum(C.prodFsc) / prodAll * 100 : 0;
+    const suffix = S.months.size ? '' : 'ทั้งปี';
+    const supLeg = C.sups.map(s => `<span><i style="background:${supCol(s)}"></i>${esc(s)}</span>`).join('');
+    const note = S.notice.length ? `<div class="db-note">⚠️ ${S.notice.map(esc).join('<br>')}</div>` : '';
+    const diffAll = buyAll - prodAll;
+
+    root.innerHTML = note + `
+      <div class="kp">
+        ${kpi('a', IC_BOX, 'สั่งซื้อรวม' + suffix, fmt(buyAll, 3), 'PO ทั้งหมด ' + C.poCount.toLocaleString() + ' ใบ', C.buyTot)}
+        ${kpi('b', IC_FAC, 'ผลิตรวม' + suffix, fmt(prodAll, 3), 'ผลต่าง (สั่งซื้อ − ผลิต) ' + (diffAll >= 0 ? '+' : '') + fmt(diffAll, 1) + ' ตัน', C.prod)}
+        ${supCards}
+      </div>
+      <div class="g g2">
+        <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ผลิต รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ผลิต</span></div></div>${lineChart(C)}</div>
+        <div class="card fsc"><div class="ch"><h3>สัดส่วน FSC</h3></div>
+          <div class="fb f1"><h4>FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(fscB, 2)}%</b></div><div>ผลิต<b>${fmt(fscP, 2)}%</b></div></div></div>
+          <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b></div><div>ผลิต<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b></div></div></div>
+          <div class="rings">${ring(fscB, 'db-rg1', 'FSC สั่งซื้อ')}${ring(fscP, 'db-rg2', 'FSC ผลิต')}</div></div>
+      </div>
+      <div class="g g2">
+        <div class="card"><div class="ch"><h3>สั่งซื้อรายเดือน แยกผู้ขาย (ตัน)</h3><div class="lg">${supLeg}</div></div>${barChart(C)}</div>
+        <div class="card"><div class="ch"><h3>สัดส่วนผู้ขาย${suffix}</h3></div><div class="dwrap">${donut(C)}</div></div>
+      </div>
+      <div class="g g3">
+        <div class="card"><div class="ch"><h3>Top 5 เกรดที่สั่งซื้อมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topGrade, 'c1', 'ตัน')}</div>
+        <div class="card"><div class="ch"><h3>Top 5 Size ที่สั่งซื้อมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topSize, 'c3', 'ตัน', 'Size ')}</div>
+        <div class="card"><div class="ch"><h3>Top 5 ลูกค้าที่ผลิตมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topCust, 'c2', 'ตัน')}</div>
+      </div>
+      <div class="card"><div class="ch"><h3>เปรียบเทียบราคาเกรด-แกรม ทุกเดือน (บาท/กก.)</h3><div class="lg"><span class="g1">● ถูกสุดในช่วง</span><span class="g2">● แพงสุดในช่วง</span><span>คอลัมน์เข้ม = เดือนล่าสุดที่มีราคา</span></div></div>${priceTable(C)}</div>`;
+  }
+
+  // ---------- ตัวกรอง ----------
+  function renderFilters() {
+    const cy = new Date().getFullYear();
+    const ys = []; for (let y = cy + 1; y >= cy - 5; y--) ys.push(y);
+    const yearSel = $('dbYear');
+    if (yearSel) yearSel.innerHTML = ys.map(y => `<option value="${y}"${y === S.year ? ' selected' : ''}>${y + 543}</option>`).join('');
+    const mo = $('dbMonths');
+    if (mo) mo.innerHTML = `<span class="${S.months.size ? '' : 'on'}" data-m="0">ทั้งหมด</span>` + TH_M.map((m, i) => `<span class="${S.months.has(i + 1) ? 'on' : ''}" data-m="${i + 1}">${m}</span>`).join('');
+    const pos = S.data ? S.data.pos : [];
+    const sups = [...new Set(pos.map(p => p.sup).filter(Boolean))].sort();
+    const ss = $('dbSup');
+    if (ss) ss.innerHTML = '<option value="ALL">ทั้งหมด</option>' + sups.map(s => `<option value="${esc(s)}"${s === S.sup ? ' selected' : ''}>${esc(s)}</option>`).join('');
+    // ให้ dropdown สวยเหมือนหน้าอื่น (ถ้ามีตัวช่วย)
+    if (typeof window.enhanceSelect === 'function') { try { [yearSel, ss].forEach(el => { if (el) { const w = el.closest('.dd'); if (!w) window.enhanceSelect(el); } }); } catch (e) { } }
+  }
+
+  async function load(force) {
+    if (S.loading) return;
+    if (!force && S.data && S.loadedYear === S.year) { render(); return; }
+    S.loading = true;
+    const body = $('dbBody'); if (body) body.innerHTML = '<div class="db-loading">⏳ กำลังโหลดข้อมูล Dashboard…</div>';
+    try {
+      if (typeof window.ensureFreshSession === 'function') await window.ensureFreshSession();
+      const r = await fetchAll(S.year);
+      S.data = { pos: r.pos, usage: r.usage }; S.notice = r.notice; S.loadedYear = S.year; S.updated = new Date();
+      const up = $('dbUpdated');
+      if (up) up.textContent = 'ข้อมูลล่าสุด · ' + S.updated.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + S.updated.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      renderFilters(); render();
+    } catch (e) {
+      console.error('[dashboard]', e);
+      if (body) body.innerHTML = `<div class="db-note">❌ โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)} <button type="button" class="db-retry" id="dbRetry">🔄 ลองใหม่</button></div>`;
+      const rb = $('dbRetry'); if (rb) rb.onclick = () => load(true);
+    } finally { S.loading = false; }
+  }
+
+  function bind() {
+    const root = $('tab-dashboard'); if (!root || root.dataset.bound) return; root.dataset.bound = '1';
+    $('dbYear').addEventListener('change', e => { S.year = Number(e.target.value); S.months.clear(); S.sup = 'ALL'; renderFilters(); load(true); });
+    $('dbSup').addEventListener('change', e => { S.sup = e.target.value; render(); });
+    $('dbMonths').addEventListener('click', e => {
+      const t = e.target.closest('[data-m]'); if (!t) return; const m = Number(t.dataset.m);
+      if (!m) S.months.clear(); else if (S.months.has(m)) S.months.delete(m); else S.months.add(m);
+      renderFilters(); render();
+    });
+    $('dbRefresh').onclick = () => load(true);
+    $('dbPrint').onclick = () => window.print();
+    // ป้ายบอกค่าเมื่อชี้เมาส์ที่กราฟ
+    const tip = document.createElement('div'); tip.id = 'dbTip'; document.body.appendChild(tip);
+    root.addEventListener('mousemove', e => {
+      const h = e.target.closest && e.target.closest('[data-tip]');
+      if (!h) { tip.style.display = 'none'; return; }
+      tip.innerHTML = h.getAttribute('data-tip'); tip.style.display = 'block';
+      const w = tip.offsetWidth, x = Math.min(e.clientX + 16, window.innerWidth - w - 10);
+      tip.style.left = x + 'px'; tip.style.top = Math.max(e.clientY - tip.offsetHeight - 12, 8) + 'px';
+    });
+    root.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  }
+
+  window.initDashboardTab = function () { bind(); renderFilters(); load(false); };
+})();
