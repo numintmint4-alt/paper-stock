@@ -1069,8 +1069,12 @@
   html body #tab-home .hm-sh svg { width: 44px; height: 44px; }
   html body #tab-home .hm-pol h3 { font-size: 24px; font-weight: 700 !important; margin: 0 0 6px; color: #fff; position: relative; }
   html body #tab-home .hm-pol p { font-size: 17px; line-height: 1.7; font-weight: 500 !important; margin: 0; color: #fff; position: relative; }
-    html body .sb-item.sb-home { font-size: 15px; font-weight: 700; padding: 11px 14px; margin: 2px 0 6px; background: rgba(255,255,255,.08); }
-  html body .sb-item.sb-home.active { background: linear-gradient(90deg,#22b8e8,#1677ff); box-shadow: 0 6px 16px rgba(34,184,232,.4); border-color: transparent; }
+    html body .sb-item.sb-home { width: 100%; display: flex; align-items: center; gap: 8px !important; padding: 9px 11px !important; border-radius: 10px !important; margin: 0 0 6px !important; font-size: 15px !important; font-weight: 700; background: rgba(255,255,255,.07) !important; box-shadow: none !important; border: 0 !important; color: #fff !important; }
+  html body .sb-item.sb-home:hover { background: rgba(255,255,255,.13) !important; }
+  html body .sb-item.sb-home .ii { width: 18px !important; height: 18px !important; margin: 0 !important; color: #7fd0ff !important; }
+  html body .sb-item.sb-home .it { font-size: 15px !important; font-weight: 700 !important; flex: 1; }
+  html body .sb-item.sb-home.active { background: linear-gradient(90deg,#1677ff,#19c3f0) !important; box-shadow: 0 6px 16px rgba(22,119,255,.38) !important; }
+  html body .sb-item.sb-home.active .ii { color: #fff !important; }
   @media (max-width: 1100px) { html body #tab-home .hm-tint { background: rgba(240,247,255,.9); } html body #tab-home .hm-hud { display: none; } html body #tab-home .hm-in { max-width: 100%; padding: 60px 28px 40px; } }
 
   /* ===== หน้าต่างแก้ไข PO: ช่องเลือกใช้สไตล์ใหม่ (dropdown วงกลมสีฟ้า) + เกรดชิดซ้าย ===== */
