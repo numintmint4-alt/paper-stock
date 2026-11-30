@@ -73,7 +73,7 @@
     if (!nav) return;
     let html = '<button type="button" class="sb-item sb-home" data-tab="home" data-group="home" title="หน้าหลัก">' + ico('home', 'ii') + '<span class="it">หน้าหลัก</span></button>';
     CFG.menu.forEach((g, gi) => {
-      html += '<div class="sb-group open" data-group="' + g.id + '">' +
+      html += '<div class="sb-group" data-group="' + g.id + '">' +
         '<button type="button" class="sb-group-head" data-gtoggle="' + g.id + '">' + ico(g.icon, 'gi') +
         '<span class="gt">' + g.title + '</span>' + ico('chev', 'chev') + '</button><div class="sb-items">';
       g.items.forEach(it => {
@@ -104,6 +104,7 @@
     document.body.classList.toggle('is-home', btn.dataset.tab === 'home');
     const im = document.getElementById('bnImg'); if (im && g) im.style.backgroundImage = 'url(' + g.img + ')';
     const grp = btn.closest('.sb-group'); if (grp) grp.classList.add('open');
+    if (btn.dataset.tab === 'home') document.querySelectorAll('.sb-group').forEach(x => x.classList.remove('open'));   // หน้าหลัก: พับเมนูย่อยทั้งหมด เห็นแต่ Tab ใหญ่
     document.querySelectorAll('.sb-group').forEach(x => x.classList.toggle('has-active', x === grp));
     document.body.classList.remove('sb-open');           // ปิดเมนูบนมือถือ
     const m = document.getElementById('main'); if (m) m.scrollTop = 0;
