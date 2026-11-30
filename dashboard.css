@@ -118,11 +118,12 @@ html body #tab-dashboard .fb .row { display: flex; gap: 22px; margin-top: 8px; }
 html body #tab-dashboard .fb .row div { font-size: 12.5px; color: #fff; opacity: .95; } html body #tab-dashboard .fb .row b { display: block; font-size: 26px; color: #fff; }
 html body #tab-dashboard .rings { display: flex; justify-content: space-around; }
 html body #tab-dashboard .rings > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12.5px; color: var(--db-sub); white-space: nowrap; }
-html body #tab-dashboard .dwrap { display: flex; align-items: center; gap: 12px; height: calc(100% - 38px); }
-html body #tab-dashboard .db-srs { flex: 1; min-width: 0; }
-html body #tab-dashboard .db-sr { display: grid; grid-template-columns: 12px 40px 1fr auto; gap: 6px; align-items: center; width: 100%; padding: 7px 0; border-bottom: 1px dashed var(--db-dash); font-size: 13.5px; }
+html body #tab-dashboard .dwrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: calc(100% - 38px); }
+html body #tab-dashboard .dwrap > svg { width: 160px; height: 160px; flex: none; }
+html body #tab-dashboard .db-srs { width: 100%; }
+html body #tab-dashboard .db-sr { display: grid; grid-template-columns: 12px 44px 1fr auto; gap: 8px; align-items: center; width: 100%; padding: 6px 0; border-bottom: 1px dashed var(--db-dash); font-size: 13.5px; }
 html body #tab-dashboard .db-sr:last-child { border: 0; } html body #tab-dashboard .db-sr i { width: 12px; height: 12px; border-radius: 4px; }
-html body #tab-dashboard .db-sr b { color: var(--db-strong); } html body #tab-dashboard .db-sr span { display: none; } html body #tab-dashboard .db-sr em { font-style: normal; min-width: 58px; text-align: right; color: var(--db-strong); }
+html body #tab-dashboard .db-sr b { color: var(--db-strong); } html body #tab-dashboard .db-sr span { display: block; text-align: right; color: var(--db-sub); } html body #tab-dashboard .db-sr em { font-style: normal; min-width: 58px; text-align: right; color: var(--db-strong); }
 
 /* ---------- Top 5 ---------- */
 html body #tab-dashboard .rk { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--db-dash); }
