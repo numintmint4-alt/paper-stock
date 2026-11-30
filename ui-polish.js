@@ -148,6 +148,7 @@
       const r = document.querySelector('input[name="mode"]:checked');
       if (r) { const l = r.closest('label'); c.push(['box', 'โหมด: ' + (l ? l.textContent.trim() : r.value)]); }
     } else if (tab === 'stock') { if (val('stockDate')) c.push(['cal', 'Stock วันที่ ' + dmy(val('stockDate'))]); }
+    else if (tab === 'fifo') { if (val('fifoDate')) c.push(['cal', 'Stock วันที่ ' + dmy(val('fifoDate'))]); }
     else if (tab === 'receive') { if (val('receiveDate')) c.push(['cal', 'รับเข้าวันที่ ' + dmy(val('receiveDate'))]); }
     else if (tab === 'alert') {
       if (val('alertDate')) c.push(['cal', 'วันที่วิเคราะห์ ' + dmy(val('alertDate'))]);
