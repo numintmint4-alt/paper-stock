@@ -1041,5 +1041,37 @@
   html body .filters input, html body .filters select, html body .filters button,
   html body .snapshot-save-bar, html body .snapshot-save-bar * { font-size: 13.5px !important; }
   html body .filters button, html body .filters .grade-filter-btn { min-height: 34px; line-height: 1.5; }
+  /* ===== หน้าหลัก (Home) ===== */
+  html body.is-home .page-banner { display: none !important; }
+  html body .sb-brand img.sd-logo { width: 54px; height: 34px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 8px rgba(30,120,255,.5)); }
+  html body #tab-home .hm-hero { position: relative; min-height: 600px; border-radius: 28px; overflow: hidden; box-shadow: 0 20px 44px rgba(20,70,160,.22); background: #eaf3ff; }
+  html body #tab-home .hm-ph { position: absolute; inset: 0; background: url(img/factory.jpg) 75% center / cover; }
+  html body #tab-home .hm-tint { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(247,251,255,.97) 0%, rgba(232,243,255,.92) 42%, rgba(30,110,255,.3) 75%, rgba(8,40,130,.5)); }
+  html body #tab-home .hm-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(22,119,255,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(22,119,255,.13) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 95%); mask-image: linear-gradient(90deg, transparent 25%, #000 95%); }
+  html body #tab-home .hm-hud { position: absolute; right: 40px; top: 44px; bottom: 44px; width: min(430px, 26%); border: 1.5px solid rgba(255,255,255,.75); border-radius: 22px; box-shadow: inset 0 0 50px rgba(34,211,238,.25); }
+  html body #tab-home .hm-hud::before, html body #tab-home .hm-hud::after { content: ''; position: absolute; width: 28px; height: 28px; border: 3px solid #22d3ee; }
+  html body #tab-home .hm-hud::before { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-radius: 22px 0 0 0; }
+  html body #tab-home .hm-hud::after { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-radius: 0 0 22px 0; }
+  html body #tab-home .hm-in { position: relative; padding: 96px 52px 60px; max-width: 74%; }
+  html body #tab-home .hm-lg { display: flex; align-items: center; gap: 14px; }
+  html body #tab-home .hm-lg img { width: 90px; height: 50px; object-fit: contain; }
+  html body #tab-home .hm-lg b { font-size: 22px; font-weight: 700 !important; color: #0b3f95; }
+  html body #tab-home .hm-dep { font-size: clamp(38px, 4.4vw, 74px); line-height: 1.35; font-weight: 700 !important; margin-top: 22px; padding-bottom: 6px; background: linear-gradient(90deg, #0b2a6b, #1677ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  html body #tab-home .hm-un { font-size: clamp(20px, 2.2vw, 36px); line-height: 1.5; font-weight: 500 !important; color: #3d5a8c; margin-top: 10px; }
+  html body #tab-home .hm-un span { font-weight: 700 !important; color: #1677ff; }
+  html body #tab-home .hm-un i { font-style: normal; color: #8aa3cc; margin: 0 4px; }
+  html body #tab-home .hm-sl { font-size: clamp(18px, 1.4vw, 26px); font-weight: 700 !important; color: #0b3f95; margin-top: 56px; border-left: 4px solid #22b8e8; padding-left: 14px; line-height: 1.6; }
+  html body #tab-home .hm-sl b { color: #1677ff; font-weight: 700 !important; }
+  html body #tab-home .hm-sl em { font-style: italic; font-weight: 500 !important; color: #5b73a0; font-size: .78em; }
+  html body #tab-home .hm-pol { margin-top: 28px; min-height: 170px; border-radius: 26px; background: linear-gradient(120deg, #0b2a8a, #1677ff 70%, #22b8e8); color: #fff; display: flex; align-items: center; gap: 28px; padding: 26px 38px; box-shadow: 0 18px 40px rgba(22,119,255,.32); position: relative; overflow: hidden; }
+  html body #tab-home .hm-pol::before { content: ''; position: absolute; right: -70px; top: -90px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  html body #tab-home .hm-sh { width: 84px; height: 84px; border-radius: 24px; background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.55); display: grid; place-items: center; flex: none; position: relative; }
+  html body #tab-home .hm-sh svg { width: 44px; height: 44px; }
+  html body #tab-home .hm-pol h3 { font-size: 24px; font-weight: 700 !important; margin: 0 0 6px; color: #fff; position: relative; }
+  html body #tab-home .hm-pol p { font-size: 17px; line-height: 1.7; font-weight: 500 !important; margin: 0; color: #fff; position: relative; }
+    html body .sb-item.sb-home { font-size: 15px; font-weight: 700; padding: 11px 14px; margin: 2px 0 6px; background: rgba(255,255,255,.08); }
+  html body .sb-item.sb-home.active { background: linear-gradient(90deg,#22b8e8,#1677ff); box-shadow: 0 6px 16px rgba(34,184,232,.4); border-color: transparent; }
+  @media (max-width: 1100px) { html body #tab-home .hm-tint { background: rgba(240,247,255,.9); } html body #tab-home .hm-hud { display: none; } html body #tab-home .hm-in { max-width: 100%; padding: 60px 28px 40px; } }
+
 }
 @media print { .fc-rail, .fc-pgnav { display: none !important; } .fc-tbl-wrap.fc-pg-hide { display: block !important; } .szh-pop, .sz-hide-btn { display: none !important; } .report-title .dd-btn { display: none !important; } .calc-note { display: none !important; } .ss-share { display: none !important; } .ss-chip { background: none !important; padding: 0 !important; } }
