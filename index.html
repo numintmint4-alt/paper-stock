@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="theme3.css">
 <link rel="stylesheet" href="tables.css">
 <link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="fifo.css">
 </head>
 <body>
 
@@ -317,6 +318,31 @@
         <div id="stockProgress" class="hidden"></div>
 
         <div id="stockBody"></div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: ติดตาม FIFO ========== -->
+    <div id="tab-fifo" class="hidden">
+      <div class="card">
+        <div class="report-head">
+          <div></div>
+          <div class="report-title" id="fifoReportTitle">
+            ติดตาม FIFO ม้วนกระดาษ<br>ประจำวันที่
+          </div>
+        </div>
+
+        <div class="filters no-print">
+          <label>📅 วันที่ Stock
+            <input type="text" id="fifoDate" name="no_autofill_fifo" autocomplete="new-password" readonly>
+          </label>
+          <label>Gradegrams
+            <select id="fifoGrade"><option value="">ทั้งหมด</option></select>
+          </label>
+          <button class="primary" onclick="loadFifo()">🔍 ค้นหา</button>
+          <button onclick="window.print()">🖨 พิมพ์ (A4 แนวนอน)</button>
+        </div>
+
+        <div id="fifoBody"></div>
       </div>
     </div>
 
@@ -943,6 +969,16 @@
   </div>
 </div>
 
+<div class="modal-bg" id="modalFifoDetail">
+  <div class="modal modal-stock-detail">
+    <div class="modal-head">
+      <h3 id="fifoDetailTitle">รายละเอียด SN</h3>
+      <button onclick="closeModal('modalFifoDetail')">ปิด</button>
+    </div>
+    <div id="fifoDetailBody"></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modalStockImport">
   <div class="modal" style="max-width:480px">
     <h3>📥 Import Stock คงเหลือ</h3>
@@ -1263,6 +1299,7 @@
 <script src="reservations.js"></script>
 <script src="usage-issue.js"></script>
 <script src="dashboard.js"></script>
+<script src="fifo.js"></script>
 <script src="autorun.js"></script>
 
 <script>
