@@ -223,18 +223,18 @@ async function ensureMasterDataLoaded() {
 // 8.1 ฟังก์ชันโหลดข้อมูลหลัก
 // 🔥 CUMULATIVE: ดึงข้อมูลสะสมตั้งแต่อดีตถึงวันที่เลือก (ทุกสถานะ)
 // ==========================================
+let resLoadSeq = 0;   // กันผลของการโหลดเก่ามาทับผลใหม่ (เปลี่ยนวันที่เร็วๆ)
 async function loadReservations() {
+    const mySeq = ++resLoadSeq;
     const tbody = document.getElementById('res-tbody');
     const thead = document.getElementById('res-thead');
     const dateInput = document.getElementById('reservationDate');
 
     if (!tbody || !thead) return;
 
-    if (typeof softLoad === 'function' && tbody.rows.length) softLoad(tbody.closest('table') || tbody, ''); else tbody.innerHTML = '<tr><td colspan="100%" style="text-align:center;padding:20px;">กำลังโหลด...</td></tr>';
+    if (typeof softLoad === 'function' && tbody.rows.length) softLoad(tbody.closest('table') || tbody, ''); else tbody.innerHTML = '<tr><td colspan="100%" style="text-align:center;padding:40px;color:#1677ff;font-weight:700;">⏳ กำลังโหลดข้อมูลการจอง... (ข้อมูลเยอะอาจใช้เวลาสักครู่)</td></tr>';
 
     try {
-        await ensureMasterDataLoaded();
-
         // 1. จัดการเรื่องวันที่: ถ้า Input ว่าง ให้ดีฟอลต์เป็น "วันปัจจุบัน"
         let filterDate = dateInput?.value;
         if (!filterDate) {
@@ -242,27 +242,35 @@ async function loadReservations() {
             if (dateInput) dateInput.value = filterDate;
         }
 
-        // 🔥 2. คำนวณวันถัดไป (สำหรับใช้เป็นขอบเขตเวลา)
+        // 1.1 อัปเดตหัวข้อให้ตรงกับวันที่ที่เลือกทันที (ไม่ต้องรอโหลดเสร็จ)
+        const _lb = document.getElementById('resCurrentDateLabel');
+        if (_lb) _lb.innerHTML = `ตารางการจองม้วนกระดาษ ณ วันที่ : <span style="color: var(--primary);">${new Date(filterDate + 'T00:00:00').toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</span>`;
+
+        // 2. คำนวณวันถัดไป (สำหรับใช้เป็นขอบเขตเวลา)
         const d = new Date(filterDate + 'T00:00:00');
         d.setDate(d.getDate() + 1);
         const nextDayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-        // 3. 🔥 ดึงข้อมูลการจองแบบสะสม "ทุกสถานะ" (เอา status='reserved' ออก เพื่อดูย้อนหลังได้)
-        // ✅ ดึงแบบแบ่งหน้า (Supabase ตัดที่ 1,000 แถว) + เรียงด้วย id ให้หน้าไม่ซ้ำ/ไม่ตกหล่น
-        const resData = await fetchAllRowsResv(() => supabase
-            .from('roll_reservations')
-            .select('*')
-            .lte('reservation_date', filterDate)   // เอาเฉพาะที่จองก่อนหรือในวันที่เลือก
-            .order('id', { ascending: true }));
+        // 3. ดึง Master + การจอง + Audit Log "พร้อมกัน" (เดิมดึงทีละชุด ช้ากว่า)
+        //    การจอง: สะสมทุกสถานะ ตั้งแต่อดีตถึงวันที่เลือก (แบ่งหน้าละ 1,000 แถว เรียงด้วย id)
+        //    Log: ใช้ .lt กับ 00:00 ของ "วันถัดไป" ตามเวลาไทย (+07:00)
+        const [, resData, logData] = await Promise.all([
+            ensureMasterDataLoaded(),
+            fetchAllRowsResv(() => supabase
+                .from('roll_reservations')
+                .select('*')
+                .lte('reservation_date', filterDate)   // เอาเฉพาะที่จองก่อนหรือในวันที่เลือก
+                .order('id', { ascending: true })),
+            fetchAllRowsResv(() => supabase
+                .from('roll_reservation_logs')
+                .select('*')
+                .eq('action_type', 'complete')
+                .lt('created_at', `${nextDayStr}T00:00:00+07:00`)
+                .order('id', { ascending: true }))
+        ]);
 
-        // 🔥 4. ดึง Audit Log (complete) แบบสะสม (แก้ปัญหา Timezone)
-        // ใช้ .lt (Less Than) กับเวลา 00:00 ของ "วันถัดไป" ตามเวลาไทย (+07:00)
-        const logData = await fetchAllRowsResv(() => supabase
-            .from('roll_reservation_logs')
-            .select('*')
-            .eq('action_type', 'complete')
-            .lt('created_at', `${nextDayStr}T00:00:00+07:00`)
-            .order('id', { ascending: true }));
+        // ถ้าระหว่างรอมีการสั่งโหลดรอบใหม่ (เปลี่ยนวันที่) ให้ทิ้งผลรอบเก่า
+        if (mySeq !== resLoadSeq) return;
 
         // 5. เก็บข้อมูลลง State
         resState.data = resData || [];
@@ -281,7 +289,8 @@ async function loadReservations() {
 
     } catch (err) {
         console.error('loadReservations error:', err);
-        tbody.innerHTML = `<tr><td colspan="100%" style="text-align:center;color:red;">Error: ${err.message}</td></tr>`;
+        if (mySeq !== resLoadSeq) return;
+        tbody.innerHTML = `<tr><td colspan="100%" style="text-align:center;color:#dc2626;padding:30px;">โหลดข้อมูลไม่สำเร็จ: ${escHtml(err.message || err)}<br><button type="button" class="primary" style="margin-top:12px;padding:8px 18px" onclick="loadReservations()">🔄 ลองใหม่</button></td></tr>`;
     }
 }
 
