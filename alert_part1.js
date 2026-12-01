@@ -137,9 +137,16 @@ function fmtDateThai(d) {
 function initFirstReceiveDatePicker() {
   const el = document.getElementById('firstReceiveDateInput');
   if (!el) return;
-  if (window.flatpickrInstances && window.flatpickrInstances['firstReceiveDateInput']) return;
+  if (!window.flatpickrInstances) window.flatpickrInstances = {};
+  const old = window.flatpickrInstances['firstReceiveDateInput'];
+  if (old) {
+    if (old.input === el && el._flatpickr) return;          // ผูกกับช่องปัจจุบันอยู่แล้ว
+    try { old.destroy(); } catch (e) {}                      // ช่องถูกวาดใหม่ → ผูกใหม่
+    delete window.flatpickrInstances['firstReceiveDateInput'];
+  }
 
   el.setAttribute('type', 'text');
+  el.setAttribute('readonly', 'readonly');
   el.setAttribute('placeholder', 'YYYY-MM-DD');
   el.setAttribute('autocomplete', 'new-password');
 
