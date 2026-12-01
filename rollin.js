@@ -15,7 +15,7 @@
   const supInfo = s => SUP[s] || ['s', s || '-', '#94a3b8'];
   const dif = d => d === 0 ? '<span class="rdf ok">ตรง</span>' : `<span class="rdf bad">${d > 0 ? '+' : ''}${f0(d)} กก.</span>`;
 
-  let R = { rows: [], day: '' };
+  let R = { rows: [], day: '', tab: 'mx', q: '' };
 
   function serialToISO(v) {
     if (v == null || v === '') return '';
@@ -68,18 +68,41 @@
     grades.forEach(g => { mx2 += `<tr><td class="grade-col">${esc(g)}</td>` + sizes.map(s => { const v = cnt[g + '|' + s]; return v ? `<td class="clickable" onclick="rrOpenCell('${esc(g)}', ${s})"><b>${v}</b></td>` : '<td class="empty">-</td>'; }).join('') + `<td class="total-col">${rt[g]}</td></tr>`; });
     mx2 += '<tr class="total-row"><td class="grade-col">Total</td>' + sizes.map(s => `<td>${ct[s]}</td>`).join('') + `<td class="total-col">${dr.length}</td></tr></tbody></table></div>`;
 
-    const recs = {};
-    dr.forEach(r => { const o = recs[r.rec_no] || (recs[r.rec_no] = { no: r.rec_no, sup: r.supplier, dp: r.supplier_dp, n: 0, kg: 0, doc: 0 }); o.n++; o.kg += +r.kgs || 0; o.doc += +r.doc_kgs || 0; });
-    const recRows = Object.values(recs).sort((a, b) => String(a.no).localeCompare(String(b.no)));
-    const recT = '<div class="report-wrap"><table class="report-table"><thead><tr><th>ใบรับ</th><th>ผู้ขาย</th><th>Invoice/DP</th><th>ม้วน</th><th>น้ำหนักจริง</th><th>มาตรฐาน</th><th>ส่วนต่าง</th></tr></thead><tbody>' + recRows.map(r => `<tr class="clickable" onclick="rrOpenRec('${esc(r.no)}')"><td class="grade-col">${esc(r.no)}</td><td>${esc(supInfo(r.sup)[1])}</td><td>${esc(r.dp || '')}</td><td>${r.n}</td><td>${f0(r.kg)}</td><td>${f0(r.doc)}</td><td>${dif(r.kg - r.doc)}</td></tr>`).join('') + '</tbody></table></div>';
-
+    const nRecAll = new Set(rows.map(r => r.supplier_dp || r.rec_no)).size;
     const chips = Object.keys(cur.sup).sort().map(s => `<span class="rc ${supInfo(s)[0]}">${supInfo(s)[1]} ${cur.sup[s]}</span>`).join('');
+    const kpi = `<div class="rk"><div class="rkc"><i>📦</i><div><small>ม้วนที่รับ</small><b>${f0(cur.n)} ม้วน</b></div></div><div class="rkc g"><i>⚖</i><div><small>น้ำหนักจริง</small><b>${f0(cur.kg)} กก.</b></div></div><div class="rkc r"><i>Δ</i><div><small>ส่วนต่างจากมาตรฐาน</small><b>${cur.kg - cur.doc > 0 ? '+' : ''}${f0(cur.kg - cur.doc)} กก.</b></div></div></div>`;
+    const tabs = `<div class="rtabs"><button class="${R.tab === 'mx' ? 'on' : ''}" onclick="rrTab('mx')">📊 สรุปเกรดแกรม × ไซส์</button><button class="${R.tab === 'rc' ? 'on' : ''}" onclick="rrTab('rc')">🧾 ใบรับกระดาษ <span class="rtn">${f0(nRecAll)}</span></button></div>`;
+    let pane;
+    if (R.tab === 'mx') {
+      pane = kpi + `<h4 class="rh">สรุป Gradegrams × Size <small>(จำนวนม้วนที่รับเข้า · คลิกช่องเพื่อดู SN)</small></h4>` + mx2;
+    } else {
+      pane = `<div class="rsearch"><span>🔍</span><input type="text" id="rrQ" value="${esc(R.q)}" placeholder="ค้นหา Invoice/DP · เลขที่ใบรับ SAP · เลขม้วน (SN)" autocomplete="off"><small>ค้นในทั้งเดือน</small><button type="button" onclick="rrClearQ()">ล้าง</button></div><div id="rrRecRes"></div>`;
+    }
     body.innerHTML = `<div class="rsplit"><div class="rlist">${list}</div><div class="rdet">
-      <div class="rdh"><b>รับเข้า ${thai(R.day)}</b><span>${chips}</span></div>
-      <div class="rk"><div class="rkc"><i>📦</i><div><small>ม้วนที่รับ</small><b>${f0(cur.n)} ม้วน</b></div></div><div class="rkc g"><i>⚖</i><div><small>น้ำหนักจริง</small><b>${f0(cur.kg)} กก.</b></div></div><div class="rkc r"><i>Δ</i><div><small>ส่วนต่างจากมาตรฐาน</small><b>${cur.kg - cur.doc > 0 ? '+' : ''}${f0(cur.kg - cur.doc)} กก.</b></div></div></div>
-      <h4 class="rh">สรุป Gradegrams × Size <small>(จำนวนม้วนที่รับเข้า · คลิกช่องเพื่อดู SN)</small></h4>${mx2}
-      <h4 class="rh">ใบรับ SAP <small>(${recRows.length} ใบ · คลิกเพื่อดู SN)</small></h4>${recT}</div></div>`;
+      <div class="rdh"><b>รับเข้า ${thai(R.day)}</b><span>${chips}</span></div>${tabs}${pane}</div></div>`;
+    if (R.tab === 'rc') renderRec();
   }
+
+  // ───────── Tab ใบรับกระดาษ + ค้นหา ─────────
+  const hl = (t, q) => { t = esc(t); if (!q) return t; const i = t.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 ? t : t.slice(0, i) + '<mark>' + t.slice(i, i + esc(q).length) + '</mark>' + t.slice(i + esc(q).length); };
+  function renderRec() {
+    const box = $('rrRecRes'); if (!box) return;
+    const q = R.q.trim(), ql = q.toLowerCase();
+    let pool = filtered();
+    if (!q) pool = pool.filter(r => r.rec_date === R.day);
+    else pool = pool.filter(r => String(r.supplier_dp || '').toLowerCase().includes(ql) || String(r.rec_no || '').toLowerCase().includes(ql) || String(r.sn || '').toLowerCase().includes(ql));
+    const recs = {};
+    pool.forEach(r => { const k = (r.supplier_dp || '') + '|' + r.rec_no + '|' + r.rec_date; const o = recs[k] || (recs[k] = { dp: r.supplier_dp, no: r.rec_no, d: r.rec_date, sup: r.supplier, n: 0, kg: 0, doc: 0, sn: [] }); o.n++; o.kg += +r.kgs || 0; o.doc += +r.doc_kgs || 0; if (q && String(r.sn).toLowerCase().includes(ql)) o.sn.push(r.sn); });
+    const list = Object.values(recs).sort((a, b) => b.d.localeCompare(a.d) || String(a.dp).localeCompare(String(b.dp)));
+    const MAXR = 200, shown = list.slice(0, MAXR);
+    const info = q ? `พบ <b style="color:#1d4fd8">${f0(list.length)}</b> ใบรับ${list.length > MAXR ? ` (แสดง ${MAXR} ใบแรก — พิมพ์ให้เจาะจงขึ้น)` : ''}` : `ใบรับของวันที่ ${thai(R.day)} <b style="color:#1d4fd8">${f0(list.length)}</b> ใบ — พิมพ์ค้นหาเพื่อดูทั้งเดือน`;
+    if (!list.length) { box.innerHTML = `<div class="rempty">ไม่พบใบรับที่ตรงกับ “${esc(q)}”</div>`; return; }
+    box.innerHTML = `<div class="rinfo">${info}</div><div class="report-wrap"><table class="report-table"><thead><tr><th>Invoice / DP</th><th>วันที่รับ</th><th>ผู้ขาย</th><th>เลขที่ใบรับ SAP</th><th>ม้วน</th><th>น้ำหนักจริง</th><th>มาตรฐาน</th><th>ส่วนต่าง</th></tr></thead><tbody>` +
+      shown.map(r => `<tr class="clickable" onclick="rrOpenRec('${esc(r.dp)}','${esc(r.no)}','${r.d}')"><td class="grade-col">${hl(r.dp || '-', q)}${r.sn.length ? `<br><small style="color:#64748b">SN: ${r.sn.slice(0, 3).map(x => hl(x, q)).join(', ')}${r.sn.length > 3 ? ' …' : ''}</small>` : ''}</td><td>${thai(r.d)}</td><td>${esc(supInfo(r.sup)[1])}</td><td style="color:#64748b">${hl(r.no, q)}</td><td>${r.n}</td><td>${f0(r.kg)}</td><td>${f0(r.doc)}</td><td>${dif(r.kg - r.doc)}</td></tr>`).join('') + '</tbody></table></div>';
+  }
+  window.rrTab = t => { R.tab = t; render(false); if (t === 'rc') { const i = $('rrQ'); if (i) i.focus(); } };
+  window.rrClearQ = () => { R.q = ''; const i = $('rrQ'); if (i) { i.value = ''; i.focus(); } renderRec(); };
+  document.addEventListener('input', e => { if (e.target && e.target.id === 'rrQ') { R.q = e.target.value; renderRec(); } });
 
   // ───────── ป๊อปอัป รายการม้วน ─────────
   function openRolls(title, list) {
@@ -93,7 +116,7 @@
   }
   window.rrPickDay = d => { R.day = d; render(false); };
   window.rrOpenCell = (g, w) => openRolls(`${g} · Size ${w}`, filtered().filter(r => r.rec_date === R.day && r.grade === g && +r.width === +w));
-  window.rrOpenRec = no => openRolls(`ใบรับ ${no}`, filtered().filter(r => r.rec_date === R.day && r.rec_no === no));
+  window.rrOpenRec = (dp, no, d) => { const old = R.day; R.day = d; openRolls(`ใบรับ ${dp || no}`, filtered().filter(r => r.rec_date === d && r.rec_no === no)); R.day = old; };
 
   // ───────── Import ─────────
   window.rrImport = async function (ev) {
