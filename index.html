@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="tables.css">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="fifo.css">
+<link rel="stylesheet" href="rollin.css">
 </head>
 <body>
 
@@ -318,6 +319,29 @@
         <div id="stockProgress" class="hidden"></div>
 
         <div id="stockBody"></div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: รับม้วนกระดาษเข้าคลัง ========== -->
+    <div id="tab-rollin" class="hidden">
+      <div class="card">
+        <div class="report-head">
+          <div></div>
+          <div class="report-title" id="rrTitle">รับม้วนกระดาษเข้าคลัง</div>
+        </div>
+        <div class="filters no-print">
+          <label>📅 เดือน
+            <input type="month" id="rrMonth">
+          </label>
+          <label>ผู้ขาย
+            <select id="rrSup"><option value="">ทั้งหมด</option></select>
+          </label>
+          <button class="primary" onclick="loadRollIn()">🔍 ค้นหา</button>
+          <button onclick="document.getElementById('fileRollIn').click()">⬇ Import ไฟล์รับเข้าคลัง (Excel)</button>
+          <button onclick="window.print()">🖨 พิมพ์</button>
+          <input type="file" id="fileRollIn" accept=".xlsx,.xls" class="hidden" onchange="rrImport(event)">
+        </div>
+        <div id="rrBody"></div>
       </div>
     </div>
 
@@ -969,6 +993,16 @@
   </div>
 </div>
 
+<div class="modal-bg" id="modalRollInDetail">
+  <div class="modal modal-stock-detail">
+    <div class="modal-head">
+      <h3 id="rrDetailTitle">รายละเอียด SN</h3>
+      <button onclick="closeModal('modalRollInDetail')">ปิด</button>
+    </div>
+    <div id="rrDetailBody"></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="modalFifoDetail">
   <div class="modal modal-stock-detail">
     <div class="modal-head">
@@ -1300,6 +1334,7 @@
 <script src="usage-issue.js"></script>
 <script src="dashboard.js"></script>
 <script src="fifo.js"></script>
+<script src="rollin.js"></script>
 <script src="autorun.js"></script>
 
 <script>
