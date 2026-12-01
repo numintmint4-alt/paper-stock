@@ -141,6 +141,7 @@ async function getLatestMonthWithData() {
         const { data, error } = await supabase
             .from('usage_records_raw')
             .select('usage_date')
+            .not('sbjob_no', 'is', null).neq('sbjob_no', '')
             .order('usage_date', { ascending: false })
             .limit(1);
 
@@ -442,6 +443,7 @@ async function _loadUsagePivotImpl() {
                 .from('usage_records_raw')
                 .select('grade, width, used_kgs, item_code, usage_date, customer_code, customer_name')
                 .eq('is_valid', true)
+                .not('sbjob_no', 'is', null).neq('sbjob_no', '')
                 .gte('usage_date', firstDay)
                 .lte('usage_date', lastDay);
 
@@ -1441,6 +1443,7 @@ async function openCustomerDrillDown(grade, size, monthNum) {
             .from('usage_records_raw')
             .select('grade, width, used_kgs, item_code, usage_date, customer_code, customer_name')
             .eq('is_valid', true)
+            .not('sbjob_no', 'is', null).neq('sbjob_no', '')
             .gte('usage_date', startDate)
             .lte('usage_date', endDate)
             .eq('width', size);
