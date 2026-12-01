@@ -23,7 +23,8 @@ window.APP_CONFIG = {
       { tab: 'forecast',       title: 'จัดทำประมาณการสั่งซื้อม้วนกระดาษ',        icon: 'forecast' }
     ]},
     { id: 'wh', title: 'คลังม้วนกระดาษ', icon: 'warehouse', img: 'img/aisle.jpg', items: [
-      { tab: 'stock',          title: 'รายงาน Stock คงเหลือ ม้วนกระดาษ',         icon: 'boxes' }
+      { tab: 'stock',          title: 'รายงาน Stock คงเหลือ ม้วนกระดาษ',         icon: 'boxes' },
+      { tab: 'rollin',         title: 'รับม้วนกระดาษเข้าคลัง',                    icon: 'inbox' }
     ]},
     { id: 'use', title: 'การใช้ม้วนกระดาษ', icon: 'factory', img: 'img/machine.jpg', items: [
       { tab: 'usage-pivot',    title: 'รายงานการใช้ม้วนกระดาษตามผลผลิต',         icon: 'chart' },
