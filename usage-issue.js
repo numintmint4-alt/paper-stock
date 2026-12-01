@@ -71,7 +71,8 @@ async function renderUsageIssue() {
       fetchAllRows(() => supabase.from('usage_records').select('usage_date, item_code, used_kgs')
         .gte('usage_date', from).lte('usage_date', to)),
       fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, item_code, used_kgs')
-        .eq('is_valid', true).gte('usage_date', from).lte('usage_date', to))
+        .eq('is_valid', true).not('sbjob_no', 'is', null).neq('sbjob_no', '')
+        .gte('usage_date', from).lte('usage_date', to))
     ]);
   } catch (e) {
     body.innerHTML = `<div class="msg err">โหลดข้อมูลไม่สำเร็จ: ${e.message || e}</div>`;
@@ -91,7 +92,8 @@ async function renderUsageIssue() {
     if (fGrade && gg !== fGrade) return;
     if (fSize && sz !== fSize) return;
     const key = group === 'day' ? r.usage_date : group === 'grade' ? gg : sz;
-    const g = groups[key] || (groups[key] = { iKg: 0, iRoll: 0, pKg: 0, pRoll: 0 });
+    const g = groups[key] || (groups[key] = { iKg: 0, iRoll: 0, pKg: 0, pRoll: 0, hasP: false });
+    if (kgK === 'pKg') g.hasP = true;
     const std = m ? Number(m.std_weight_kg) : 0;
     g[kgK] += kg;
     if (std) g[rollK] += kg / std; else if (kgK === 'iKg') unknownKg += kg;
@@ -108,12 +110,16 @@ async function renderUsageIssue() {
     return;
   }
 
-  const tot = { iKg: 0, iRoll: 0, pKg: 0, pRoll: 0 };
+  const tot = { iKg: 0, iRoll: 0, pKg: 0, pRoll: 0, hasP: false };
   const label = group === 'day' ? 'วันที่' : group === 'grade' ? 'เกรด' : 'ไซส์';
   const rowsHtml = (name, g, isTotal) => {
     const dKg = g.iKg - g.pKg, dRoll = g.iRoll - g.pRoll;
     const pct = g.iKg ? (dKg / g.iKg * 100) : 0;
     const cls = isTotal ? ' class="ui-total"' : '';
+    if (!g.hasP) return `
+      <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
+      <tr${cls}><td>ใช้ตามผลผลิต</td><td class="num">–</td><td class="num">–</td></tr>
+      <tr${cls} class="ui-diff${isTotal ? ' ui-total' : ''}"><td>ส่วนต่าง (ของเสีย)</td><td class="num">–</td><td class="num">–</td></tr>`;
     return `
       <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
       <tr${cls}><td>ใช้ตามผลผลิต</td><td class="num">${fmtUiNum(g.pRoll, 1)}</td><td class="num">${fmtUiNum(g.pKg, 0)}</td></tr>
@@ -125,6 +131,7 @@ async function renderUsageIssue() {
   keys.forEach(k => {
     const g = groups[k];
     ['iKg', 'iRoll', 'pKg', 'pRoll'].forEach(f => tot[f] += g[f]);
+    if (g.hasP) tot.hasP = true;
     html += rowsHtml(group === 'day' ? fmtUiDay(k) : k, g, false);
   });
   html += rowsHtml('รวมทั้งหมด', tot, true);
