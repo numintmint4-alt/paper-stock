@@ -646,7 +646,8 @@ async function _saveUsageSnapshotImpl() {
                     grade: grade,
                     width: Number(width),
                     total_rolls: rolls,
-                    created_by: createdBy
+                    created_by: createdBy,
+                    customer_list: selectedCustomers.length ? selectedCustomers.join(', ') : null
                 });
             }
         });
@@ -675,7 +676,13 @@ async function _saveUsageSnapshotImpl() {
         console.warn('ไม่สามารถลบ Snapshot เก่าได้:', delErr.message);
     }
 
-    const { error } = await supabase.from('usage_snapshots').insert(payloads);
+    let { error } = await supabase.from('usage_snapshots').insert(payloads);
+    if (error && /customer_list/.test(error.message || '')) {
+        // ยังไม่ได้รัน usage_snapshots_customer_list.sql → บันทึกแบบไม่เก็บรายชื่อลูกค้า
+        const plain = payloads.map(({ customer_list, ...rest }) => rest);
+        ({ error } = await supabase.from('usage_snapshots').insert(plain));
+        if (!error) showToast('บันทึกแล้ว แต่ยังไม่เก็บรายชื่อลูกค้า (ต้องรัน usage_snapshots_customer_list.sql)', 'warn', 7000);
+    }
 
     if (error) {
         console.error(error);
@@ -859,7 +866,7 @@ async function viewSnapshotDetail(month, customer) {
     try {
         const { data, error } = await supabase
             .from('usage_snapshots')
-            .select('grade, width, total_rolls')
+            .select('*')
             .eq('snapshot_month', month)
             .eq('customer_filter', customer)
             .order('grade', { ascending: true })
@@ -887,7 +894,32 @@ async function viewSnapshotDetail(month, customer) {
         const sortedWidths = Array.from(widths).sort((a, b) => a - b);
         grades.sort();
 
-        let html = '<table class="data-table" style="width:100%"><thead><tr><th>Grade</th>';
+        // ───── ข้อมูลประวัติการบันทึก ─────
+        const first = data[0] || {};
+        const totalRolls = data.reduce((a, r) => a + (Number(r.total_rolls) || 0), 0);
+        let savedAt = '-';
+        if (first.created_at) {
+            try { savedAt = new Date(first.created_at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' น.'; } catch (e) { savedAt = String(first.created_at); }
+        }
+        let custTxt;
+        if (customer === 'ALL') custTxt = 'ลูกค้าทั้งหมด';
+        else if (first.customer_list) custTxt = first.customer_list;
+        else if (customer === 'ลูกค้าทั่วไป') custTxt = '<span style="color:#94a3b8">ไม่มีข้อมูลรายชื่อ (บันทึกก่อนเพิ่มการเก็บรายชื่อ)</span>';
+        else custTxt = usageEscHtml(customer);
+        const [yy, mm] = String(month).split('-').map(Number);
+        const mnames = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+        const cell = (k, v) => `<div style="background:#f1f6ff;border:1px solid #dbe6fb;border-radius:12px;padding:8px 12px;min-width:150px"><div style="font-size:12.5px;color:#64748b">${k}</div><div style="font-weight:700;font-size:15px">${v}</div></div>`;
+        const infoBar = `<div style="display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px">
+            ${cell('เดือน', usageEscHtml(yy && mm ? `${mnames[mm - 1]} ${yy + 543}` : month))}
+            ${cell('ชุดลูกค้า', usageEscHtml(customer))}
+            ${cell('บันทึกโดย', usageEscHtml(first.created_by || '-'))}
+            ${cell('บันทึกเมื่อ', usageEscHtml(savedAt))}
+            ${cell('จำนวน', `${data.length.toLocaleString()} รายการ · ${grades.length} เกรด`)}
+            ${cell('รวม', `${totalRolls.toLocaleString(undefined, { maximumFractionDigits: 2 })} ม้วน`)}
+            <div style="flex:1 1 100%;background:#fff8e1;border:1px solid #fde68a;border-radius:12px;padding:8px 12px"><span style="font-size:12.5px;color:#a86b00">ลูกค้าที่เลือกตอนบันทึก</span><div style="font-weight:700">${custTxt}</div></div>
+        </div>`;
+
+        let html = infoBar + '<table class="data-table" style="width:100%"><thead><tr><th>Grade</th>';
         sortedWidths.forEach(w => html += `<th style="text-align:right">${w}</th>`);
         html += '<th style="text-align:right">Total</th></tr></thead><tbody>';
 
