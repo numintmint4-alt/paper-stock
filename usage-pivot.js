@@ -616,6 +616,7 @@ async function _saveUsageSnapshotImpl() {
         return showToast('กรุณากดโหลดข้อมูล Pivot ก่อนบันทึก', 'warn');
     }
 
+    if (!document.querySelector('#pivotCustomerList .item input[type="checkbox"]')) return showToast('รายชื่อลูกค้ายังโหลดไม่เสร็จ รอสักครู่แล้วกดบันทึกใหม่', 'warn');
     const selectedCustomers = getSelectedPivotCustomers();
     let customerFilter = 'ALL';
 
