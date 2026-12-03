@@ -908,7 +908,12 @@ async function viewSnapshotDetail(month, customer) {
         let custTxt;
         if (customer === 'ALL') custTxt = 'ลูกค้าทั้งหมด';
         else if (first.customer_list) custTxt = first.customer_list;
-        else if (customer === 'ลูกค้าทั่วไป') custTxt = '<span style="color:#94a3b8">ไม่มีข้อมูลรายชื่อ (บันทึกก่อนเพิ่มการเก็บรายชื่อ)</span>';
+        else if (customer !== 'ALL' && !first.customer_list && (customer === 'ลูกค้าทั่วไป' || /^[A-Z0-9]{5}$/.test(customer))) {
+            window._snapView = { month, customer, cells: {} };
+            data.forEach(r => { const k = r.grade + '|' + Number(r.width); window._snapView.cells[k] = (window._snapView.cells[k] || 0) + Number(r.total_rolls); });
+            custTxt = `<span style="color:#94a3b8">ไม่ได้บันทึกรายชื่อไว้ (บันทึกก่อนเพิ่มการเก็บรายชื่อ)</span>
+                <div style="margin-top:6px"><button type="button" onclick="inferSnapshotCustomers()" style="padding:6px 14px;border-radius:10px;border:1px solid #1d6cf0;background:#fff;color:#1d4fd8;font-weight:700;cursor:pointer">🔎 หาลูกค้าจากข้อมูลย้อนหลัง</button></div><div id="snInferRes" style="margin-top:8px"></div>`;
+        }
         else custTxt = usageEscHtml(customer);
         const [yy, mm] = String(month).split('-').map(Number);
         const mnames = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -946,6 +951,79 @@ async function viewSnapshotDetail(month, customer) {
     } catch (err) {
         console.error('viewSnapshotDetail error:', err);
         modalBody.innerHTML = `<div style="text-align:center; padding: 20px; color: red;">${usageEscHtml(err.message)}</div>`;
+    }
+}
+
+
+// ──────────────────────────────────────────────
+// หาว่า Snapshot เก่า (ที่ไม่ได้เก็บรายชื่อ) ใช้ลูกค้ารายไหนรวมกัน
+// วิธี: คำนวณยอดรายลูกค้าจากข้อมูลดิบของเดือนนั้น แล้วหาชุดลูกค้าที่รวมกันได้เท่ากับ Snapshot ทุกช่อง
+// ──────────────────────────────────────────────
+async function inferSnapshotCustomers() {
+    const sv = window._snapView; const box = document.getElementById('snInferRes');
+    if (!sv || !box) return;
+    box.innerHTML = '<span style="color:#64748b">⏳ กำลังคำนวณจากข้อมูลย้อนหลัง...</span>';
+    try {
+        if (!usagePivotState.masterData || usagePivotState.masterData.length === 0) await loadUsageMasterData();
+        const [y, mo] = sv.month.split('-').map(Number);
+        const rows = await fetchAllRows(() => supabase.from('usage_records_raw')
+            .select('grade, width, used_kgs, item_code, customer_code, customer_name')
+            .eq('is_valid', true).not('sbjob_no', 'is', null).neq('sbjob_no', '')
+            .gte('usage_date', `${sv.month}-01`).lte('usage_date', usageLastDayOfMonth(y, mo)));
+        const per = new Map(); // code -> {label, cells}
+        (rows || []).forEach(r => {
+            const g = String(r.grade || '').trim().toUpperCase(), w = Number(r.width), ic = String(r.item_code || '').trim().toUpperCase();
+            const m = findMasterForUsageRow(g, w, ic);
+            if (!m || !m.std_weight_kg || Number(m.std_weight_kg) <= 0) return;
+            const fg = m.gram ? `${m.grade}${m.gram}` : m.grade, key = fg + '|' + w;
+            const code = String(r.customer_code || '').trim() || '(ไม่ระบุ)';
+            if (!per.has(code)) per.set(code, { label: code + (r.customer_name ? ` (${String(r.customer_name).trim()})` : ''), cells: {} });
+            const c = per.get(code); c.cells[key] = (c.cells[key] || 0) + Number(r.used_kgs) / Number(m.std_weight_kg);
+        });
+        const snap = sv.cells, EPS = 0.011;
+        // ผู้สมัคร: ทุกช่องของลูกค้าต้องไม่เกินยอด Snapshot
+        let cands = [...per.values()].filter(c => Object.keys(c.cells).every(k => (snap[k] || 0) + EPS >= c.cells[k]));
+        const keys = Object.keys(snap).filter(k => snap[k] > 0);
+        const total = {}; keys.forEach(k => total[k] = 0);
+        // เรียงให้ DFS เร็ว: ลูกค้ายอดมากก่อน
+        cands.forEach(c => c._sum = Object.values(c.cells).reduce((a, b) => a + b, 0));
+        cands.sort((a, b) => b._sum - a._sum);
+        const sols = []; let nodes = 0;
+        const cur = {}; const chosen = [];
+        const matches = () => keys.every(k => Math.abs((cur[k] || 0) - snap[k]) <= EPS);
+        // ยอดคงเหลือที่ผู้สมัครที่เหลือจะเติมได้ (ตัดกิ่ง)
+        const suffix = new Array(cands.length + 1).fill(null).map(() => ({}));
+        for (let i = cands.length - 1; i >= 0; i--) { suffix[i] = { ...suffix[i + 1] }; Object.keys(cands[i].cells).forEach(k => suffix[i][k] = (suffix[i][k] || 0) + cands[i].cells[k]); }
+        (function dfs(i) {
+            if (sols.length >= 2 || nodes++ > 300000) return;
+            if (!keys.every(k => (cur[k] || 0) + (suffix[i][k] || 0) + EPS >= snap[k])) return; // เหลือไม่พอเติม
+            if (i === cands.length) { if (matches()) sols.push(chosen.slice()); return; }
+            const c = cands[i];
+            if (Object.keys(c.cells).every(k => (cur[k] || 0) + c.cells[k] <= (snap[k] || 0) + EPS)) {
+                Object.keys(c.cells).forEach(k => cur[k] = (cur[k] || 0) + c.cells[k]); chosen.push(c);
+                dfs(i + 1);
+                chosen.pop(); Object.keys(c.cells).forEach(k => cur[k] -= c.cells[k]);
+            }
+            dfs(i + 1);
+        })(0);
+        const row = a => a.map(c => usageEscHtml(c.label)).join(', ');
+        if (sols.length === 1) {
+            box.innerHTML = `<div style="background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:8px 12px"><b style="color:#15803d">✅ พบชุดลูกค้าที่รวมกันได้เท่ากับ Snapshot ทุกช่อง (${sols[0].length} ราย)</b><div style="margin-top:4px;font-weight:700">${row(sols[0])}</div>
+              <div style="margin-top:8px"><button type="button" id="snInferSave" style="padding:6px 14px;border-radius:10px;border:0;background:#15803d;color:#fff;font-weight:700;cursor:pointer">💾 บันทึกรายชื่อนี้ไว้กับ Snapshot</button> <span style="font-size:12.5px;color:#64748b">คำนวณจากข้อมูลปัจจุบัน ถ้าเคยแก้ข้อมูลหลังบันทึก ผลอาจต่างได้</span></div></div>`;
+            const names = sols[0].map(c => c.label).join(', ');
+            document.getElementById('snInferSave').onclick = async () => {
+                const { error } = await supabase.from('usage_snapshots').update({ customer_list: names }).eq('snapshot_month', sv.month).eq('customer_filter', sv.customer);
+                if (error) return showToast('บันทึกรายชื่อไม่สำเร็จ: ' + error.message + ' (ต้องรัน usage_snapshots_customer_list.sql และอนุญาต update)', 'err', 7000);
+                showToast('บันทึกรายชื่อลูกค้าให้ Snapshot นี้แล้ว', 'ok'); viewSnapshotDetail(sv.month, sv.customer);
+            };
+        } else if (sols.length > 1) {
+            box.innerHTML = `<div style="background:#fff8e1;border:1px solid #fde68a;border-radius:10px;padding:8px 12px"><b style="color:#a86b00">พบหลายชุดที่เป็นไปได้ — ระบุไม่ได้แน่ชัด</b><div style="margin-top:4px">ชุดที่ 1: ${row(sols[0])}</div><div>ชุดที่ 2: ${row(sols[1])}</div></div>`;
+        } else {
+            box.innerHTML = `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px 12px"><b style="color:#b91c1c">หาชุดลูกค้าที่ตรงกับ Snapshot ไม่ได้</b><div style="margin-top:4px;color:#64748b">อาจเพราะข้อมูลดิบของเดือนนี้ถูก Import ใหม่/แก้ไขหลังบันทึก หรือ Master Data เปลี่ยน</div>${cands.length ? `<div style="margin-top:4px">ลูกค้าที่ยอดไม่เกิน Snapshot (${cands.length} ราย): ${row(cands.slice(0, 15))}${cands.length > 15 ? ' …' : ''}</div>` : ''}</div>`;
+        }
+    } catch (e) {
+        console.error('inferSnapshotCustomers', e);
+        box.innerHTML = `<span style="color:red">คำนวณไม่สำเร็จ: ${usageEscHtml(e.message || e)}</span>`;
     }
 }
 
