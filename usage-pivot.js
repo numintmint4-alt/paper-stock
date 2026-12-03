@@ -556,6 +556,42 @@ async function saveUsageSnapshot() {
     }
 }
 
+// หน้าต่างยืนยันก่อนบันทึก Snapshot — แสดงตัวกรองที่เลือกไว้
+function usageConfirmSnapshot(o) {
+    return new Promise(resolve => {
+        const [y, m] = String(o.month).split('-').map(Number);
+        const mn = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+        const monthTxt = y && m ? `${mn[m - 1]} ${y + 543}` : o.month;
+        const cust = o.selectedCustomers.length === 0 ? 'ลูกค้าทั้งหมด (ALL)'
+            : o.selectedCustomers.length === 1 ? o.selectedCustomers[0]
+            : `${o.selectedCustomers.length} ลูกค้า: ${o.selectedCustomers.slice(0, 6).join(', ')}${o.selectedCustomers.length > 6 ? ' …' : ''}`;
+        const row = (k, v, hi) => `<div style="display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #e2e8f0"><div style="width:150px;color:#64748b">${k}</div><div style="flex:1;font-weight:700;${hi ? 'color:#1d4fd8' : ''}">${v}</div></div>`;
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
+        ov.innerHTML = `<div style="background:#fff;color:#14224d;border-radius:18px;width:520px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden;font-size:15px">
+            <div style="background:linear-gradient(120deg,#0b2a8a,#1d6cf0);color:#fff;padding:14px 20px;font-size:18px;font-weight:700">💾 ยืนยันการบันทึก Snapshot</div>
+            <div style="padding:8px 20px 4px">
+                ${row('เดือน', usageEscHtml(monthTxt))}
+                ${row('ลูกค้าที่เลือก', usageEscHtml(cust))}
+                ${row('บันทึกเป็นชุด', usageEscHtml(o.customerFilter), true)}
+                ${row('เกรดที่บันทึก', `ทุกเกรด (${o.gradeCount} เกรด)`)}
+                ${row('ตัวกรองเกรดบนหน้าจอ', usageEscHtml(o.gradeFilter) + (o.gradeFilter !== 'ALL' ? ' <span style="color:#a86b00;font-weight:500">(ใช้แสดงผลเท่านั้น ไม่มีผลต่อการบันทึก)</span>' : ''))}
+                ${row('จำนวนที่บันทึก', `${o.rows.toLocaleString()} รายการ · รวม ${o.rollTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })} ม้วน`)}
+            </div>
+            <div style="padding:6px 20px 0;color:#a86b00;font-size:13.5px">⚠ ถ้าเดือนและชุดลูกค้านี้เคยบันทึกไว้แล้ว จะถูกเขียนทับ</div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;padding:14px 20px 18px">
+                <button type="button" id="_snCancel" style="padding:9px 20px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font:inherit;cursor:pointer">ยกเลิก</button>
+                <button type="button" id="_snOk" style="padding:9px 22px;border-radius:12px;border:0;background:#1d6cf0;color:#fff;font:inherit;font-weight:700;cursor:pointer">ยืนยันบันทึก</button>
+            </div></div>`;
+        const done = v => { ov.remove(); resolve(v); };
+        ov.addEventListener('click', e => { if (e.target === ov) done(false); });
+        document.body.appendChild(ov);
+        ov.querySelector('#_snCancel').onclick = () => done(false);
+        ov.querySelector('#_snOk').onclick = () => done(true);
+        ov.querySelector('#_snOk').focus();
+    });
+}
+
 // ดึงเดือนจาก input จริง (ไม่ใช้ usagePivotState.pivotMonth ที่อาจค้าง)
 async function _saveUsageSnapshotImpl() {
     const month = document.getElementById('pivot-month')?.value;
@@ -617,6 +653,16 @@ async function _saveUsageSnapshotImpl() {
     });
 
     if (payloads.length === 0) return showToast('ไม่มีข้อมูลให้บันทึก Snapshot', 'warn');
+
+    // แสดงตัวกรองที่ใช้อยู่ให้ตรวจก่อนบันทึก
+    const okSave = await usageConfirmSnapshot({
+        month, selectedCustomers, customerFilter,
+        gradeFilter: usagePivotState.pivotGradeFilter || 'ALL',
+        gradeCount: Object.keys(pivotData).length,
+        rollTotal: payloads.reduce((a, p) => a + (Number(p.total_rolls) || 0), 0),
+        rows: payloads.length
+    });
+    if (!okSave) return showToast('ยกเลิกการบันทึก', 'warn');
 
     showToast(`กำลังบันทึก Snapshot เดือน ${month}...`, 'info');
 
@@ -1343,7 +1389,7 @@ function renderYearlyPivotTable(gradeGroup) {
     filteredGrades.forEach(grade => {
         const gradeData = (yearlyPivotDataCache[grade] && yearlyPivotDataCache[grade].data) || {};
 
-        html += `<table class="yearly-pivot-table">
+        html += `<div class="yearly-pivot-scroll" style="overflow-x:auto;margin-bottom:24px;padding-bottom:4px"><table class="yearly-pivot-table" style="margin-bottom:0">
             <thead>
                 <tr>
                     <th class="yearly-pivot-header-grade" colspan="${sortedSizes.length + 2}">${usageEscHtml(grade)}</th>
@@ -1388,7 +1434,7 @@ function renderYearlyPivotTable(gradeGroup) {
         });
 
         html += `<td class="yearly-pivot-total-col">${grandTotal > 0 ? grandTotal.toFixed(2) : ''}</td></tr>`;
-        html += `</tbody></table>`;
+        html += `</tbody></table></div>`;
     });
 
     container.innerHTML = html;
