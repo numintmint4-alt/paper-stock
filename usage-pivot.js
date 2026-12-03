@@ -556,15 +556,29 @@ async function saveUsageSnapshot() {
     }
 }
 
+// สรุปลูกค้าที่กรอง: แสดงฝั่งที่น้อยกว่า (เลือก หรือ ไม่ได้เลือก)
+function usageCustomerSummary(selected) {
+    const all = [...document.querySelectorAll('#pivotCustomerList .item input[type="checkbox"]')].map(cb => cb.value);
+    if (!selected.length) return { text: 'ลูกค้าทั้งหมด (ALL)', stored: null, excluded: [] };
+    const sel = new Set(selected);
+    const excluded = all.filter(v => !sel.has(v));
+    if (excluded.length && excluded.length < selected.length) {
+        return {
+            text: `เลือก ${selected.length} ราย · <span style="color:#b42318">ไม่ได้เลือก ${excluded.length} ราย:</span> ${excluded.map(usageEscHtml).join(', ')}`,
+            stored: `ไม่ได้เลือก ${excluded.length} ราย (เลือกที่เหลือ ${selected.length} ราย): ` + excluded.join(', '),
+            excluded
+        };
+    }
+    return { text: `${selected.length} ราย: ${selected.map(usageEscHtml).join(', ')}`, stored: selected.join(', '), excluded };
+}
+
 // หน้าต่างยืนยันก่อนบันทึก Snapshot — แสดงตัวกรองที่เลือกไว้
 function usageConfirmSnapshot(o) {
     return new Promise(resolve => {
         const [y, m] = String(o.month).split('-').map(Number);
         const mn = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
         const monthTxt = y && m ? `${mn[m - 1]} ${y + 543}` : o.month;
-        const cust = o.selectedCustomers.length === 0 ? 'ลูกค้าทั้งหมด (ALL)'
-            : o.selectedCustomers.length === 1 ? o.selectedCustomers[0]
-            : `${o.selectedCustomers.length} ลูกค้า: ${o.selectedCustomers.slice(0, 6).join(', ')}${o.selectedCustomers.length > 6 ? ' …' : ''}`;
+        const cust = usageCustomerSummary(o.selectedCustomers).text;
         const row = (k, v, hi) => `<div style="display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #e2e8f0"><div style="width:150px;color:#64748b">${k}</div><div style="flex:1;font-weight:700;${hi ? 'color:#1d4fd8' : ''}">${v}</div></div>`;
         const ov = document.createElement('div');
         ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
@@ -572,7 +586,7 @@ function usageConfirmSnapshot(o) {
             <div style="background:linear-gradient(120deg,#0b2a8a,#1d6cf0);color:#fff;padding:14px 20px;font-size:18px;font-weight:700">💾 ยืนยันการบันทึก Snapshot</div>
             <div style="padding:8px 20px 4px">
                 ${row('เดือน', usageEscHtml(monthTxt))}
-                ${row('ลูกค้าที่เลือก', usageEscHtml(cust))}
+                ${row('ลูกค้าที่กรอง', `<div style="max-height:150px;overflow:auto;font-weight:600;line-height:1.5">${cust}</div>`)}
                 ${row('บันทึกเป็นชุด', usageEscHtml(o.customerFilter), true)}
                 ${row('เกรดแกรมที่บันทึก', `${o.gradeCount} เกรด: ${usageEscHtml(o.gradeList || '')}`)}
                 ${row('Size ที่บันทึก', `${o.sizeCount} ไซส์: ${usageEscHtml(o.sizeList || '')}`)}
@@ -648,7 +662,7 @@ async function _saveUsageSnapshotImpl() {
                     width: Number(width),
                     total_rolls: rolls,
                     created_by: createdBy,
-                    customer_list: selectedCustomers.length ? selectedCustomers.join(', ') : null
+                    customer_list: usageCustomerSummary(selectedCustomers).stored
                 });
             }
         });
