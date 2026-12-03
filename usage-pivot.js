@@ -574,7 +574,8 @@ function usageConfirmSnapshot(o) {
                 ${row('เดือน', usageEscHtml(monthTxt))}
                 ${row('ลูกค้าที่เลือก', usageEscHtml(cust))}
                 ${row('บันทึกเป็นชุด', usageEscHtml(o.customerFilter), true)}
-                ${row('เกรดที่บันทึก', `ทุกเกรด (${o.gradeCount} เกรด)`)}
+                ${row('เกรดแกรมที่บันทึก', `${o.gradeCount} เกรด: ${usageEscHtml(o.gradeList || '')}`)}
+                ${row('Size ที่บันทึก', `${o.sizeCount} ไซส์: ${usageEscHtml(o.sizeList || '')}`)}
                 ${row('ตัวกรองเกรดบนหน้าจอ', usageEscHtml(o.gradeFilter) + (o.gradeFilter !== 'ALL' ? ' <span style="color:#a86b00;font-weight:500">(ใช้แสดงผลเท่านั้น ไม่มีผลต่อการบันทึก)</span>' : ''))}
                 ${row('จำนวนที่บันทึก', `${o.rows.toLocaleString()} รายการ · รวม ${o.rollTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })} ม้วน`)}
             </div>
@@ -660,6 +661,9 @@ async function _saveUsageSnapshotImpl() {
         month, selectedCustomers, customerFilter,
         gradeFilter: usagePivotState.pivotGradeFilter || 'ALL',
         gradeCount: Object.keys(pivotData).length,
+        gradeList: Object.keys(pivotData).sort().join(', '),
+        sizeCount: [...new Set(payloads.map(p => p.width))].length,
+        sizeList: [...new Set(payloads.map(p => p.width))].sort((a, b) => a - b).join(', '),
         rollTotal: payloads.reduce((a, p) => a + (Number(p.total_rolls) || 0), 0),
         rows: payloads.length
     });
@@ -917,6 +921,8 @@ async function viewSnapshotDetail(month, customer) {
             ${cell('จำนวน', `${data.length.toLocaleString()} รายการ · ${grades.length} เกรด`)}
             ${cell('รวม', `${totalRolls.toLocaleString(undefined, { maximumFractionDigits: 2 })} ม้วน`)}
             <div style="flex:1 1 100%;background:#fff8e1;border:1px solid #fde68a;border-radius:12px;padding:8px 12px"><span style="font-size:12.5px;color:#a86b00">ลูกค้าที่เลือกตอนบันทึก</span><div style="font-weight:700">${custTxt}</div></div>
+            <div style="flex:1 1 100%;background:#f1f6ff;border:1px solid #dbe6fb;border-radius:12px;padding:8px 12px"><span style="font-size:12.5px;color:#64748b">เกรดแกรมที่บันทึก (${grades.length} เกรด)</span><div style="font-weight:700">${grades.map(usageEscHtml).join(', ')}</div></div>
+            <div style="flex:1 1 100%;background:#f1f6ff;border:1px solid #dbe6fb;border-radius:12px;padding:8px 12px"><span style="font-size:12.5px;color:#64748b">Size ที่บันทึก (${sortedWidths.length} ไซส์)</span><div style="font-weight:700">${sortedWidths.join(', ')}</div></div>
         </div>`;
 
         let html = infoBar + '<table class="data-table" style="width:100%"><thead><tr><th>Grade</th>';
