@@ -237,10 +237,13 @@
     const q = String(filterText || '').trim().toLowerCase();
     const used = new Set(((S.W && S.W.tables[inp.dataset.g]) ? S.W.tables[inp.dataset.g].cfg.customers : []).filter((x, k) => k !== Number(inp.dataset.i)));
     DD.items = S.customers.filter(c => !q || c.toLowerCase().includes(q));
-    if (!DD.items.length) { el.innerHTML = '<div class="fc-dd-empty">ไม่พบลูกค้าที่ตรงกับที่พิมพ์</div>'; }
-    else el.innerHTML = DD.items.slice(0, 200).map((c, i) =>
-      `<div class="fc-dd-it${used.has(c) ? ' used' : ''}${i === DD.idx ? ' on' : ''}" data-v="${esc(c)}">${esc(c)}${used.has(c) ? ' <small>(เลือกแล้ว)</small>' : ''}</div>`).join('')
-      + (DD.items.length > 200 ? `<div class="fc-dd-empty">แสดง 200 จาก ${DD.items.length} รายการ — พิมพ์เพิ่มเพื่อกรอง</div>` : '');
+    const real = DD.items.length;
+    DD.items = DD.items.slice(0, 200); DD.items.push('__other__');   // ท้ายรายการ = "อื่นๆ (ระบุเอง)"
+    el.innerHTML = (real ? '' : '<div class="fc-dd-empty">ไม่พบลูกค้าที่ตรงกับที่พิมพ์</div>')
+      + DD.items.map((c, i) => c === '__other__'
+        ? `<div class="fc-dd-it fc-dd-other${i === DD.idx ? ' on' : ''}" data-v="__other__">✎ อื่นๆ (พิมพ์ระบุเอง)</div>`
+        : `<div class="fc-dd-it${used.has(c) ? ' used' : ''}${i === DD.idx ? ' on' : ''}" data-v="${esc(c)}">${esc(c)}${used.has(c) ? ' <small>(เลือกแล้ว)</small>' : ''}</div>`).join('')
+      + (real > 200 ? `<div class="fc-dd-empty">แสดง 200 จาก ${real} รายการ — พิมพ์เพิ่มเพื่อกรอง</div>` : '');
     const r = inp.getBoundingClientRect();
     el.style.left = Math.max(4, r.left) + 'px'; el.style.minWidth = Math.max(220, r.width) + 'px';
     const below = window.innerHeight - r.bottom, h = 260;
@@ -250,22 +253,31 @@
   }
   function ddPick(v) {
     const inp = DD.input; if (!inp) return;
+    if (v === '__other__') {   // อื่นๆ: ให้พิมพ์ระบุต่อท้ายเอง
+      inp.value = 'อื่นๆ: '; ddClose(); inp.focus();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (x) {}
+      return;
+    }
     inp.value = v; ddClose();
     inp.blur();   // ปล่อยโฟกัสก่อน แล้วค่อยแจ้ง change (กัน error ตอนวาดตารางใหม่ขณะช่องยังโฟกัสอยู่)
     setTimeout(() => inp.dispatchEvent(new Event('change', { bubbles: true })), 0);
   }
   document.addEventListener('focusin', e => {
     const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"]')) return;
-    DD.input = t; DD.idx = -1; t.select(); ddRender('');
+    DD.input = t; DD.idx = -1;
+    if (/^อื่นๆ/.test(t.value)) { ddClose(); return; }   // แถว "อื่นๆ" แก้ข้อความได้เลย ไม่ต้องเปิดรายการ
+    t.select(); ddRender('');
   });
   document.addEventListener('input', e => {
     const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"]')) return;
-    DD.input = t; DD.idx = -1; ddRender(t.value);
+    DD.input = t; DD.idx = -1;
+    if (/^อื่นๆ/.test(t.value)) { ddClose(); return; }
+    ddRender(t.value);
   });
   document.addEventListener('keydown', e => {
     const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"]')) return;
     const el = document.getElementById('fcCustDd'); if (!el || el.classList.contains('hidden')) return;
-    const n = Math.min(DD.items.length, 200);
+    const n = DD.items.length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); if (!n) return;
       DD.idx = (DD.idx + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
@@ -273,7 +285,7 @@
       const on = el.querySelector('.fc-dd-it.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
       if (DD.idx >= 0 && DD.items[DD.idx]) { e.preventDefault(); ddPick(DD.items[DD.idx]); }
-      else if (DD.items.length === 1) { e.preventDefault(); ddPick(DD.items[0]); }
+      else if (DD.items.length === 2) { e.preventDefault(); ddPick(DD.items[0]); }   // มีลูกค้าตรงตัวเดียว (+ ตัวเลือกอื่นๆ)
     } else if (e.key === 'Escape') { ddClose(); }
   });
   document.addEventListener('mousedown', e => {
@@ -288,6 +300,8 @@
   function resolveCustomer(text) {
     const q = String(text || '').trim();
     if (!q) return { ok: true, value: '' };
+    const om = q.match(/^อื่นๆ\s*[:：]?\s*(.*)$/);
+    if (om) return om[1].trim() ? { ok: true, value: 'อื่นๆ: ' + om[1].trim() } : { ok: false, other: true };
     if (S.customers.includes(q)) return { ok: true, value: q };
     const ql = q.toLowerCase();
     const hits = S.customers.filter(c => c.toLowerCase().includes(ql));
@@ -325,8 +339,8 @@
     for (let i = 0; i < nc; i++) {
       const cur = tbl.cfg.customers[i] || '';
       const sel = L ? `<span class="fc-gray fc-static" title="${esc(cur)}">${esc(cur) || '-'}</span>`
-        : `<input type="text" class="fc-gray fc-cust" data-act="custname" data-g="${g}" data-i="${i}" value="${esc(cur)}" placeholder="🔍 ค้นหาลูกค้า" autocomplete="off" title="พิมพ์ส่วนหนึ่งของรหัสหรือชื่อลูกค้า แล้วเลือกจากรายการที่ขึ้นมา">` +
-          (i >= 3 ? `<button type="button" class="fc-x" title="ลบแถวนี้" data-act="delcust" data-g="${g}" data-i="${i}">✕</button>` : '');
+        : `<div class="fc-custwrap"><input type="text" class="fc-gray fc-cust" data-act="custname" data-g="${g}" data-i="${i}" value="${esc(cur)}" placeholder="🔍 ค้นหาลูกค้า" autocomplete="off" title="พิมพ์ส่วนหนึ่งของรหัสหรือชื่อลูกค้า แล้วเลือกจากรายการที่ขึ้นมา">` +
+          (i >= 3 ? `<button type="button" class="fc-x" title="ลบแถวนี้" data-act="delcust" data-g="${g}" data-i="${i}">✕</button>` : '') + '</div>';
       const grp = i === 0 ? `จำนวนม้วนกระดาษ -<br>กลุ่มลูกค้า Forecast${L ? '' : `<br><button type="button" class="fc-mini" data-act="addcust" data-g="${g}">＋ เพิ่มแถว</button>`}` : null;
       h += `<tr class="fc-row">${i === 0 ? V('B', 'Forecast', nc) : ''}${grp != null ? `<td class="fc-g" rowspan="${nc}">${grp}</td>` : ''}<td class="fc-s">${sel}</td>${inputs('cust', s => tbl.cells[s].cust[i], i)}<td class="fc-tot" data-r="cust${i}" data-t="1"></td></tr>`;
     }
@@ -538,7 +552,7 @@
         const i = Number(t.dataset.i);
         const r = resolveCustomer(t.value);
         if (!r.ok) {
-          toast(r.count > 1 ? `พบลูกค้า ${r.count} รายที่ตรงกัน กรุณาพิมพ์ให้เจาะจงขึ้นหรือเลือกจากรายการ` : 'ไม่พบลูกค้านี้ในรายชื่อ กรุณาเลือกจากรายการที่แสดง', 'warn');
+          toast(r.other ? 'กรุณาพิมพ์ระบุว่า "อื่นๆ" คืออะไร เช่น อื่นๆ: ลูกค้าใหม่' : r.count > 1 ? `พบลูกค้า ${r.count} รายที่ตรงกัน กรุณาพิมพ์ให้เจาะจงขึ้นหรือเลือกจากรายการ` : 'ไม่พบลูกค้านี้ในรายชื่อ กรุณาเลือกจากรายการที่แสดง', 'warn');
           t.value = tbl.cfg.customers[i] || ''; return;
         }
         const v = r.value;
