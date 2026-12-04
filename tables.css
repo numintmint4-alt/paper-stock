@@ -1095,3 +1095,6 @@
   html:root body .ac-empty { display: inline-flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 99px; background: #eef3fb; color: #8aa0c4; font-size: 13.5px; font-weight: 600 !important; }
 }
 @media print { .fc-rail, .fc-pgnav { display: none !important; } .fc-tbl-wrap.fc-pg-hide { display: block !important; } .szh-pop, .sz-hide-btn { display: none !important; } .report-title .dd-btn { display: none !important; } .calc-note { display: none !important; } .ss-share { display: none !important; } .ss-chip { background: none !important; padding: 0 !important; } }
+
+/* ประมาณการหลังหัก Stock: ค่าติดลบเป็นสีแดงเหมือนแถวม้วนคงเหลือหลังหักประมาณการ */
+@media screen { html:root body .fc-table tr.fc-hl2 td.fc-c.fc-neg-val, html:root body .fc-table tr.fc-hl2 td.fc-c.fc-lvl-red { color: #d64545 !important; } }
