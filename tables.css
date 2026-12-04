@@ -1108,3 +1108,11 @@
   html body .fc-table td.fc-s .fc-custwrap .fc-x { flex: 0 0 auto; padding: 0 2px; line-height: 1; }
   html body .fc-dd .fc-dd-other { border-top: 1px solid #dbe6f7; color: #1d4fd8; font-weight: 700; }
 }
+
+/* รีเซ็ตการจองรายเกรดแกรม */
+@media screen {
+  html body #res-table th.res-reset-h { background: #fff3f3 !important; color: #d64545 !important; }
+  html body #res-table td.res-reset-c { text-align: center; background: #fff !important; white-space: nowrap; }
+  html body .res-reset-btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 99px; border: 1px solid #f3b4b4; background: #fff5f5; color: #d64545; font-size: 12px; font-weight: 600; cursor: pointer; }
+  html body .res-reset-btn:hover { background: #d64545; color: #fff; }
+}
