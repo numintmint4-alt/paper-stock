@@ -343,7 +343,10 @@ function renderReservationsTable() {
     // 4. Header
     let headerHtml = '<tr><th class="grade-col">Grade</th>';
     allSizes.forEach(s => headerHtml += `<th>${s}</th>`);
-    headerHtml += '<th>Total</th></tr>';
+    headerHtml += '<th>Total</th>';
+    const canReset = typeof isAdmin === 'function' && isAdmin();   // รีเซ็ตรายเกรดแกรม: เฉพาะผู้ดูแลระบบ
+    if (canReset) headerHtml += '<th class="res-reset-h">รีเซ็ต</th>';
+    headerHtml += '</tr>';
     thead.innerHTML = headerHtml;
 
     // 5. รวมยอดจอง: Grade|Size -> Total Qty
@@ -376,7 +379,7 @@ function renderReservationsTable() {
     let grandTotal = 0;
 
     if (!filteredGrades.length) {
-        bodyHtml = `<tr><td colspan="${allSizes.length + 2}" style="text-align:center;color:#94a3b8;padding:30px;">ไม่พบข้อมูลใน Master Data</td></tr>`;
+        bodyHtml = `<tr><td colspan="${allSizes.length + 3}" style="text-align:center;color:#94a3b8;padding:30px;">ไม่พบข้อมูลใน Master Data</td></tr>`;
     } else {
         filteredGrades.forEach(grade => {
             // Size ที่มีจริงของเกรดนี้
@@ -409,6 +412,7 @@ function renderReservationsTable() {
             });
 
             bodyHtml += `<td style="font-weight:700;background:#f1f5f9;">${rowTotal !== 0 ? rowTotal : ''}</td>`;
+            if (canReset) bodyHtml += `<td class="res-reset-c"><button type="button" class="res-reset-btn" onclick="resetReservationGrade('${escAttr(grade)}')" title="รีเซ็ตการจองของ ${escHtml(grade)} ทุก Size">↺ รีเซ็ต</button></td>`;
             bodyHtml += '</tr>';
         });
 
@@ -426,7 +430,7 @@ function renderReservationsTable() {
 
             bodyHtml += `<td style="${sizeTotalStyle}">${sizeTotalDisplay}</td>`;
         });
-        bodyHtml += `<td style="font-weight:700;background:#cbd5e1;">${grandTotal !== 0 ? grandTotal : ''}</td></tr>`;
+        bodyHtml += `<td style="font-weight:700;background:#cbd5e1;">${grandTotal !== 0 ? grandTotal : ''}</td>${canReset ? '<td style="background:#cbd5e1;"></td>' : ''}</tr>`;
     }
 
     tbody.innerHTML = bodyHtml;
@@ -1137,6 +1141,74 @@ async function resetReservations() {
         await loadReservations();
     } catch (err) {
         console.error('Reset reservations error:', err);
+        showToast('รีเซ็ตไม่สำเร็จ: ' + err.message, 'err');
+    }
+}
+
+// ==========================================
+// 8.11b รีเซ็ตการจองรายเกรดแกรม (ทุก Size ทุกลูกค้า) — เฉพาะผู้ดูแลระบบ + ยืนยันรหัสผ่าน
+// ==========================================
+async function resetReservationGrade(grade) {
+    if (typeof isAdmin === 'function' && !isAdmin()) {
+        showToast('เฉพาะผู้ดูแลระบบเท่านั้นที่รีเซ็ตการจองได้', 'err');
+        return;
+    }
+    // นับจำนวนที่จะถูกลบจากฐานข้อมูลจริง (ทุกวันที่)
+    let rows = [];
+    try {
+        rows = await fetchAllRowsResv(() => supabase.from('roll_reservations').select('id, size, quantity').eq('grade', grade).order('id', { ascending: true }));
+    } catch (e) { showToast('ตรวจจำนวนการจองไม่สำเร็จ: ' + e.message, 'err'); return; }
+    if (!rows.length) { showToast(`${grade} ไม่มีข้อมูลการจองให้รีเซ็ต`, 'info'); return; }
+    const sizes = [...new Set(rows.map(r => Number(r.size)))].sort((a, b) => a - b);
+    const qty = rows.reduce((a, r) => a + (Number(r.quantity) || 0), 0);
+
+    const pwd = await new Promise(resolve => {
+        const row = (k, v) => `<div style="display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #e2e8f0"><div style="width:130px;color:#64748b">${k}</div><div style="flex:1;font-weight:700">${v}</div></div>`;
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px';
+        ov.innerHTML = `<div style="background:#fff;color:#14224d;border-radius:18px;width:500px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden;font-size:15px">
+            <div style="background:linear-gradient(120deg,#b42318,#e5484d);color:#fff;padding:14px 20px;font-size:18px;font-weight:700">↺ รีเซ็ตการจอง เกรดแกรม ${escHtml(grade)}</div>
+            <div style="padding:8px 20px 4px">
+                ${row('เกรดแกรม', escHtml(grade))}
+                ${row('ลูกค้า', 'ทั้งหมด')}
+                ${row('จำนวนที่จะลบ', `${rows.length.toLocaleString()} แถว · รวม ${qty.toLocaleString()} ม้วน (Size ${escHtml(sizes.join(', '))})`)}
+                ${row('ผลลัพธ์', `การจองของ ${escHtml(grade)} ทุก Size กลับเป็น 0 / เริ่มนับ 1 ใหม่`)}
+            </div>
+            <div style="padding:8px 20px 0;color:#b42318;font-size:13.5px">⚠ ลบแล้วกู้คืนไม่ได้ · ต้องใส่รหัสผ่านของคุณเพื่อยืนยัน</div>
+            <div style="padding:10px 20px 0"><input type="password" id="_rgPwd" placeholder="รหัสผ่านของคุณ" autocomplete="current-password" style="width:100%;height:38px;border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;font:inherit;box-sizing:border-box"></div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;padding:14px 20px 18px">
+                <button type="button" id="_rgCancel" style="padding:9px 20px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font:inherit;cursor:pointer">ยกเลิก</button>
+                <button type="button" id="_rgOk" style="padding:9px 22px;border-radius:12px;border:0;background:#d64545;color:#fff;font:inherit;font-weight:700;cursor:pointer">ยืนยันรีเซ็ต</button>
+            </div></div>`;
+        const done = v => { ov.remove(); resolve(v); };
+        document.body.appendChild(ov);
+        const inp = ov.querySelector('#_rgPwd');
+        ov.querySelector('#_rgCancel').onclick = () => done(null);
+        ov.querySelector('#_rgOk').onclick = () => done(inp.value || null);
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value || null); if (e.key === 'Escape') done(null); });
+        inp.focus();
+    });
+    if (!pwd) return;
+
+    try {
+        const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+        });
+        const { data: vData, error: vErr } = await tempClient.auth.signInWithPassword({ email: currentUser?.email || '', password: pwd });
+        if (vErr || !vData?.user) { showToast('รหัสผ่านไม่ถูกต้อง — ยกเลิกการรีเซ็ต', 'err'); return; }
+        try { await tempClient.auth.signOut(); } catch (e) { /* ignore */ }
+    } catch (e) {
+        showToast('ตรวจรหัสผ่านไม่สำเร็จ: ' + e.message, 'err');
+        return;
+    }
+
+    try {
+        const { error } = await supabase.from('roll_reservations').delete().eq('grade', grade);
+        if (error) throw error;
+        showToast(`✅ รีเซ็ตการจอง ${grade} เรียบร้อยแล้ว (${rows.length} แถว)`, 'ok');
+        await loadReservations();
+    } catch (err) {
+        console.error('Reset reservation grade error:', err);
         showToast('รีเซ็ตไม่สำเร็จ: ' + err.message, 'err');
     }
 }
