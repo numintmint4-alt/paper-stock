@@ -339,8 +339,8 @@
     for (let i = 0; i < nc; i++) {
       const cur = tbl.cfg.customers[i] || '';
       const sel = L ? `<span class="fc-gray fc-static" title="${esc(cur)}">${esc(cur) || '-'}</span>`
-        : `<div class="fc-custwrap"><input type="text" class="fc-gray fc-cust" data-act="custname" data-g="${g}" data-i="${i}" value="${esc(cur)}" placeholder="🔍 ค้นหาลูกค้า" autocomplete="off" title="พิมพ์ส่วนหนึ่งของรหัสหรือชื่อลูกค้า แล้วเลือกจากรายการที่ขึ้นมา">` +
-          (i >= 3 ? `<button type="button" class="fc-x" title="ลบแถวนี้" data-act="delcust" data-g="${g}" data-i="${i}">✕</button>` : '') + '</div>';
+        : `<div class="fc-custwrap" style="display:flex;align-items:center;gap:4px;width:100%"><input type="text" style="flex:1 1 auto;min-width:0;width:auto" class="fc-gray fc-cust" data-act="custname" data-g="${g}" data-i="${i}" value="${esc(cur)}" placeholder="🔍 ค้นหาลูกค้า" autocomplete="off" title="พิมพ์ส่วนหนึ่งของรหัสหรือชื่อลูกค้า แล้วเลือกจากรายการที่ขึ้นมา">` +
+          (i >= 3 ? `<button type="button" class="fc-x" style="flex:0 0 auto;margin:0;padding:0 2px;line-height:1" title="ลบแถวนี้" data-act="delcust" data-g="${g}" data-i="${i}">✕</button>` : '') + '</div>';
       const grp = i === 0 ? `จำนวนม้วนกระดาษ -<br>กลุ่มลูกค้า Forecast${L ? '' : `<br><button type="button" class="fc-mini" data-act="addcust" data-g="${g}">＋ เพิ่มแถว</button>`}` : null;
       h += `<tr class="fc-row">${i === 0 ? V('B', 'Forecast', nc) : ''}${grp != null ? `<td class="fc-g" rowspan="${nc}">${grp}</td>` : ''}<td class="fc-s">${sel}</td>${inputs('cust', s => tbl.cells[s].cust[i], i)}<td class="fc-tot" data-r="cust${i}" data-t="1"></td></tr>`;
     }
