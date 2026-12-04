@@ -1100,3 +1100,11 @@
 @media screen { html:root body .fc-table tr.fc-hl2 td.fc-c.fc-neg-val, html:root body .fc-table tr.fc-hl2 td.fc-c.fc-lvl-red { color: #d64545 !important; } }
 
 @media screen { html body .fc-table td.fc-in input:hover:not(:focus) { box-shadow: none !important; } }
+
+/* กลุ่มลูกค้า Forecast: ปุ่ม ✕ อยู่ท้ายกล่องค้นหา + ตัวเลือก "อื่นๆ" */
+@media screen {
+  html body .fc-table td.fc-s .fc-custwrap { display: flex; align-items: center; gap: 4px; width: 100%; }
+  html body .fc-table td.fc-s .fc-custwrap .fc-cust { flex: 1 1 auto; min-width: 0; width: auto !important; }
+  html body .fc-table td.fc-s .fc-custwrap .fc-x { flex: 0 0 auto; padding: 0 2px; line-height: 1; }
+  html body .fc-dd .fc-dd-other { border-top: 1px solid #dbe6f7; color: #1d4fd8; font-weight: 700; }
+}
