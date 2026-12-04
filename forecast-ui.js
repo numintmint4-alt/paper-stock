@@ -585,17 +585,17 @@
     // ไฮไลท์ทั้งคอลัมน์ Size ที่เมาส์ชี้ (เหมือนไฮไลท์แถว)
     let hlTbl = null, hlS = null;
     const clearColHl = () => { if (hlTbl) hlTbl.querySelectorAll('.fc-col-hl').forEach(el => el.classList.remove('fc-col-hl')); hlTbl = null; hlS = null; };
-    document.addEventListener('mouseover', e => {
-      const c = e.target.closest && e.target.closest('.fc-table td.fc-c, .fc-table td.fc-in');
-      if (!c) return clearColHl();
-      const el = c.dataset.s ? c : c.querySelector('[data-s]');
-      const s = el && el.dataset.s; const tb = c.closest('.fc-table');
+    // ไฮไลท์ตามช่องที่กรอกอยู่ (คลิก/กดลูกศร) ไม่ตามเมาส์ — เมาส์ขยับไปไหนก็ไม่เปลี่ยน
+    document.addEventListener('focusin', e => {
+      const el = e.target;
+      const c = el.closest && el.closest('.fc-table td.fc-in');
+      if (!c) return;
+      const s = el.dataset && el.dataset.s; const tb = c.closest('.fc-table');
       if (!s || !tb) return clearColHl();
       if (tb === hlTbl && s === hlS) return;
       clearColHl(); hlTbl = tb; hlS = s;
       tb.querySelectorAll('[data-s]').forEach(x => { if (x.dataset.s === s) (x.closest('td,th') || x).classList.add('fc-col-hl'); });
     });
-    document.addEventListener('mouseleave', clearColHl);
     document.addEventListener('click', e => {
       const d = $id('fcGramDrop'); if (d && !d.classList.contains('hidden') && !e.target.closest('#fcGramBox')) d.classList.add('hidden');
     });
