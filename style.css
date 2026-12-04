@@ -1307,7 +1307,7 @@ table tbody tr:hover > td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
 .fc-table td.fc-c { font-variant-numeric: tabular-nums; }
 .fc-table .fc-tot, .fc-table .fc-tot-h { min-width: 66px; width: 66px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; font-variant-numeric: tabular-nums; }
 .fc-table .fc-tot-h { background: var(--primary-dark); color: #fff; }
-.fc-table tr:hover td.fc-c, .fc-table tr:hover td.fc-in { background: #f0f9ff; }
+.fc-table tr:focus-within td.fc-c, .fc-table tr:focus-within td.fc-in { background: #f0f9ff; }
 .fc-table tr.fc-calc td.fc-c { background: #fafcff; }
 .fc-table tr.fc-strong td { font-weight: 700; }
 .fc-table tr.fc-strong td.fc-g { background: var(--primary-bg); color: #1e3a8a; }
@@ -1375,7 +1375,7 @@ table tbody tr:hover > td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
 .fc-table .fc-s { background: #EEFBFE; }
 .fc-table .fc-tot { background: var(--fc-pale, #DDF8FE); color: var(--fc-navy, #0F3195); }
 .fc-table .fc-tot-h { background: var(--fc-navy, #0F3195); color: #fff; }
-.fc-table tr:hover td.fc-c, .fc-table tr:hover td.fc-in { background: #EEFBFE; }
+.fc-table tr:focus-within td.fc-c, .fc-table tr:focus-within td.fc-in { background: #EEFBFE; }
 .fc-table tr.fc-calc td.fc-c { background: #fff; }
 /* 1.1 / 1.3 แถวไฮไลท์ */
 .fc-table tr.fc-hl1 td.fc-g { background: var(--fc-aqua, #8FE8FF); color: var(--fc-navy, #0F3195); font-weight: 800; }
@@ -1406,7 +1406,7 @@ table tbody tr:hover > td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
 .fc-table .fc-title-in { position: sticky; left: 0; display: inline-flex; align-items: center; padding: 10px 16px; max-width: 100%; }
 /* Tooltip ชี้เซล */
 .fc-tip { position: fixed; z-index: 100001; display: none; pointer-events: none; background: #DDF8FE; color: #0F3195; border: 1px solid #0640FF; border-radius: 8px; padding: 6px 14px; font: 700 13px 'Sarabun', sans-serif; box-shadow: 0 4px 14px rgba(6,64,255,.25); white-space: nowrap; }
-.fc-table td.fc-c:hover, .fc-table td.fc-in:hover { box-shadow: inset 0 0 0 2px #0640FF; }
+.fc-table td.fc-in:focus-within { box-shadow: inset 0 0 0 2px #0640FF; }
 /* ช่องสีเทา → ฟ้าอ่อน กรอบประ */
 .fc-gray, .fc-gray:disabled, .fc-gray.fc-static { background: #EAFAFF; color: #0F3195; border: 1.5px dashed #0640FF; }
 .fc-gray:hover:not(:disabled) { background: #DDF8FE; border-color: #0F3195; }
@@ -1465,7 +1465,7 @@ table tbody tr:hover > td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
 
 /* ไฮไลท์คอลัมน์ตอนชี้เซล (แทน tooltip) — โทนเดียวกับไฮไลท์แถว */
 .fc-tip { display: none !important; }
-.fc-table tr:hover td.fc-c, .fc-table tr:hover td.fc-in { background: #E3F4FF; }
+.fc-table tr:focus-within td.fc-c, .fc-table tr:focus-within td.fc-in { background: #E3F4FF; }
 .fc-table tr:not(.fc-hl1):not(.fc-hl2):not(.fc-final) td.fc-col-hl { background: #E3F4FF; }
 .fc-table thead th.fc-col-hl { background: #0F3195; color: #fff; }
 /* dropdown ค้นหาลูกค้า (หน้าประมาณการ) */
