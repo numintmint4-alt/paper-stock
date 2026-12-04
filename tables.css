@@ -1098,3 +1098,5 @@
 
 /* ประมาณการหลังหัก Stock: ค่าติดลบเป็นสีแดงเหมือนแถวม้วนคงเหลือหลังหักประมาณการ */
 @media screen { html:root body .fc-table tr.fc-hl2 td.fc-c.fc-neg-val, html:root body .fc-table tr.fc-hl2 td.fc-c.fc-lvl-red { color: #d64545 !important; } }
+
+@media screen { html body .fc-table td.fc-in input:hover:not(:focus) { box-shadow: none !important; } }
