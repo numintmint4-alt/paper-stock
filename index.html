@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="fifo.css">
 <link rel="stylesheet" href="rollin.css">
+<link rel="stylesheet" href="supshare.css">
 </head>
 <body>
 
@@ -342,6 +343,34 @@
           <input type="file" id="fileRollIn" accept=".xlsx,.xls" class="hidden" onchange="rrImport(event)">
         </div>
         <div id="rrBody"></div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: สัดส่วนผู้ขาย ========== -->
+    <div id="tab-supshare" class="hidden">
+      <div class="card">
+        <div class="report-head">
+          <div></div>
+          <div class="report-title" id="ssTitle">สัดส่วนการรับม้วนกระดาษ แยกตามผู้ขาย</div>
+        </div>
+        <div class="ss-modes no-print">
+          <button type="button" id="ssBtnM" class="primary" onclick="ssMode('m')">📅 สัดส่วนผู้ขายรายเดือน</button>
+          <button type="button" id="ssBtnY" onclick="ssMode('y')">📊 สรุปผู้ขายรายปี</button>
+        </div>
+        <div class="filters no-print">
+          <label id="ssMonthWrap">📅 เดือน
+            <input type="month" id="ssMonth">
+          </label>
+          <label id="ssYearWrap" class="hidden">📅 ปี
+            <select id="ssYear"></select>
+          </label>
+          <label>สัดส่วนตาม
+            <select id="ssBasis" onchange="ssRerender()"><option value="kg">น้ำหนัก (ตัน)</option><option value="n">จำนวนม้วน</option></select>
+          </label>
+          <button class="primary" onclick="loadSupShare()">🔍 ค้นหา</button>
+          <button onclick="window.print()">🖨 พิมพ์</button>
+        </div>
+        <div id="ssBody"></div>
       </div>
     </div>
 
@@ -1336,6 +1365,7 @@
 <script src="dashboard.js"></script>
 <script src="fifo.js"></script>
 <script src="rollin.js"></script>
+<script src="supshare.js"></script>
 <script src="autorun.js"></script>
 
 <script>
