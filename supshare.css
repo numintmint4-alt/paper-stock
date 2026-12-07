@@ -15,7 +15,12 @@
 #tab-supshare .ss-barc{min-width:200px}
 #tab-supshare .ss-mc{padding:6px 5px!important;min-width:52px}#tab-supshare .ss-mc b{font-size:13px}#tab-supshare .ss-mc .ss-t{font-size:11px;font-weight:500}
 #tab-supshare .report-table td{text-align:center}#tab-supshare .report-table td.grade-col{text-align:left}
-#tab-supshare .report-wrap{overflow-x:auto}
+#tab-supshare .report-wrap{overflow:auto;max-height:calc(100vh - 340px);min-height:240px}
+#tab-supshare .ss-subrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
+#tab-supshare .ss-subrow .ss-sub{margin:0}
+#tab-supshare .ss-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+#tab-supshare .ss-chips .sub-tab.ss-fsc{border-color:var(--green,#10b981);color:var(--green-dark,#059669)}
+#tab-supshare .ss-chips .sub-tab.ss-fsc.active{background:#10b981;color:#fff}
 #tab-supshare .ss-empty{padding:40px;text-align:center;color:#64748b;background:#f6f9ff;border:1px dashed #cbd9f3;border-radius:14px;margin-top:10px}
 :root[data-theme="dark"] #tab-supshare .ss-sub b{color:#7db4ff}
 :root[data-theme="dark"] #tab-supshare .ss-bar{background:#1d2d66}
