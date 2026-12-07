@@ -18,7 +18,16 @@
   const txtOf = s => TXT[s] || '#64748b';
   const supName = s => String(s || '').replace(/^V1/i, '') || '-';
 
-  let S = { mode: 'm' };
+  let S = { mode: 'm', grp: 'ALL' };
+  const GROUPS = ['ALL', 'CA', 'KA', 'KI', 'KK', 'KW', 'FSC'];
+  const inGroup = g => {      // เหมือนหน้าอื่น: FSC = เกรดที่มี F · กลุ่มอื่น = ขึ้นต้นด้วยรหัสและไม่มี F
+    const gn = String(g || '').toUpperCase(); const grp = S.grp;
+    if (grp === 'ALL') return true;
+    if (grp === 'FSC') return gn.includes('F');
+    return gn.startsWith(grp) && !gn.includes('F');
+  };
+  const chipsHtml = () => `<div class="sub-tabs ss-chips">${GROUPS.map(x => `<button type="button" class="sub-tab${S.grp === x ? ' active' : ''}${x === 'FSC' ? ' ss-fsc' : ''}" onclick="ssGroup('${x}')">${x}</button>`).join('')}</div>`;
+  const subRow = inner => `<div class="ss-subrow"><div class="ss-sub">${inner}</div>${chipsHtml()}</div>`;
 
   const basis = () => (($('ssBasis') || {}).value) || 'kg';
   const val = (o) => (basis() === 'n' ? o.n : o.kg);
@@ -43,27 +52,29 @@
   const cellTxt = (x, pct) => x && x.n ? `${f0(x.n)} ม้วน<div class="ss-t">${tonS(x.kg)} ตัน</div>${pct != null ? `<div class="ss-p">${pct}%</div>` : ''}` : '<span class="ss-nil">-</span>';
   const pctOf = (o, s, t) => { const tv = val(t); return tv ? Math.round(val(o) / tv * 100) : 0; };
 
-  function renderMonth(rows, mon) {
+  function renderMonth(rows0, mon) {
+    const rows = rows0.filter(r => inGroup(r.grade));
     const { g, sups: ss } = agg(rows); const sups = supOrder(ss); const grades = Object.keys(g).sort();
     const [y, m] = mon.split('-').map(Number);
-    if (!grades.length) return emptyMsg(`ยังไม่มีข้อมูลรับเข้าของเดือน ${MFULL[m - 1]} ${y + 543} (ต้อง Import ไฟล์รับเข้าคลังก่อน)`);
+    if (!grades.length) return subRow(`สัดส่วนการรับเข้า แยกตามผู้ขาย ต่อเกรดแกรม : <b>${MFULL[m - 1]} ${y + 543}</b>`) + emptyMsg(rows0.length ? `ไม่มีข้อมูลของกลุ่ม ${S.grp} ในเดือนนี้` : `ยังไม่มีข้อมูลรับเข้าของเดือน ${MFULL[m - 1]} ${y + 543} (ต้อง Import ไฟล์รับเข้าคลังก่อน)`);
     const all = {}; sups.forEach(s => { all[s] = { n: 0, kg: 0 }; });
-    let h = `<div class="ss-sub">สัดส่วนการรับเข้า แยกตามผู้ขาย ต่อเกรดแกรม : <b>${MFULL[m - 1]} ${y + 543}</b>`;
+    let h = '';
     const body = grades.map(gr => {
       const o = g[gr]; const t = tot(o, sups); sups.forEach(s => { const x = o[s]; if (x) { all[s].n += x.n; all[s].kg += x.kg; } });
       const tp = top(o, sups);
       return `<tr><td class="grade-col">${esc(gr)}</td>${sups.map(s => `<td>${cellTxt(o[s], pctOf(o[s] || { n: 0, kg: 0 }, s, t))}</td>`).join('')}<td class="ss-tot">${f0(t.n)} ม้วน<div class="ss-t">${tonS(t.kg)} ตัน</div></td><td class="ss-barc">${bar(o, sups)}</td><td>${tp ? chip(tp) : '-'}</td></tr>`;
     }).join('');
     const T = tot(all, sups); const tp = top(all, sups);
-    h += ` <small>(รับทั้งเดือน ${f0(T.n)} ม้วน · ${tonS(T.kg)} ตัน)</small></div>` + legend(sups)
+    h += subRow(`สัดส่วนการรับเข้า แยกตามผู้ขาย ต่อเกรดแกรม : <b>${MFULL[m - 1]} ${y + 543}</b> <small>(รับทั้งเดือน ${f0(T.n)} ม้วน · ${tonS(T.kg)} ตัน)</small>`) + legend(sups)
       + `<div class="report-wrap"><table class="report-table"><thead><tr><th class="grade-col">Gradegrams</th>${sups.map(s => `<th>${esc(s)}</th>`).join('')}<th>รวม</th><th>สัดส่วน</th><th>รับมากสุดจาก</th></tr></thead><tbody>${body}`
       + `<tr class="total-row"><td class="grade-col">รวมทั้งหมด</td>${sups.map(s => `<td>${cellTxt(all[s], pctOf(all[s], s, T))}</td>`).join('')}<td class="ss-tot">${f0(T.n)} ม้วน<div class="ss-t">${tonS(T.kg)} ตัน</div></td><td class="ss-barc">${bar(all, sups)}</td><td>${tp ? chip(tp) : '-'}</td></tr></tbody></table></div>`;
     return h;
   }
 
-  function renderYear(rows, year) {
+  function renderYear(rows0, year) {
+    const rows = rows0.filter(r => inGroup(r.grade));
     const sups = supOrder(new Set(rows.map(r => supName(r.supplier)))); const grades = [...new Set(rows.map(r => String(r.grade || '-').trim() || '-'))].sort();
-    if (!grades.length) return emptyMsg(`ยังไม่มีข้อมูลรับเข้าของปี ${year + 543} (ต้อง Import ไฟล์รับเข้าคลังก่อน)`);
+    if (!grades.length) return subRow(`สรุปการรับเข้าแยกตามผู้ขาย ต่อเกรดแกรม : <b>ปี ${year + 543}</b>`) + emptyMsg(rows0.length ? `ไม่มีข้อมูลของกลุ่ม ${S.grp} ในปีนี้` : `ยังไม่มีข้อมูลรับเข้าของปี ${year + 543} (ต้อง Import ไฟล์รับเข้าคลังก่อน)`);
     const gm = {};   // grade -> month -> sup -> {n,kg}
     rows.forEach(r => {
       const gr = String(r.grade || '-').trim() || '-'; const mi = +String(r.rec_date).slice(5, 7) - 1; const sp = supName(r.supplier);
@@ -83,7 +94,7 @@
     }).join('');
     const YT = tot(yAll, sups); const tpa = top(yAll, sups);
     const footCells = MN.map((_, i) => { const c = colAll[i]; const t = tot(c, sups); return t.n ? `<td class="ss-mc"><b>${f0(t.n)}</b><div class="ss-t">${tonS(t.kg)}t</div>${bar(c, sups, 8)}</td>` : '<td class="ss-nil">-</td>'; }).join('');
-    return `<div class="ss-sub">สรุปการรับเข้าแยกตามผู้ขาย ต่อเกรดแกรม : <b>ปี ${year + 543}</b> <small>(รับทั้งปี ${f0(YT.n)} ม้วน · ${tonS(YT.kg)} ตัน)</small></div>` + legend(sups)
+    return subRow(`สรุปการรับเข้าแยกตามผู้ขาย ต่อเกรดแกรม : <b>ปี ${year + 543}</b> <small>(รับทั้งปี ${f0(YT.n)} ม้วน · ${tonS(YT.kg)} ตัน)</small>`) + legend(sups)
       + `<div class="ss-note">ช่องรายเดือน: เลขบน = ม้วน · ล่าง = ตัน (t) · แถบ = สัดส่วนผู้ขาย</div>`
       + `<div class="report-wrap"><table class="report-table ss-year"><thead><tr><th class="grade-col">Gradegrams</th>${MN.map(x => `<th>${x}</th>`).join('')}<th>รวมปี</th>${sups.map(s => `<th>${esc(s)}</th>`).join('')}<th>รับมากสุด</th></tr></thead><tbody>${body}`
       + `<tr class="total-row"><td class="grade-col">รวมทั้งหมด</td>${footCells}<td class="ss-tot">${f0(YT.n)} ม้วน<div class="ss-t">${tonS(YT.kg)} ตัน</div></td>${sups.map(s => `<td>${cellTxt(yAll[s], pctOf(yAll[s], s, YT))}</td>`).join('')}<td>${tpa ? chip(tpa) : '-'}</td></tr></tbody></table></div>`;
@@ -126,6 +137,7 @@
     $('ssBtnM').classList.toggle('primary', m === 'm'); $('ssBtnY').classList.toggle('primary', m === 'y');
     load();
   };
+  window.ssGroup = function (x) { S.grp = x; if (S.rows) render(); };
   window.loadSupShare = load;
   window.ssRerender = () => { if (S.rows) render(); };
 
