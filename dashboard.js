@@ -241,7 +241,7 @@
   }
 
   function barChart(C) {
-    H = 250;
+    H = 200;
     const n = C.n, sups = C.sups;
     const hi = Math.max(0, ...sups.map(s => Math.max(0, ...C.buy[s]))), sc = niceScale(hi * 1.45);
     const xs = i => L + (i + .5) * (W - L - R) / n, GW = (W - L - R) / n;
@@ -376,7 +376,7 @@
     const C = compute();
     const buyAll = sum(C.buyTot), prodAll = sum(C.prod);
     const supTot = C.sups.map(s => sum(C.buy[s]));
-    const supCards = C.sups.slice(0, 3).map((s, i) => kpi('s', IC_CLK, 'ซื้อจาก ' + esc(s) + (S.months.size ? '' : ' ทั้งปี'), fmt(supTot[i], 3), (buyAll > 0 ? fmt(supTot[i] / buyAll * 100, 2) : '0.00') + '% ของยอดสั่งซื้อ', C.buy[s], supCol(s))).join('');
+    const supCards = C.sups.slice(0, 3).map((s, i) => kpi('s', IC_CLK, '<b class="sn">' + esc(s) + '</b><span>สั่งซื้อ' + (S.months.size ? '' : ' ทั้งปี') + '</span>', fmt(supTot[i], 3), (buyAll > 0 ? fmt(supTot[i] / buyAll * 100, 2) : '0.00') + '% ของยอดสั่งซื้อ', C.buy[s], supCol(s))).join('');
     const fscB = buyAll > 0 ? sum(C.buyFsc) / buyAll * 100 : 0, fscP = prodAll > 0 ? sum(C.prodFsc) / prodAll * 100 : 0;
     const suffix = S.months.size ? '' : 'ทั้งปี';
     const supLeg = C.sups.map(s => `<span><i style="background:${supCol(s)}"></i>${esc(s)}</span>`).join('');
