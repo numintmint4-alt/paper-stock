@@ -1203,6 +1203,7 @@ async function handleUsageImport(event) {
                     const { error: delError } = await supabase
                         .from('usage_records_raw')
                         .delete()
+                        .not('sbjob_no', 'is', null).neq('sbjob_no', '')   // ล้างเฉพาะข้อมูลผลผลิตเก่า — ไม่แตะแถวที่มาจากการ Import เบิกใช้
                         .gte('usage_date', firstDay)
                         .lte('usage_date', lastDay)
                         .or(`import_batch_id.is.null,import_batch_id.neq.${batchId}`);
