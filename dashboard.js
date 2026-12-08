@@ -229,7 +229,7 @@
       return out;
     }).join('');
     const hits = C.months.map((m, i) => {
-      const tip = `<b>${TH_M[m - 1]} ${S.year + 543}</b><span><i style="background:var(--db-a)"></i>สั่งซื้อ <em>${fmt(C.buyTot[i], 3)}</em> ตัน</span><span><i style="background:var(--db-b)"></i>ผลิต <em>${fmt(C.prod[i], 3)}</em> ตัน</span><span>ผลต่าง <em>${fmt(C.buyTot[i] - C.prod[i], 3)}</em> ตัน</span>`;
+      const tip = `<b>${TH_M[m - 1]} ${S.year + 543}</b><span><i style="background:var(--db-a)"></i>สั่งซื้อ <em>${fmt(C.buyTot[i], 3)}</em> ตัน</span><span><i style="background:var(--db-b)"></i>ใช้ม้วน <em>${fmt(C.prod[i], 3)}</em> ตัน</span><span>ผลต่าง <em>${fmt(C.buyTot[i] - C.prod[i], 3)}</em> ตัน</span>`;
       return `<rect class="db-hit" data-tip="${esc(tip)}" x="${(xs(i) - gw / 2).toFixed(1)}" y="${TP}" width="${gw.toFixed(1)}" height="${H - TP - BT}"/>`;
     }).join('');
     const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs><linearGradient id="dbGa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="db-sa"/><stop offset="1" class="db-sa0"/></linearGradient></defs>
@@ -363,7 +363,7 @@
         const all = sumOf(gs), T = totOf(all);
         kpis = `<div class="gs-kp"><div class="gs-k0"><div>รวมเกรด ${esc(tab)}${S.months.size ? '' : ' ทั้งปี'}</div><b>${fmt(T.kg / 1000, 1)} <small>ตัน</small></b><div>${T.n.toLocaleString()} ม้วน · ${gs.length} เกรดแกรม</div></div>`
           + sups.map(s => `<div class="gs-k" style="border-left-color:${supCol(s)}"><div><i style="background:${supCol(s)}"></i> ${esc(s)}</div><b>${fmt(all[s].kg / 1000, 1)} <small>ตัน</small></b><div>${all[s].n.toLocaleString()} ม้วน · ${T.kg ? fmt(all[s].kg / T.kg * 100, 1) : '0.0'}%</div></div>`).join('') + '</div>';
-        body = gs.map(g => { const o = {}; sups.forEach(s => { o[s] = gsV(C.sg[g], s); }); return row(esc(g), o, false); }).join('') + row('รวมเกรด ' + esc(tab), all, true, 'gs-sub');
+        body = gs.map(g => { const o = {}; sups.forEach(s => { o[s] = gsV(C.sg[g], s); }); return row(esc(g), o, true); }).join('') + row('รวมเกรด ' + esc(tab), all, true, 'gs-sub');
       }
     }
     return `<div class="card" id="dbGradeCard"><div class="ch"><h3>สัดส่วนผู้ขายแยกเกรดแกรม</h3><div class="gs-tabs">${tabs.map(([k, t]) => `<span class="${tab === k ? 'on' : ''}" data-gt="${esc(k)}">${esc(t)}</span>`).join('')}</div></div>`
@@ -390,14 +390,14 @@
     root.innerHTML = note + `
       <div class="kp">
         ${kpi('a', IC_BOX, 'สั่งซื้อรวม' + suffix, fmt(buyAll, 3), (C.useR ? 'รับเข้าคลัง ' + C.rcvRolls.toLocaleString() + ' ม้วน · ' + C.rcvDocs.toLocaleString() + ' ใบรับ' : 'PO ที่ Saved แล้ว ' + C.poCount.toLocaleString() + ' ใบ'), C.buyTot)}
-        ${kpi('b', IC_FAC, 'ผลิตรวม' + suffix, fmt(prodAll, 3), 'ผลต่าง (สั่งซื้อ − ผลิต) ' + (diffAll >= 0 ? '+' : '') + fmt(diffAll, 3) + ' ตัน', C.prod)}
+        ${kpi('b', IC_FAC, 'ใช้ม้วนรวม' + suffix, fmt(prodAll, 3), 'ผลต่าง (สั่งซื้อ − ใช้ม้วน) ' + (diffAll >= 0 ? '+' : '') + fmt(diffAll, 3) + ' ตัน', C.prod)}
         ${supCards}
       </div>
       <div class="g g2">
-        <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ผลิต รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ผลิต</span></div></div>${lineChart(C)}</div>
+        <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ใช้ม้วน รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ใช้ม้วน</span></div></div>${lineChart(C)}</div>
         <div class="card fsc"><div class="ch"><h3>สัดส่วน FSC</h3></div>
-          <div class="fb f1"><h4>FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(fscB, 2)}%</b>${sm(fscBt, C.useR ? C.fscRolls : null)}</div><div>ผลิต<b>${fmt(fscP, 2)}%</b>${sm(fscPt, null)}</div></div></div>
-          <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b>${sm(buyAll - fscBt, C.useR ? C.rcvRolls - C.fscRolls : null)}</div><div>ผลิต<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b>${sm(prodAll - fscPt, null)}</div></div></div>${fscSupLine}</div>
+          <div class="fb f1"><h4>FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(fscB, 2)}%</b>${sm(fscBt, C.useR ? C.fscRolls : null)}</div><div>ใช้ม้วน<b>${fmt(fscP, 2)}%</b>${sm(fscPt, null)}</div></div></div>
+          <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b>${sm(buyAll - fscBt, C.useR ? C.rcvRolls - C.fscRolls : null)}</div><div>ใช้ม้วน<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b>${sm(prodAll - fscPt, null)}</div></div></div>${fscSupLine}</div>
       </div>
       <div class="g g2">
         <div class="card"><div class="ch"><h3>สั่งซื้อรายเดือน แยกผู้ขาย (ตัน)</h3><div class="lg">${supLeg}</div></div>${barChart(C)}</div>
@@ -407,7 +407,7 @@
       <div class="g g3">
         <div class="card"><div class="ch"><h3>Top 5 เกรดที่สั่งซื้อมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topGrade, 'c1', 'ตัน')}</div>
         <div class="card"><div class="ch"><h3>Top 5 Size ที่สั่งซื้อมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topSize, 'c3', 'ตัน', 'Size ')}</div>
-        <div class="card"><div class="ch"><h3>Top 5 ลูกค้าที่ผลิตมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topCust, 'c2', 'ตัน')}</div>
+        <div class="card"><div class="ch"><h3>Top 5 ลูกค้าที่ใช้ม้วนมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topCust, 'c2', 'ตัน')}</div>
       </div>
       <div class="card"><div class="ch"><h3>เปรียบเทียบราคาเกรด-แกรม ทุกเดือน (บาท/กก.)</h3><div class="lg"><span class="g1">● ถูกสุดในช่วง</span><span class="g2">● แพงสุดในช่วง</span><span>คอลัมน์เข้ม = เดือนล่าสุดที่มีราคา</span></div></div>${priceTable(C)}</div>`;
   }
