@@ -350,7 +350,7 @@
       const t = totOf(o), ld = leader(o);
       return `<tr class="${cls || ''}"><td class="gs-g">${name}</td>${sups.map(s => cell(o[s], s === ld)).join('')}${cell(t, true)}<td class="gs-bc">${bar(o, t)}${sub ? `<div class="gs-pc">${sups.map(s => esc(s) + ' ' + (t.kg ? Math.round(o[s].kg / t.kg * 100) : 0) + '%').join(' · ')}</div>` : ''}</td><td>${chip(ld)}</td></tr>`;
     };
-    const head = `<thead><tr><th class="gs-gh">${tab === 'ALL' ? 'กลุ่มเกรด' : 'เกรดแกรม'}</th>${sups.map(s => `<th><i style="background:${supCol(s)}"></i> ${esc(s)}</th>`).join('')}<th>รวม</th><th>สัดส่วนผู้ขาย</th><th>มากสุด</th></tr></thead>`;
+    const head = `<thead><tr><th class="gs-gh">${tab === 'ALL' ? 'กลุ่มเกรด' : 'เกรดแกรม'}</th>${sups.map(s => `<th><i style="background:${supCol(s)}"></i> ${esc(s)}</th>`).join('')}<th>รวม</th><th>สัดส่วนผู้ขาย</th><th>สั่งซื้อมากที่สุด</th></tr></thead>`;
     let body = '', kpis = '';
     if (tab === 'ALL') {
       const order = ['CA', 'KA', 'KI', 'KK', 'KW', 'FSC', 'อื่นๆ'].filter(f => fams[f]);
@@ -394,7 +394,7 @@
         ${supCards}
       </div>
       <div class="g g2">
-        <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ใช้ม้วน รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ใช้ม้วน</span></div></div>${lineChart(C)}</div>
+        <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ใช้ม้วน รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ใช้ม้วน</span></div></div>${lineChart(C)}<div class="lnote"><b>ผลต่าง</b> = สั่งซื้อ − ใช้ม้วน · <span class="neg">ค่าติดลบ</span> = ใช้ม้วนมากกว่าที่สั่งซื้อ (ต้องใช้จากสต็อกเดิม) · <span class="pos">ค่าบวก</span> = สั่งซื้อมากกว่าที่ใช้ (สต็อกเพิ่มขึ้น)</div></div>
         <div class="card fsc"><div class="ch"><h3>สัดส่วน FSC</h3></div>
           <div class="fb f1"><h4>FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(fscB, 2)}%</b>${sm(fscBt, C.useR ? C.fscRolls : null)}</div><div>ใช้ม้วน<b>${fmt(fscP, 2)}%</b>${sm(fscPt, null)}</div></div></div>
           <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b>${sm(buyAll - fscBt, C.useR ? C.rcvRolls - C.fscRolls : null)}</div><div>ใช้ม้วน<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b>${sm(prodAll - fscPt, null)}</div></div></div>${fscSupLine}</div>
