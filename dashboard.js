@@ -53,7 +53,7 @@
     } catch (e) {
       console.warn('[dashboard] get_dashboard_usage → ใช้วิธีสำรอง', e);
       const rows = await fetchAllRows(() => supabase.from('usage_records_raw')
-        .select('usage_date, used_kgs, grade, customer_name, customer_code').eq('is_valid', true)
+        .select('usage_date, used_kgs, grade, customer_name, customer_code').eq('is_valid', true).not('sbjob_no', 'is', null).neq('sbjob_no', '')
         .gte('usage_date', from).lte('usage_date', to));
       const mon = {}, cu = {};
       rows.forEach(r => {
