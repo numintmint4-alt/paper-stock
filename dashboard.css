@@ -222,3 +222,4 @@ html body #tab-dashboard .gs-t tr.gs-sub td { background: var(--db-cur); font-we
 html body #tab-dashboard .gs-t tr.gs-all td { background: var(--db-th); font-weight: 800; }
 html body #tab-dashboard .gs-t tr.gs-click { cursor: pointer; } html body #tab-dashboard .gs-t tr.gs-click:hover td { filter: brightness(.97); }
 html body #tab-dashboard .gs-empty { padding: 30px; color: var(--db-sub); }
+html body #tab-dashboard #dbGradeCard { margin-bottom: 16px; padding-bottom: 16px; }
