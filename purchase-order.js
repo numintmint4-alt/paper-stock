@@ -655,6 +655,7 @@ function poRpcErrorText(e) {
   if (m.includes('NOT_AUTHORIZED'))  return 'คุณไม่มีสิทธิ์ทำรายการนี้';
   if (m.includes('PO_NOT_DRAFT'))    return 'PO นี้ไม่ใช่ Draft (อาจถูกบันทึกไปแล้ว) กรุณารีเฟรชหน้าจอ';
   if (m.includes('PO_NOT_FOUND'))    return 'ไม่พบ PO นี้ (อาจถูกลบไปแล้ว)';
+  if (m.includes('reservation_id_fkey') || m.includes('roll_reservation_logs')) return 'PO นี้อ้างอิงรายการจองที่ถูกลบ/รีเซ็ตไปแล้ว — ตัดยอดจองไม่ได้ (กด บันทึกเป็น Saved อีกครั้ง ระบบจะถามว่าจะข้ามส่วนนั้นหรือไม่)';
   return m;
 }
 
@@ -675,7 +676,24 @@ async function markPOSaved(poId) {
     // V.15.4: เรียกฟังก์ชันใน DB ที่ทำทุกขั้นในรอบเดียว (เปลี่ยนสถานะ + ตัดยอดจอง + log) — พลาดแล้วย้อนกลับทั้งหมด
     //          ถ้ายังไม่ได้รัน SQL รอบ 4 (ไม่พบฟังก์ชัน) จะใช้วิธีเดิมแทนอัตโนมัติ
     let usedRpc = false;
-    {
+
+    // 🛡 ตรวจก่อนว่ารายการจองที่ PO อ้างถึงยังมีอยู่ไหม (ถ้าถูก "รีเซ็ตการจอง" ไปแล้ว ฐานข้อมูลจะปฏิเสธการตัดยอด: foreign key violation)
+    const missingRes = new Set();
+    try {
+      const { data: pd } = await supabase.rpc('get_purchase_order_detail', { p_po_id: poId });
+      const ids = [...new Set(((pd && pd.items) || []).filter(it => it.status !== 'cancelled' && it.reservation_id).map(it => it.reservation_id))];
+      if (ids.length) {
+        const { data: found } = await supabase.from('roll_reservations').select('id').in('id', ids);
+        const have = new Set((found || []).map(r => String(r.id)));
+        ids.forEach(id => { if (!have.has(String(id))) missingRes.add(id); });
+      }
+    } catch (e) { console.warn('[markPOSaved] ตรวจรายการจองไม่สำเร็จ (ข้ามการตรวจ):', e); }
+    if (missingRes.size) {
+      const ok = confirm(`⚠️ PO ${po.po_no} อ้างอิงรายการจอง ${missingRes.size} รายการที่ถูกลบ/รีเซ็ตไปแล้ว จึงตัดยอดจองส่วนนั้นไม่ได้\n\nต้องการบันทึกเป็น Saved ต่อไหม?\n• ตกลง = บันทึก และข้ามการตัดยอดจองของรายการที่หายไป\n• ยกเลิก = ไม่บันทึก`);
+      if (!ok) return;
+    }
+
+    if (!missingRes.size) {
       const { error: rpcErr } = await supabase.rpc('mark_po_saved', { p_po_id: poId });
       if (!rpcErr) usedRpc = true;
       else if (!isRpcMissing(rpcErr)) throw new Error(poRpcErrorText(rpcErr));
@@ -710,6 +728,7 @@ async function markPOSaved(poId) {
       const qtyByRes = new Map();
       for (const item of activeItems) {
         if (!item.reservation_id) continue; // ข้ามถ้าไม่มี ID จอง (Stock กลาง)
+        if (missingRes.has(item.reservation_id)) continue; // รายการจองถูกลบ/รีเซ็ตไปแล้ว → ข้าม
         const q = Number(item.quantity) || 0;
         if (q <= 0) continue;
         qtyByRes.set(item.reservation_id, (qtyByRes.get(item.reservation_id) || 0) + q);
