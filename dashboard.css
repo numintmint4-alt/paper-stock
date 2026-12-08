@@ -223,3 +223,25 @@ html body #tab-dashboard .gs-t tr.gs-all td { background: var(--db-th); font-wei
 html body #tab-dashboard .gs-t tr.gs-click { cursor: pointer; } html body #tab-dashboard .gs-t tr.gs-click:hover td { filter: brightness(.97); }
 html body #tab-dashboard .gs-empty { padding: 30px; color: var(--db-sub); }
 html body #tab-dashboard #dbGradeCard { margin-bottom: 16px; padding-bottom: 16px; }
+
+/* ===== ลดความสูงกรอบ: ราคา / สั่งซื้อรายเดือนแยกผู้ขาย / สัดส่วนผู้ขายทั้งปี / แยกเกรดแกรม ===== */
+html body #tab-dashboard table.db-pt { border-spacing: 0 3px; }
+html body #tab-dashboard .db-pt th { padding: 6px 12px; }
+html body #tab-dashboard .db-pt td { padding: 5px 4px; }
+html body #tab-dashboard .db-pt .chg span { padding: 2px 10px; }
+html body #tab-dashboard .dwrap { gap: 6px; }
+html body #tab-dashboard .db-tile { padding: 7px 10px 6px; }
+html body #tab-dashboard .db-sr { padding: 4px 0; }
+html body #tab-dashboard .gs-t th { padding: 7px 8px; }
+html body #tab-dashboard .gs-t td { padding: 5px 8px; line-height: 1.25; }
+html body #tab-dashboard .gs-kp { margin: 6px 0 8px; gap: 10px; }
+html body #tab-dashboard .gs-kp > div { padding: 8px 16px; }
+html body #tab-dashboard .gs-kp b { font-size: 22px; line-height: 1.2; }
+html body #tab-dashboard .gs-hint { margin: 2px 0 6px; }
+html body #tab-dashboard .gs-pc { margin-top: 1px; line-height: 1.2; }
+html body #tab-dashboard .gs-bar { height: 12px; }
+
+/* ===== การ์ดผู้ขาย: ชื่อ MKP / EKP / SCK เป็นป้ายสีเด่น (แบบ B) ===== */
+html body #tab-dashboard .k.s .kic { display: none !important; }
+html body #tab-dashboard .k.s .kt { display: flex; align-items: center; gap: 10px; font-size: 15px !important; color: var(--db-sub) !important; }
+html body #tab-dashboard .k.s .kt b.sn { font-size: 22px; font-weight: 800; color: #fff !important; background: var(--c); padding: 4px 16px; border-radius: 12px; letter-spacing: .5px; box-shadow: 0 8px 18px -8px var(--c); }
