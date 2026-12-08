@@ -1,6 +1,6 @@
 /* =====================================================================
    dashboard.js — หน้า "Dashboard : Paper Roll Purchasing"
-   ข้อมูล: สั่งซื้อ (PO + รายการ) จาก get_dashboard_po_items · การผลิต/ลูกค้า จาก get_dashboard_usage
+   ข้อมูล: ปริมาณสั่งซื้อ/รับเข้า = รายงานรับม้วนกระดาษเข้าคลัง (ตาราง receive_rolls) · ราคาเปรียบเทียบ = PO จาก get_dashboard_po_items · การผลิต/ลูกค้า จาก get_dashboard_usage
    (ทั้งสองฟังก์ชันอยู่ในไฟล์ dashboard.sql) · ถ้ายังไม่ได้รัน SQL จะใช้วิธีสำรองเท่าที่ทำได้
    ===================================================================== */
 (function () {
@@ -12,10 +12,11 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
   const fmt = (v, d = 1) => num(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const supN = s => String(s || '').replace(/^V1/i, '').trim() || '-';
   const isFSC = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
 
   const S = {
-    year: new Date().getFullYear(), months: new Set(), sup: 'ALL',
+    year: new Date().getFullYear(), months: new Set(), sup: 'ALL', gtab: 'ALL', C: null,
     data: null, loadedYear: null, loading: false, notice: [], updated: null
   };
 
@@ -45,6 +46,17 @@
       pos._headerOnly = true;
     }
 
+    // ปริมาณรับเข้า: รายงานรับม้วนกระดาษเข้าคลัง
+    let rcv = null;
+    try {
+      rcv = await fetchAllRows(() => supabase.from('receive_rolls').select('rec_date,rec_no,supplier,grade,width,kgs')
+        .gte('rec_date', from).lte('rec_date', to).order('rec_date'));
+      if (!rcv.length) notice.push('ปี ' + (year + 543) + ' ยังไม่มีข้อมูลรับเข้าคลัง (Import ไฟล์ที่หน้า รับม้วนกระดาษเข้าคลัง) — ยอดสั่งซื้อจึงเป็น 0');
+    } catch (e) {
+      console.warn('[dashboard] receive_rolls:', e); rcv = null;
+      notice.push('ยังไม่ได้รันไฟล์ receive_rolls.sql — Dashboard จึงใช้ข้อมูลจาก PO แทนข้อมูลรับเข้าคลัง');
+    }
+
     // ผลิต / ลูกค้า
     try {
       const { data, error } = await supabase.rpc('get_dashboard_usage', { p_from: from, p_to: to });
@@ -65,47 +77,66 @@
       });
       usage = { monthly: Object.values(mon), cust: Object.values(cu) };
     }
-    return { pos, usage, notice };
+    return { pos, usage, rcv, notice };
   }
 
   // ---------- คำนวณตามตัวกรอง ----------
   function compute() {
-    const { pos, usage } = S.data;
+    const { pos, usage, rcv } = S.data;
+    const useR = Array.isArray(rcv);
     const yr = S.year;
     // เดือนที่แสดง
     let hasData = new Array(12).fill(false);
-    pos.forEach(p => { const m = parseInt(String(p.d).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(p.d).slice(0, 4) == yr) hasData[m - 1] = true; });
+    if (useR) rcv.forEach(r => { const m = parseInt(String(r.rec_date).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(r.rec_date).slice(0, 4) == yr) hasData[m - 1] = true; });
+    else pos.forEach(p => { const m = parseInt(String(p.d).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(p.d).slice(0, 4) == yr) hasData[m - 1] = true; });
     (usage.monthly || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m >= 1 && m <= 12) hasData[m - 1] = true; });
     let last = hasData.lastIndexOf(true); if (last < 0) last = 0;
     const months = S.months.size ? [...S.months].sort((a, b) => a - b) : Array.from({ length: last + 1 }, (_, i) => i + 1);
     const idx = {}; months.forEach((m, i) => idx[m] = i);
     const n = months.length;
 
-    const supSet = new Set(); pos.forEach(p => { if (p.sup) supSet.add(p.sup); });
+    const supSet = new Set(); if (useR) rcv.forEach(r => { if (r.supplier) supSet.add(supN(r.supplier)); }); else pos.forEach(p => { if (p.sup) supSet.add(p.sup); });
     const sups = [...supSet].sort((a, b) => { const ia = SUP_ORDER.indexOf(a), ib = SUP_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
 
     const buy = {}; sups.forEach(s => buy[s] = new Array(n).fill(0));
     const buyTot = new Array(n).fill(0), buyFsc = new Array(n).fill(0);
     const grades = {}, sizes = {}, priceG = {};
-    let poCount = 0, headerOnly = !!pos._headerOnly;
+    let poCount = 0, headerOnly = !useR && !!pos._headerOnly;
+    const rcvDocs = new Set(); let rcvRolls = 0, fscRolls = 0; const sg = {}, supTot = {}, supFscT = {};
 
     pos.forEach(p => {
       const st = String(p.st || '').toLowerCase(); if (st !== 'saved' && st !== 'sent') return;   // นับเฉพาะ PO ที่ Saved แล้ว (Sent = ส่งต่อจาก Saved)
       const m = parseInt(String(p.d).slice(5, 7), 10); if (!(m in idx) || String(p.d).slice(0, 4) != yr) return;
       if (S.sup !== 'ALL' && p.sup !== S.sup) return;
-      const i = idx[m]; poCount++;
+      const i = idx[m]; if (!useR) poCount++;
       if (headerOnly) { const t = num(p.hdr_kg) / 1000; buy[p.sup] && (buy[p.sup][i] += t); buyTot[i] += t; return; }
       (p.items || []).forEach(it => {
         if (String(it.st || '').toLowerCase() === 'cancelled') return;
         const kg = num(it.kg); if (kg <= 0) return;
         const t = kg / 1000;
-        if (buy[p.sup]) buy[p.sup][i] += t;
-        buyTot[i] += t; if (isFSC(it.g)) buyFsc[i] += t;
-        const g = String(it.g || '-'); grades[g] = (grades[g] || 0) + t;
-        const sz = (it.s != null && it.s !== '' && isFinite(Number(it.s))) ? String(Number(it.s)) : String(it.s || '-'); sizes[sz] = (sizes[sz] || 0) + t;
+        const g = String(it.g || '-');
+        if (!useR) {   // ปริมาณมาจาก PO เฉพาะกรณีไม่มีข้อมูลรับเข้าคลัง (ไม่ได้รัน receive_rolls.sql)
+          if (buy[p.sup]) buy[p.sup][i] += t;
+          buyTot[i] += t; if (isFSC(it.g)) buyFsc[i] += t;
+          grades[g] = (grades[g] || 0) + t;
+          const sz = (it.s != null && it.s !== '' && isFinite(Number(it.s))) ? String(Number(it.s)) : String(it.s || '-'); sizes[sz] = (sizes[sz] || 0) + t;
+        }
         const pr = num(it.pr), qb = String(it.qb == null ? 'normal' : it.qb).toLowerCase();
         if (pr > 0 && qb === 'normal') { const o = (priceG[g] = priceG[g] || { tot: 0, byM: {} }); o.tot += kg; const c = (o.byM[i] = o.byM[i] || { a: 0, kg: 0 }); c.a += pr * kg; c.kg += kg; }
       });
+    });
+
+    if (useR) rcv.forEach(r => {   // ปริมาณรับเข้าจริงจากรายงานรับม้วนกระดาษเข้าคลัง (1 แถว = 1 ม้วน)
+      const m = parseInt(String(r.rec_date).slice(5, 7), 10); if (!(m in idx) || String(r.rec_date).slice(0, 4) != yr) return;
+      const sp = supN(r.supplier); if (S.sup !== 'ALL' && sp !== S.sup) return;
+      const kg = num(r.kgs), t = kg / 1000, i = idx[m], g = String(r.grade || '-').trim() || '-', f = isFSC(g);
+      if (buy[sp]) buy[sp][i] += t; buyTot[i] += t; rcvRolls++; rcvDocs.add(r.rec_no);
+      if (f) { buyFsc[i] += t; fscRolls++; }
+      grades[g] = (grades[g] || 0) + t;
+      const sz = (r.width != null && r.width !== '' && isFinite(Number(r.width))) ? String(Number(r.width)) : String(r.width || '-'); sizes[sz] = (sizes[sz] || 0) + t;
+      const o = ((sg[g] = sg[g] || {})[sp] = sg[g][sp] || { n: 0, kg: 0 }); o.n++; o.kg += kg;
+      const st = (supTot[sp] = supTot[sp] || { n: 0, kg: 0 }); st.n++; st.kg += kg;
+      if (f) { const sf = (supFscT[sp] = supFscT[sp] || { n: 0, kg: 0 }); sf.n++; sf.kg += kg; }
     });
 
     const prod = new Array(n).fill(0), prodFsc = new Array(n).fill(0);
@@ -114,7 +145,7 @@
     (usage.cust || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m in idx) cust[u.n] = (cust[u.n] || 0) + num(u.kg) / 1000; });
 
     const top = (o, k = 5) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k);
-    return { months, n, sups, buy, buyTot, buyFsc, prod, prodFsc, poCount, headerOnly, hasData,
+    return { months, n, sups, buy, buyTot, buyFsc, prod, prodFsc, poCount, headerOnly, hasData, useR, rcvRolls, rcvDocs: rcvDocs.size, fscRolls, sg, supTot, supFscT,
       topGrade: top(grades), topSize: top(sizes), topCust: top(cust), priceG };
   }
 
@@ -300,6 +331,46 @@
   const IC_FAC = icn('<path d="M3 20V9l5 3V9l5 3V6h3l1 14z"/><path d="M3 20h18"/><path d="M8 16h1M12 16h1M16 16h1"/>');
   const IC_CLK = icn('<path d="M2 6.5h11V17H2z"/><path d="M13 9.5h4l3 3.2V17h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>');
 
+  // ---------- สัดส่วนผู้ขายแยกเกรดแกรม (จากรายงานรับม้วนเข้าคลัง) ----------
+  const GS_TABS = [['ALL', 'ภาพรวมเกรด'], ['CA', 'CA'], ['KA', 'KA'], ['KI', 'KI'], ['KK', 'KK'], ['KW', 'KW'], ['FSC', 'FSC']];
+  const famOf = g => { const m = String(g || '').match(/^([A-Za-z]+)/); const p = m ? m[1].toUpperCase() : ''; if (p.includes('F')) return 'FSC'; return ['CA', 'KA', 'KI', 'KK', 'KW'].includes(p) ? p : 'อื่นๆ'; };
+  const gsV = (o, s) => (o && o[s]) || { n: 0, kg: 0 };
+  function gradeCard(C) {
+    if (!C.useR) return '';
+    const sups = C.sups, tab = S.gtab;
+    const fams = {}; Object.keys(C.sg).forEach(g => { (fams[famOf(g)] = fams[famOf(g)] || []).push(g); });
+    const tabs = GS_TABS.concat(fams['อื่นๆ'] ? [['อื่นๆ', 'อื่นๆ']] : []);
+    const sumOf = gs => { const o = {}; sups.forEach(s => { o[s] = { n: 0, kg: 0 }; }); gs.forEach(g => sups.forEach(s => { const v = gsV(C.sg[g], s); o[s].n += v.n; o[s].kg += v.kg; })); return o; };
+    const totOf = o => sups.reduce((a, s) => { a.n += o[s].n; a.kg += o[s].kg; return a; }, { n: 0, kg: 0 });
+    const leader = o => { let b = '', m = 0; sups.forEach(s => { if (o[s].kg > m) { m = o[s].kg; b = s; } }); return b; };
+    const cell = (v, bold) => v.n ? `<td class="${bold ? 'gs-b' : ''}"><b>${fmt(v.kg / 1000, 1)}</b> <small>ตัน</small><div class="gs-r">${v.n.toLocaleString()} ม้วน</div></td>` : '<td class="gs-nil">–</td>';
+    const bar = (o, t) => `<div class="gs-bar">${sups.map(s => o[s].kg ? `<i style="width:${o[s].kg / (t.kg || 1) * 100}%;background:${supCol(s)}"></i>` : '').join('')}</div>`;
+    const chip = s => s ? `<span class="gs-chip" style="border-color:${supCol(s)};background:${supBg(s)}">${esc(s)}</span>` : '–';
+    const row = (name, o, sub, cls) => {
+      const t = totOf(o), ld = leader(o);
+      return `<tr class="${cls || ''}"><td class="gs-g">${name}</td>${sups.map(s => cell(o[s], s === ld)).join('')}${cell(t, true)}<td class="gs-bc">${bar(o, t)}${sub ? `<div class="gs-pc">${sups.map(s => esc(s) + ' ' + (t.kg ? Math.round(o[s].kg / t.kg * 100) : 0) + '%').join(' · ')}</div>` : ''}</td><td>${chip(ld)}</td></tr>`;
+    };
+    const head = `<thead><tr><th class="gs-gh">${tab === 'ALL' ? 'กลุ่มเกรด' : 'เกรดแกรม'}</th>${sups.map(s => `<th><i style="background:${supCol(s)}"></i> ${esc(s)}</th>`).join('')}<th>รวม</th><th>สัดส่วนผู้ขาย</th><th>มากสุด</th></tr></thead>`;
+    let body = '', kpis = '';
+    if (tab === 'ALL') {
+      const order = ['CA', 'KA', 'KI', 'KK', 'KW', 'FSC', 'อื่นๆ'].filter(f => fams[f]);
+      body = order.map(f => row('▸ ' + (f === 'FSC' ? 'FSC (เกรดที่มี F)' : f), sumOf(fams[f]), true, 'gs-sub gs-click" data-gt="' + esc(f))).join('')
+        + row('รวมทุกเกรด', sumOf(Object.keys(C.sg)), true, 'gs-all');
+    } else {
+      const gs = (fams[tab] || []).slice().sort();
+      if (!gs.length) body = `<tr><td colspan="${sups.length + 4}" class="gs-empty">ไม่มีข้อมูลรับเข้าของกลุ่ม ${esc(tab)} ในช่วงที่เลือก</td></tr>`;
+      else {
+        const all = sumOf(gs), T = totOf(all);
+        kpis = `<div class="gs-kp"><div class="gs-k0"><div>รวมเกรด ${esc(tab)}${S.months.size ? '' : ' ทั้งปี'}</div><b>${fmt(T.kg / 1000, 1)} <small>ตัน</small></b><div>${T.n.toLocaleString()} ม้วน · ${gs.length} เกรดแกรม</div></div>`
+          + sups.map(s => `<div class="gs-k" style="border-left-color:${supCol(s)}"><div><i style="background:${supCol(s)}"></i> ${esc(s)}</div><b>${fmt(all[s].kg / 1000, 1)} <small>ตัน</small></b><div>${all[s].n.toLocaleString()} ม้วน · ${T.kg ? fmt(all[s].kg / T.kg * 100, 1) : '0.0'}%</div></div>`).join('') + '</div>';
+        body = gs.map(g => { const o = {}; sups.forEach(s => { o[s] = gsV(C.sg[g], s); }); return row(esc(g), o, false); }).join('') + row('รวมเกรด ' + esc(tab), all, true, 'gs-sub');
+      }
+    }
+    return `<div class="card" id="dbGradeCard"><div class="ch"><h3>สัดส่วนผู้ขายแยกเกรดแกรม</h3><div class="gs-tabs">${tabs.map(([k, t]) => `<span class="${tab === k ? 'on' : ''}" data-gt="${esc(k)}">${esc(t)}</span>`).join('')}</div></div>`
+      + (tab === 'ALL' ? '<div class="gs-hint">รวมตามกลุ่มเกรด · คลิกที่แถวหรือแท็บด้านบนเพื่อดูแยกเป็นเกรดแกรม</div>' : '') + kpis
+      + `<div class="gs-wrap"><table class="gs-t">${head}<tbody>${body}</tbody></table></div></div>`;
+  }
+
   function render() {
     const root = $('dbBody'); if (!root || !S.data) return;
     const C = compute();
@@ -309,25 +380,30 @@
     const fscB = buyAll > 0 ? sum(C.buyFsc) / buyAll * 100 : 0, fscP = prodAll > 0 ? sum(C.prodFsc) / prodAll * 100 : 0;
     const suffix = S.months.size ? '' : 'ทั้งปี';
     const supLeg = C.sups.map(s => `<span><i style="background:${supCol(s)}"></i>${esc(s)}</span>`).join('');
+    S.C = C;
+    const fscBt = sum(C.buyFsc), fscPt = sum(C.prodFsc);
+    const sm = (t, r) => `<small class="fsub">${fmt(t, 1)} ตัน${r != null ? ' · ' + r.toLocaleString() + ' ม้วน' : ''}</small>`;
+    const fscSupLine = C.useR && buyAll > 0 ? `<div class="fsup"><span>FSC แยกผู้ขาย</span><span>${C.sups.map(s => { const t = C.supTot[s] ? C.supTot[s].kg : 0, f = C.supFscT[s] ? C.supFscT[s].kg : 0; return `<b style="color:${supCol(s)}">${esc(s)}</b> ${t > 0 ? fmt(f / t * 100, 1) : '0.0'}%`; }).join(' · ')}</span></div>` : '';
     const note = S.notice.length ? `<div class="db-note">⚠️ ${S.notice.map(esc).join('<br>')}</div>` : '';
     const diffAll = buyAll - prodAll;
 
     root.innerHTML = note + `
       <div class="kp">
-        ${kpi('a', IC_BOX, 'สั่งซื้อรวม' + suffix, fmt(buyAll, 3), 'PO ที่ Saved แล้ว ' + C.poCount.toLocaleString() + ' ใบ', C.buyTot)}
+        ${kpi('a', IC_BOX, 'สั่งซื้อรวม' + suffix, fmt(buyAll, 3), (C.useR ? 'รับเข้าคลัง ' + C.rcvRolls.toLocaleString() + ' ม้วน · ' + C.rcvDocs.toLocaleString() + ' ใบรับ' : 'PO ที่ Saved แล้ว ' + C.poCount.toLocaleString() + ' ใบ'), C.buyTot)}
         ${kpi('b', IC_FAC, 'ผลิตรวม' + suffix, fmt(prodAll, 3), 'ผลต่าง (สั่งซื้อ − ผลิต) ' + (diffAll >= 0 ? '+' : '') + fmt(diffAll, 3) + ' ตัน', C.prod)}
         ${supCards}
       </div>
       <div class="g g2">
         <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ผลิต รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ผลิต</span></div></div>${lineChart(C)}</div>
         <div class="card fsc"><div class="ch"><h3>สัดส่วน FSC</h3></div>
-          <div class="fb f1"><h4>FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(fscB, 2)}%</b></div><div>ผลิต<b>${fmt(fscP, 2)}%</b></div></div></div>
-          <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b></div><div>ผลิต<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b></div></div></div></div>
+          <div class="fb f1"><h4>FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(fscB, 2)}%</b>${sm(fscBt, C.useR ? C.fscRolls : null)}</div><div>ผลิต<b>${fmt(fscP, 2)}%</b>${sm(fscPt, null)}</div></div></div>
+          <div class="fb f2"><h4>Non-FSC</h4><div class="row"><div>สั่งซื้อ<b>${fmt(buyAll > 0 ? 100 - fscB : 0, 2)}%</b>${sm(buyAll - fscBt, C.useR ? C.rcvRolls - C.fscRolls : null)}</div><div>ผลิต<b>${fmt(prodAll > 0 ? 100 - fscP : 0, 2)}%</b>${sm(prodAll - fscPt, null)}</div></div></div>${fscSupLine}</div>
       </div>
       <div class="g g2">
         <div class="card"><div class="ch"><h3>สั่งซื้อรายเดือน แยกผู้ขาย (ตัน)</h3><div class="lg">${supLeg}</div></div>${barChart(C)}</div>
         <div class="card"><div class="ch"><h3>สัดส่วนผู้ขาย${suffix}</h3></div><div class="dwrap">${donut(C)}</div></div>
       </div>
+      ${gradeCard(C)}
       <div class="g g3">
         <div class="card"><div class="ch"><h3>Top 5 เกรดที่สั่งซื้อมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topGrade, 'c1', 'ตัน')}</div>
         <div class="card"><div class="ch"><h3>Top 5 Size ที่สั่งซื้อมากสุด</h3><span class="lg">ตัน</span></div>${rank(C.topSize, 'c3', 'ตัน', 'Size ')}</div>
@@ -345,7 +421,7 @@
     const mo = $('dbMonths');
     if (mo) mo.innerHTML = `<span class="${S.months.size ? '' : 'on'}" data-m="0">ทั้งหมด</span>` + TH_M.map((m, i) => `<span class="${S.months.has(i + 1) ? 'on' : ''}" data-m="${i + 1}">${m}</span>`).join('');
     const pos = S.data ? S.data.pos : [];
-    const sups = [...new Set(pos.map(p => p.sup).filter(Boolean))].sort();
+    const sups = S.data && Array.isArray(S.data.rcv) ? [...new Set(S.data.rcv.map(r => supN(r.supplier)).filter(x => x && x !== '-'))].sort() : [...new Set(pos.map(p => p.sup).filter(Boolean))].sort();
     const ss = $('dbSup');
     if (ss) ss.innerHTML = '<option value="ALL">ทั้งหมด</option>' + sups.map(s => `<option value="${esc(s)}"${s === S.sup ? ' selected' : ''}>${esc(s)}</option>`).join('');
     // ให้ dropdown สวยเหมือนหน้าอื่น (ถ้ามีตัวช่วย)
@@ -360,7 +436,7 @@
     try {
       if (typeof window.ensureFreshSession === 'function') await window.ensureFreshSession();
       const r = await fetchAll(S.year);
-      S.data = { pos: r.pos, usage: r.usage }; S.notice = r.notice; S.loadedYear = S.year; S.updated = new Date();
+      S.data = { pos: r.pos, usage: r.usage, rcv: r.rcv }; S.notice = r.notice; S.loadedYear = S.year; S.updated = new Date();
       const up = $('dbUpdated');
       if (up) up.textContent = 'ข้อมูลล่าสุด · ' + S.updated.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + S.updated.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
       renderFilters(); render();
@@ -379,6 +455,11 @@
       const t = e.target.closest('[data-m]'); if (!t) return; const m = Number(t.dataset.m);
       if (!m) S.months.clear(); else if (S.months.has(m)) S.months.delete(m); else S.months.add(m);
       renderFilters(); render();
+    });
+    root.addEventListener('click', e => {
+      const t = e.target.closest && e.target.closest('#dbGradeCard [data-gt]'); if (!t || !S.C) return;
+      S.gtab = t.dataset.gt; const old = $('dbGradeCard'); if (!old) return;
+      const tmp = document.createElement('div'); tmp.innerHTML = gradeCard(S.C); if (tmp.firstElementChild) old.replaceWith(tmp.firstElementChild);
     });
     $('dbRefresh').onclick = () => load(true);
     $('dbPrint').onclick = () => window.print();
