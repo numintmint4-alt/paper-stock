@@ -30,3 +30,25 @@
 #tab-supshare .ss-bar i{display:block;flex:0 0 auto}
 #tab-supshare table.ss-year{min-width:1600px}
 #tab-supshare table.ss-year td,#tab-supshare table.ss-year th{white-space:nowrap}
+#tab-supshare .ss-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:8px}
+#tab-supshare .ss-card{border:1px solid #cfe0f7;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 16px -10px rgba(15,59,148,.35)}
+#tab-supshare .ss-card.all{grid-column:1/-1;border-color:#0f3b94}
+#tab-supshare .ss-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:linear-gradient(90deg,#0f3b94,#1d6bea);color:#fff}
+#tab-supshare .ss-ch b{font-size:18px;font-weight:800}
+#tab-supshare .ss-ch small{display:block;font-size:13px;opacity:.92;font-weight:500}
+#tab-supshare .ss-cl{text-align:right;font-size:12px}
+#tab-supshare .ss-ch .ss-chip{background:#fff!important}
+#tab-supshare .ss-cb{padding:10px 14px 12px;display:grid;gap:3px}
+#tab-supshare .ss-ln{display:grid;grid-template-columns:44px 1fr 42px;align-items:center;gap:8px;padding:3px 6px;border-radius:10px;font-size:13px}
+#tab-supshare .ss-ln.ld{background:#fff4e6}
+#tab-supshare .ss-ln b{color:#334155}
+#tab-supshare .ss-ln em{font-style:normal;font-weight:800;color:#0b2a66;text-align:right;font-size:14px}
+#tab-supshare .ss-lt{height:16px;border-radius:99px;background:#eef3fb;position:relative}
+#tab-supshare .ss-lt i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+#tab-supshare .ss-lt span{position:absolute;top:-1px;white-space:nowrap;font-weight:700;color:#0b2a66;font-size:13px;padding-left:6px}
+#tab-supshare .ss-lt span small{font-weight:500;color:#64748b;font-size:12.5px}
+:root[data-theme="dark"] #tab-supshare .ss-card{background:#0f1b3d;border-color:#26397a}
+:root[data-theme="dark"] #tab-supshare .ss-ln.ld{background:#3a2a14}
+:root[data-theme="dark"] #tab-supshare .ss-ln b,:root[data-theme="dark"] #tab-supshare .ss-ln em,:root[data-theme="dark"] #tab-supshare .ss-lt span{color:#e6eeff}
+:root[data-theme="dark"] #tab-supshare .ss-lt{background:#1d2d66}
+@media (max-width:1100px){#tab-supshare .ss-cards{grid-template-columns:1fr}}
