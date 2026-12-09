@@ -28,10 +28,10 @@
   const IMG_RL = new URL('img/rolls-sign.png', location.href).href;
 
   const CATS = [
-    { id: 'E', ico: '👥', t: 'รายชื่อพนักงาน', s: 'ข้อมูลบุคลากรคลัง' },
-    { id: 'F', ico: '🚜', t: 'ทะเบียนรถโฟล์คลิฟท์', s: 'ป้ายมาตรฐานพิกัดการยก' },
-    { id: 'D', ico: '📝', t: 'เอกสารรับทราบระเบียบ', s: 'ใบเซ็นรับทราบ + PDF' },
-    { id: 'O', ico: '📋', t: 'รายการสั่งซื้อเพื่อติดตาม', s: 'งานที่ต้องตามต่อ' }
+    { id: 'E', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>', t: 'รายชื่อพนักงาน', s: 'ข้อมูลบุคลากรคลัง' },
+    { id: 'F', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V8h6l2 4v6M3 14h8"/><circle cx="6" cy="18.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M16 3v16M16 19h5M16 8h4"/></svg>', t: 'ทะเบียนรถโฟล์คลิฟท์', s: 'ป้ายมาตรฐานพิกัดการยก' },
+    { id: 'D', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>', t: 'เอกสารรับทราบระเบียบ', s: 'ใบเซ็นรับทราบ + PDF' },
+    { id: 'O', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>', t: 'รายการสั่งซื้อเพื่อติดตาม', s: 'งานที่ต้องตามต่อ' }
   ];
   const M = { cat: 'E', built: false, emp: [], fk: [], docs: [], ord: [], err: '',
     eq: '', est: 'all', oq: '', ost: 'all', odept: '', dq: '', dst: 'all', fq: '',
@@ -71,32 +71,43 @@
   const PRINT_BASE = '*{box-sizing:border-box}html,body{margin:0;padding:0;font-family:"Sarabun","Noto Sans Thai","Tahoma",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}';
 
   // ═════════ ป้าย (HTML ใช้ทั้งตัวอย่างและพิมพ์) ═════════
+  const IC_CLIP = '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="15" height="20" rx="2.5"/><path d="M10 12h7M10 16.5h5M10 21h3"/><path d="M27 7.5l-9.5 9.5-1.3 4.5 4.5-1.3 9.5-9.5a2.2 2.2 0 0 0-3.2-3.2z" fill="#0b4a14"/></svg>';
+  const IC_ROLL = '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="9" rx="9" ry="3.6"/><path d="M7 9v13c0 2 4 3.6 9 3.6s9-1.6 9-3.6V9"/><ellipse cx="16" cy="9" rx="3" ry="1.2"/></svg>';
+  const IC_CK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const SIGN_CSS = `
-  .sg2{box-sizing:border-box;width:555px;height:785px;background:#0b2a66;border-radius:14px;padding:12px;position:relative;font-family:inherit;overflow:hidden}
-  .sg2 .in{box-sizing:border-box;height:100%;background:#f7f8fa;border:4px solid #e8742c;border-radius:16px 80px 80px 16px;position:relative}
-  .sg2 .t1{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:32px;font-weight:800;color:#0b2a66;line-height:1.15}
-  .sg2 .t2{position:absolute;left:0;right:0;top:60px;text-align:center;font-size:44px;font-weight:900;color:#0b2a66;line-height:1.15}
-  .sg2 .ln{position:absolute;left:52px;right:52px;top:126px;height:4px;background:#0b2a66}
-  .sg2 .ln:after{content:'';position:absolute;right:0;top:-2px;width:70px;height:8px;background:repeating-linear-gradient(110deg,#e8742c 0 12px,transparent 12px 18px)}
-  .sg2 .slot{position:absolute;left:30px;right:30px;top:140px;height:196px;border-radius:18px}
-  .sg2 .slot.dash{border:1.5px dashed #b8c4da}
-  .sg2 .pill{position:absolute;left:34px;right:34px;top:350px;height:80px;border-radius:24px;background:#0b2a66;color:#fff;text-align:center;font-size:58px;font-weight:900;letter-spacing:3px;line-height:80px;box-shadow:inset 0 0 0 3px #1a3c86;white-space:nowrap;overflow:hidden}
-  .sg2 .tab{position:absolute;top:377px;height:26px;width:40px;background:linear-gradient(90deg,#e8742c,#ffb066)}
-  .sg2 .dh{position:absolute;left:26px;top:442px;display:flex;align-items:center}
-  .sg2 .dh b{background:#1b6b3a;color:#fff;border-radius:0 30px 30px 0;padding:6px 26px 6px 22px;margin-left:-14px;font-size:22px}
-  .sg2 .dh .ic{width:56px;height:56px;border-radius:50%;background:#1b6b3a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;border:3px solid #fff;z-index:2}
-  .sg2 .dh em{font-style:normal;font-size:13px;color:#0b2a66;margin-left:10px;font-weight:700}
-  .sg2 .db{position:absolute;left:34px;top:480px;width:262px;border:2px solid #2e7d4f;border-radius:16px;padding:6px 12px;background:#fff}
-  .sg2 .db div{font-size:15.5px;font-weight:800;color:#0b2a66;border-bottom:1.5px dotted #7a9a85;padding:3px 0 3px 30px;position:relative;line-height:1.25}
-  .sg2 .db div:last-child{border:0}
-  .sg2 .db div:before{content:'✔';position:absolute;left:0;top:5px;width:21px;height:21px;border-radius:50%;background:#1b6b3a;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
-  .sg2 .fk{position:absolute;right:22px;top:440px;width:200px;mix-blend-mode:multiply}
-  .sg2 .lf{position:absolute;left:30px;right:30px;top:608px;height:128px;border:2px solid #e8742c;border-radius:20px;background:linear-gradient(90deg,#fff 40%,#fdeee0);padding:8px 16px 0 78px;overflow:hidden}
-  .sg2 .lf .ic{position:absolute;left:14px;top:12px;width:52px;height:52px;border-radius:50%;background:#e8742c;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}
-  .sg2 .lf h6{margin:0;color:#c4470a;font-size:18px;font-style:italic;font-weight:900;position:relative;z-index:2}
-  .sg2 .lf p{margin:0;color:#c4470a;font-size:20px;font-style:italic;font-weight:900;line-height:1.2;position:relative;z-index:2}
-  .sg2 .lf img{position:absolute;right:0;bottom:0;height:88%;opacity:.55}
-  .sg2 .chev{position:absolute;left:18px;bottom:-2px;color:#fff;font-size:22px;font-weight:900;letter-spacing:-4px}`;
+.sg2{box-sizing:border-box;width:555px;height:785px;background:linear-gradient(180deg,#001341 0%,#00206b 55%,#0a2f8f 100%);border-radius:26px;padding:12px;position:relative;font-family:inherit;overflow:hidden}
+.sg2 *{box-sizing:border-box}
+.sg2 .in{height:100%;background:#e8742c;border-radius:16px 26px 16px 60px;position:relative;box-shadow:0 0 0 2px #fff}
+.sg2 .cd{position:absolute;left:5px;top:8px;right:6px;bottom:5px;background:#fafafa;border-radius:12px 94px 12px 54px}
+.sg2 .t1{position:absolute;left:0;right:0;top:16px;text-align:center;font-size:32px;font-weight:800;color:#00164f;line-height:1.15}
+.sg2 .t2{position:absolute;left:0;right:0;top:68px;text-align:center;font-size:43px;font-weight:900;color:#00164f;line-height:1.25}
+.sg2 .ln{position:absolute;left:32px;right:30px;top:136px;height:3px;background:#e8742c}
+.sg2 .ln i{position:absolute;top:1px;width:26px;height:15px;transform:skewX(-35deg);background:linear-gradient(90deg,#b8480c,#f08030)}
+.sg2 .slot{position:absolute;left:30px;right:30px;top:142px;height:196px;border-radius:18px}
+.sg2 .slot.dash{border:1.5px dashed #b8c4da}
+.sg2 .tab{position:absolute;top:376px;height:30px;width:64px;z-index:2}
+.sg2 .tab.l{left:-8px;background:linear-gradient(90deg,#e8651a,#ff8a3a 55%,rgba(255,200,150,.2))}
+.sg2 .tab.r{right:-8px;background:linear-gradient(270deg,#e8651a,#ff8a3a 55%,rgba(255,200,150,.2))}
+.sg2 .pill{position:absolute;left:28px;right:28px;top:350px;height:84px;border-radius:24px;background:linear-gradient(90deg,#00103a,#00296e 30%,#00266b 65%,#00103a);color:#fff;text-align:center;font-weight:900;letter-spacing:4px;line-height:84px;box-shadow:0 5px 12px rgba(0,16,58,.35);white-space:nowrap;overflow:hidden;z-index:3}
+.sg2 .dh{position:absolute;left:18px;top:444px;display:flex;align-items:center;z-index:3}
+.sg2 .dh b{background:linear-gradient(90deg,#0f6a1f,#0a4e14 60%,#06360b);color:#fff;border-radius:0 30px 30px 0;padding:6px 34px 6px 28px;margin-left:-16px;font-size:22px;font-weight:800;box-shadow:0 2px 4px rgba(0,0,0,.18)}
+.sg2 .dh .ic{position:relative;width:62px;height:62px;border-radius:50%;background:linear-gradient(180deg,#1e8a2c,#094412);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.28);z-index:2}
+.sg2 .dh .ic:before{content:'';position:absolute;inset:-9px;border:2px solid #1a6b26;border-radius:50%;z-index:-1;clip-path:polygon(0 0,70% 0,70% 100%,0 100%)}
+.sg2 .db{position:absolute;left:30px;top:486px;width:268px;border:2px solid #0e5a17;border-radius:20px;padding:24px 12px 8px;background:#fff}
+.sg2 .db div{font-size:16.5px;font-weight:800;color:#145a1c;border-bottom:1.5px dotted #4b7a50;padding:2px 0 2px 31px;position:relative;line-height:1.3}
+.sg2 .db div:last-child{border:0}
+.sg2 .db div i{position:absolute;left:0;top:3px;width:22px;height:22px;border-radius:50%;background:linear-gradient(#26702e,#0e4a15);display:flex;align-items:center;justify-content:center}
+.sg2 .fk{position:absolute;right:14px;top:452px;width:172px;mix-blend-mode:multiply}
+.sg2 .lf{position:absolute;left:36px;right:30px;top:634px;height:112px;border:2px solid #e8742c;border-radius:26px;background:linear-gradient(90deg,#fffaf5 30%,#fbdfc3);padding:6px 16px 0 84px}
+.sg2 .lf .ic{position:absolute;left:12px;top:10px;width:58px;height:58px;border-radius:50%;background:linear-gradient(180deg,#f27a2e,#b24a14);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.28);z-index:2}
+.sg2 .lf .ic:before{content:'';position:absolute;inset:-9px;border:2px solid #e8742c;border-radius:50%;z-index:-1;clip-path:polygon(0 0,75% 0,75% 60%,0 100%)}
+.sg2 .lf .bgw{position:absolute;inset:0;border-radius:24px;overflow:hidden}
+.sg2 .lf small{display:block;font-size:11px;color:#222;letter-spacing:1px;margin:-1px 0 0 2px;position:relative;z-index:2}
+.sg2 .lf h6{margin:0;color:#c04f15;font-size:18px;font-weight:900;position:relative;z-index:2}
+.sg2 .lf p{margin:0;color:#c04f15;font-size:16.5px;font-style:italic;font-weight:900;line-height:1.15;position:relative;z-index:2}
+.sg2 .lf .bgw img{position:absolute;right:0;bottom:0;height:100%;opacity:.7;mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
+.sg2 .dem{position:absolute;left:266px;top:448px;font-style:italic;font-size:13px;color:#145a1c;font-weight:700;letter-spacing:1px;z-index:3}
+.sg2 .chev{position:absolute;left:16px;bottom:1px;z-index:3}`;
   function signHTML(f, o) {
     o = o || {};
     const lines = Array.isArray(f.lift_lines) ? f.lift_lines : [];
@@ -107,16 +118,16 @@
       f.mast_height != null && f.mast_height !== '' ? `เสายกสูง ${f.mast_height} เมตร` : '',
       f.max_lift != null && f.max_lift !== '' ? `ยกน้ำหนักได้ไม่เกิน ${f.max_lift} ตัน` : '',
       f.fuel ? `เชื้อเพลิง ${f.fuel}` : ''].filter(Boolean);
-    return `<div class="sg2"><div class="in">
-      <div class="t1">มาตรฐานพิกัด</div><div class="t2">การยกน้ำหนักรถหนีบ</div><div class="ln"></div>
+    return `<div class="sg2"><div class="in"><div class="cd"></div>
+      <div class="t1">มาตรฐานพิกัด</div><div class="t2">การยกน้ำหนักรถหนีบ</div><div class="ln"><i style="right:72px"></i><i style="right:36px"></i><i style="right:0"></i></div>
       <div class="slot${o.dash === false ? '' : ' dash'}"></div>
-      <div class="tab" style="left:-12px"></div><div class="tab" style="right:-12px;transform:scaleX(-1)"></div>
+      <div class="tab l"></div><div class="tab r"></div>
       <div class="pill" style="font-size:${fs}px">${esc(nm)}</div>
-      <div class="dh"><span class="ic">📝</span><b>รายละเอียด :</b><em>${esc(f.doc_no || '')}</em></div>
-      <div class="db">${det.map(x => `<div>${esc(x)}</div>`).join('')}</div>
+      <div class="dh"><span class="ic">${IC_CLIP}</span><b>รายละเอียด :</b></div>
+      <div class="dem">${esc(f.doc_no || '')}</div><div class="db">${det.map(x => `<div><i>${IC_CK}</i>${esc(x)}</div>`).join('')}</div>
       <img class="fk" src="${IMG_FK}" alt="">
-      <div class="lf"><span class="ic">◎</span><h6>${esc(f.lift_title || '')}</h6><p>${lines.map(esc).join('<br>')}</p><img src="${IMG_RL}" alt=""></div>
-      </div><div class="chev">›››</div></div>`;
+      <div class="lf"><span class="ic">${IC_ROLL}</span><h6>${esc(f.lift_title || '')}</h6><small>${esc(f.doc_no || '')}</small><p>${lines.map(esc).join('<br>')}</p><div class="bgw"><img src="${IMG_RL}" alt=""></div></div>
+      </div><svg class="chev" width="44" height="19" viewBox="0 0 52 22" fill="none" stroke="url(#cg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8f9cc4"/></linearGradient></defs><path d="M4 3l9 8-9 8M20 3l9 8-9 8M36 3l9 8-9 8"/></svg></div>`;
   }
   function printSign(f) {
     const s = 793.7 / 555;
@@ -519,14 +530,14 @@
       <td class="c">${ch(s[0], s[1])}${o.delivered_date ? `<small>${thai(o.delivered_date)}</small>` : ''}</td>
       <td class="rm">${esc(o.remark || '')}</td>
       <td class="c nw">${admin() ? (o.delivered_date ? `<button type="button" class="mg-pb" data-act="o-undo" data-id="${o.id}">↩ ยกเลิกรับ</button>` : `<button type="button" class="mg-pb g" data-act="o-got" data-id="${o.id}">✔ รับของ</button>`) + `<button type="button" class="mg-ib" title="แก้ไข" data-act="o-edit" data-id="${o.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="o-del" data-id="${o.id}">🗑</button>` : '—'}</td></tr>`; }).join('');
-    return head('📋 รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', btn('⬇ ส่งออก Excel', 'o-xl') + (admin() ? btn('＋ เพิ่มรายการ', 'o-add', { p: 1 }) : '')) +
+    return head('📋 รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', btn('⬇ ส่งออก Excel', 'o-xl') + (admin() ? btn('＋ กรอกแบบละเอียด', 'o-add') : '')) +
       `<div class="mg-k">${kpi(M.ord.length, 'รายการทั้งหมด', '#0f3b94')}${kpi(M.ord.length - nOk - nBd, 'รอส่ง', '#a85a00')}${kpi(nBd, 'เลยกำหนด', '#b42323')}${kpi(nOk, 'นำส่งแล้ว', '#0b7a55')}</div>
-      ${admin() ? `<div class="mg-bar mg-quick"><b>⚡ เพิ่มด่วน</b><input id="qPr" class="mg-in s" placeholder="เลขที่ PR"><input id="qItem" class="mg-in l" placeholder="รายการสินค้า"><input id="qQty" class="mg-in xs" placeholder="จำนวน" inputmode="decimal"><input id="qUnit" class="mg-in xs" placeholder="หน่วย"><input id="qDue" type="date" class="mg-in s" title="กำหนดส่ง"><input id="qRm" class="mg-in m" placeholder="หมายเหตุ">${btn('＋ เพิ่ม', 'o-quick', { p: 1 })}</div>` : ''}
+      ${admin() ? `<div class="mg-bar mg-quick"><input id="qPr" class="mg-in s" placeholder="เลขที่ PR"><input id="qItem" class="mg-in l" placeholder="รายการสินค้า"><input id="qQty" class="mg-in xs" placeholder="จำนวน" inputmode="decimal"><input id="qUnit" class="mg-in xs" placeholder="หน่วย"><input id="qDue" type="date" class="mg-in s" title="กำหนดส่ง"><input id="qRm" class="mg-in m" placeholder="หมายเหตุ">${btn('＋ เพิ่มรายการ', 'o-quick', { p: 1 })}</div>` : ''}
       <div class="mg-bar"><input type="text" class="mg-in" id="mgOq" placeholder="🔍 ค้นหา PR / รายการ / รหัส / หมายเหตุ" value="${esc(M.oq)}">${chips(M.ost, [['all', 'ทั้งหมด'], ['wait', 'รอส่ง'], ['bd', 'เลยกำหนด'], ['ok', 'นำส่งแล้ว']], 'o-st')}
         <div class="mg-bar-r"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div>
       <div class="mg-tw"><table class="mg-t" style="min-width:1160px"><colgroup><col style="width:104px"><col><col style="width:96px"><col style="width:124px"><col style="width:104px"><col style="width:104px"><col style="width:134px"><col style="width:160px"><col style="width:172px"></colgroup>
         <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th>หน่วยงาน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c">จัดการ</th></tr></thead>
-        <tbody>${trs || '<tr><td colspan="9" class="mg-none">ยังไม่มีรายการ — กด "＋ เพิ่มรายการ" หรือพิมพ์ในแถวเพิ่มด่วน</td></tr>'}</tbody></table></div>
+        <tbody>${trs || '<tr><td colspan="9" class="mg-none">ยังไม่มีรายการ — พิมพ์ในแถบด้านบนแล้วกด "＋ เพิ่มรายการ"</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.ord.length} รายการ · กด "✔ รับของ" เมื่อของมาถึง ระบบจะใส่วันที่ให้</div>`;
   }
   function ordForm(o) {
