@@ -48,7 +48,7 @@
     return `<div class="ss-bar" style="height:${h || 12}px">${sups.map(s => { const v = val((o && o[s]) || { n: 0, kg: 0 }); return v ? `<i style="width:${v / t * 100}%;background:${colOf(s)}">${lab && v / t >= .07 ? Math.round(v / t * 100) + '%' : ''}</i>` : ''; }).join('')}</div>`;
   };
   const top = (o, sups) => { let b = '', m = 0; sups.forEach(s => { const v = val((o && o[s]) || { n: 0, kg: 0 }); if (v > m) { m = v; b = s; } }); return b; };
-  const legend = (sups, cards) => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}${cards ? `<small>· ความยาวแถบ = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย (สเกลเดียวกันทุกการ์ด) · % = สัดส่วนในเกรดแกรมนั้น</small>` : `<small>· แถบ = สัดส่วน${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย · ตัวเลขแสดงทั้งจำนวนม้วนและตัน</small>`}</div>`;
+  const legend = (sups, cards, yr) => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}${cards ? `<small>· ความยาวแถบ = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย (สเกลเดียวกันทุกการ์ด) · % = สัดส่วนในเกรดแกรมนั้น${yr ? ' · กราฟเส้นขวา = รับเข้ารายเดือนของผู้ขายแต่ละราย' : ''}</small>` : `<small>· แถบ = สัดส่วน${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย · ตัวเลขแสดงทั้งจำนวนม้วนและตัน</small>`}</div>`;
   const cellTxt = (x, pct) => x && x.n ? `${f0(x.n)} ม้วน<div class="ss-t">${tonS(x.kg)} ตัน</div>${pct != null ? `<div class="ss-p">${pct}%</div>` : ''}` : '<span class="ss-nil">-</span>';
   const pctOf = (o, s, t) => { const tv = val(t); return tv ? Math.round(val(o) / tv * 100) : 0; };
 
@@ -84,23 +84,44 @@
       const o = (((gm[gr] || (gm[gr] = {}))[mi] || (gm[gr][mi] = {}))[sp] || (gm[gr][mi][sp] = { n: 0, kg: 0 })); o.n++; o.kg += Number(r.kgs) || 0;
     });
     const sumM = (mo) => { const o = {}; sups.forEach(s => { o[s] = { n: 0, kg: 0 }; }); Object.values(mo || {}).forEach(mm => sups.forEach(s => { if (mm[s]) { o[s].n += mm[s].n; o[s].kg += mm[s].kg; } })); return o; };
-    const colAll = {}; for (let i = 0; i < 12; i++) colAll[i] = {}; const yAll = {}; sups.forEach(s => { yAll[s] = { n: 0, kg: 0 }; });
-    const body = grades.map(gr => {
-      const mo = gm[gr]; const yr = sumM(mo); const yt = tot(yr, sups); const tp = top(yr, sups);
+    const yAll = {}; sups.forEach(s => { yAll[s] = { n: 0, kg: 0 }; }); const mAll = {};   // รวมทุกเกรด รายเดือน
+    const info = grades.map(gr => {
+      const mo = gm[gr]; const yr = sumM(mo); const yt = tot(yr, sups);
       sups.forEach(s => { yAll[s].n += yr[s].n; yAll[s].kg += yr[s].kg; });
-      const cells = MN.map((_, i) => {
-        const c = mo[i]; if (!c) return '<td class="ss-nil">-</td>';
-        const t = tot(c, sups); sups.forEach(s => { if (c[s]) { (colAll[i][s] || (colAll[i][s] = { n: 0, kg: 0 })); colAll[i][s].n += c[s].n; colAll[i][s].kg += c[s].kg; } });
-        return `<td class="ss-mc"><b>${f0(t.n)}</b><div class="ss-t">${tonS(t.kg)}t</div>${bar(c, sups, 8)}</td>`;
-      }).join('');
-      return `<tr><td class="grade-col">${esc(gr)}</td>${cells}<td class="ss-tot">${f0(yt.n)} ม้วน<div class="ss-t">${tonS(yt.kg)} ตัน</div></td>${sups.map(s => `<td>${cellTxt(yr[s], pctOf(yr[s], s, yt))}</td>`).join('')}<td>${tp ? chip(tp) : '-'}</td></tr>`;
-    }).join('');
+      MN.forEach((_, i) => { const c = mo[i]; if (!c) return; sups.forEach(s => { if (c[s]) { const a = ((mAll[i] = mAll[i] || {})[s] = mAll[i][s] || { n: 0, kg: 0 }); a.n += c[s].n; a.kg += c[s].kg; } }); });
+      return { gr, mo, yr, yt, tp: top(yr, sups) };
+    });
     const YT = tot(yAll, sups); const tpa = top(yAll, sups);
-    const footCells = MN.map((_, i) => { const c = colAll[i]; const t = tot(c, sups); return t.n ? `<td class="ss-mc"><b>${f0(t.n)}</b><div class="ss-t">${tonS(t.kg)}t</div>${bar(c, sups, 8)}</td>` : '<td class="ss-nil">-</td>'; }).join('');
-    return subRow(`สรุปการรับเข้าแยกตามผู้ขาย ต่อเกรดแกรม : <b>ปี ${year + 543}</b> <small>(รับทั้งปี ${f0(YT.n)} ม้วน · ${tonS(YT.kg)} ตัน)</small>`) + legend(sups)
-      + `<div class="ss-note">ช่องรายเดือน: เลขบน = ม้วน · ล่าง = ตัน (t) · แถบ = สัดส่วนผู้ขาย</div>`
-      + `<div class="report-wrap"><table class="report-table ss-year"><thead><tr><th class="grade-col">Gradegrams</th>${MN.map(x => `<th>${x}</th>`).join('')}<th>รวมปี</th>${sups.map(s => `<th>${esc(s)}</th>`).join('')}<th>รับมากสุด</th></tr></thead><tbody>${body}`
-      + `<tr class="total-row"><td class="grade-col">รวมทั้งหมด</td>${footCells}<td class="ss-tot">${f0(YT.n)} ม้วน<div class="ss-t">${tonS(YT.kg)} ตัน</div></td>${sups.map(s => `<td>${cellTxt(yAll[s], pctOf(yAll[s], s, YT))}</td>`).join('')}<td>${tpa ? chip(tpa) : '-'}</td></tr></tbody></table></div>`;
+    const gmax = Math.max(1, ...info.flatMap(d => sups.map(s => val(d.yr[s]))));
+    const chart = (mo) => {
+      const unit = basis() === 'n' ? 'ม้วน' : 'ตัน';
+      const W = 760, H = 190, L = 44, R = 14, T = 12, B = 28;
+      const vals = sups.map(s => MN.map((_, i) => { const c = mo[i]; return c ? (basis() === 'n' ? (c[s] || { n: 0 }).n : ((c[s] || { kg: 0 }).kg) / 1000) : null; }));
+      const rawMax = Math.max(1, ...vals.flat().filter(v => v != null));
+      const step = (() => { const p = Math.pow(10, Math.floor(Math.log10(rawMax / 3))); const r = rawMax / 3 / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; })();
+      const top = Math.ceil(rawMax / step) * step || step;
+      const x = i => L + (W - L - R) * i / 11, y = v => T + (H - T - B) * (1 - v / top);
+      let svg = `<svg class="ss-lsvg" viewBox="0 0 ${W} ${H}" role="img">`;
+      for (let v = 0; v <= top + 1e-9; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="ss-gl"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" class="ss-ax" text-anchor="end">${f0(v)}</text>`;
+      MN.forEach((m, i) => { svg += `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ss-ax" text-anchor="middle">${m}</text>`; });
+      sups.forEach((sp, k) => {
+        const pts = vals[k].map((v, i) => v == null ? null : [x(i), y(v), i]); const col = colOf(sp);
+        let seg = [], segs = []; pts.forEach(p => { if (p) seg.push(p); else { if (seg.length) segs.push(seg); seg = []; } }); if (seg.length) segs.push(seg);
+        segs.forEach(sg => { if (sg.length > 1) { const d = sg.map((p, n) => (n ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '); svg += `<path d="${d} L${sg[sg.length - 1][0].toFixed(1)} ${y(0).toFixed(1)} L${sg[0][0].toFixed(1)} ${y(0).toFixed(1)}Z" fill="${col}" opacity=".10"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`; } });
+        pts.forEach(p => { if (!p) return; const c = mo[p[2]][sp] || { n: 0, kg: 0 }; svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#fff" stroke="${col}" stroke-width="2.2"><title>${esc(sp)} · ${MN[p[2]]}: ${tonS(c.kg)} ตัน · ${f0(c.n)} ม้วน</title></circle>`; });
+      });
+      svg += '</svg>';
+      return `<div class="ss-lbox"><div class="ss-lh"><b>รับเข้ารายเดือน แยกผู้ขาย (${unit})</b><span>${sups.map(sp => `<i style="background:${colOf(sp)}"></i>${esc(sp)}`).join(' ')}</span></div>${svg}<div class="ss-lnote">แกนตั้ง = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนักที่รับเข้า (ตัน)'} · 1 เส้น = ผู้ขาย 1 ราย · ชี้เมาส์ที่จุดเพื่อดูตันและม้วน · เดือนที่ไม่มีการรับเข้าจะไม่มีจุด · สเกลแกนตั้งปรับตามแต่ละเกรดแกรม</div></div>`;
+    };
+    const ycard = (name, yr, yt, top1, mo, mx, cls) => {
+      const tv = val(yt) || 1;
+      return `<div class="ss-card ss-yc ${cls || ''}"><div class="ss-ch"><div><b>${esc(name)}</b><small>รับทั้งปี ${f0(yt.n)} ม้วน · ${tonS(yt.kg)} ตัน</small></div><div class="ss-cl">สั่งซื้อมากที่สุด<br>${top1 ? chip(top1) : '-'}</div></div><div class="ss-yb"><div class="ss-cb">${sups.map(s => {
+        const x = yr[s], v = val(x), w = v / mx * 62;
+        return `<div class="ss-ln ${s === top1 ? 'ld' : ''}"><b>${esc(s)}</b><div class="ss-lt"><i style="width:${w}%;background:${colOf(s)}"></i><span style="left:${w}%">${x.n ? `${tonS(x.kg)} ตัน<small> · ${f0(x.n)} ม้วน</small>` : '-'}</span></div><em>${x.n ? Math.round(v / tv * 100) + '%' : ''}</em></div>`;
+      }).join('')}</div>${chart(mo)}</div></div>`;
+    };
+    return subRow(`สรุปการรับเข้าแยกตามผู้ขาย ต่อเกรดแกรม : <b>ปี ${year + 543}</b> <small>(รับทั้งปี ${f0(YT.n)} ม้วน · ${tonS(YT.kg)} ตัน)</small>`) + legend(sups, true, true)
+      + `<div class="ss-cards ss-ycards">${ycard('รวมทั้งหมด', yAll, YT, tpa, mAll, Math.max(1, ...sups.map(s => val(yAll[s]))), 'all')}${info.map(d => ycard(d.gr, d.yr, d.yt, d.tp, d.mo, gmax)).join('')}</div>`;
   }
 
   const emptyMsg = t => `<div class="ss-empty">${esc(t)}</div>`;
