@@ -354,17 +354,18 @@
           <div class="report-title" id="ssTitle">สัดส่วนการรับม้วนกระดาษ แยกตามผู้ขาย</div>
         </div>
         <div class="ss-modes no-print">
-          <button type="button" id="ssBtnM" class="primary" onclick="ssMode('m')">📅 สัดส่วนผู้ขายรายเดือน</button>
-          <button type="button" id="ssBtnY" onclick="ssMode('y')">📊 สรุปผู้ขายรายปี</button>
+          <button type="button" id="ssBtnY" class="primary" onclick="ssMode('y')">📊 สรุปผู้ขายรายปี</button>
+          <button type="button" id="ssBtnM" onclick="ssMode('m')">📅 สัดส่วนผู้ขายรายเดือน</button>
+          <button type="button" id="ssBtnR" onclick="ssMode('r')">🏆 อันดับเกรดแกรม</button>
         </div>
         <div class="filters no-print">
-          <label id="ssMonthWrap">📅 เดือน
+          <label id="ssMonthWrap" class="hidden">📅 เดือน
             <input type="month" id="ssMonth">
           </label>
-          <label id="ssYearWrap" class="hidden">📅 ปี
+          <label id="ssYearWrap">📅 ปี
             <select id="ssYear"></select>
           </label>
-          <label>สัดส่วนตาม
+          <label id="ssBasisWrap">สัดส่วนตาม
             <select id="ssBasis" onchange="ssRerender()"><option value="kg">น้ำหนัก (ตัน)</option><option value="n">จำนวนม้วน</option></select>
           </label>
           <button class="primary" onclick="loadSupShare()">🔍 ค้นหา</button>
@@ -612,11 +613,11 @@
         </div>
 
         <div class="no-print" style="display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 2px solid var(--border, #e2e8f0); padding-bottom: 10px;">
-          <button type="button" id="btn-mode-monthly" class="primary" onclick="switchPivotMode('monthly')" style="padding: 10px 20px; font-weight: 700;">📅 จัดทำผลสรุปการใช้ม้วนรายเดือน</button>
-          <button type="button" id="btn-mode-yearly" onclick="switchPivotMode('yearly')" style="padding: 10px 20px; font-weight: 700;">📊 สรุปการใช้ม้วนรายปี</button>
+          <button type="button" id="btn-mode-yearly" class="primary" onclick="switchPivotMode('yearly')" style="padding: 10px 20px; font-weight: 700;">📊 สรุปการใช้ม้วนรายปี</button>
+          <button type="button" id="btn-mode-monthly" onclick="switchPivotMode('monthly')" style="padding: 10px 20px; font-weight: 700;">📅 จัดทำผลสรุปการใช้ม้วนรายเดือน</button>
         </div>
 
-        <div id="pivot-monthly-container">
+        <div id="pivot-monthly-container" class="hidden">
 
           <div class="filters no-print">
             <label>📅 Filter Month:
@@ -690,7 +691,7 @@
         </div><!-- /pivot-monthly-container -->
 
         <!-- ===== Yearly Pivot ===== -->
-        <div id="pivot-yearly-container" class="hidden">
+        <div id="pivot-yearly-container">
           <div class="filters no-print" style="margin-bottom: 15px; background: var(--surface-soft, #f8fafc); padding: 10px; border-radius: var(--radius-md, 8px);">
             <label>เลือกปี:
               <select id="yearly-pivot-year" style="font-weight: 700; height: 32px;"></select>
