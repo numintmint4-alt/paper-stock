@@ -83,3 +83,60 @@
 #tab-supshare .ss-pks{fill:var(--pc);stroke:none}
 #tab-supshare .ss-pkf{fill:color-mix(in srgb,var(--pc) 16%,#f8fbff);stroke:none}
 :root[data-theme="dark"] #tab-supshare .ss-pkf{fill:color-mix(in srgb,var(--pc) 28%,#0f1b3d)}
+
+/* ===== อันดับเกรดแกรม + หน้าต่างเด้งรายเดือน ===== */
+#tab-supshare .ss-rk-k{display:flex;gap:14px;margin:6px 0 12px;flex-wrap:wrap}
+#tab-supshare .ss-rk-k>div{border:1px solid #cfe0f7;border-radius:18px;padding:10px 18px;min-width:230px;background:#fff;box-shadow:0 12px 26px -18px rgba(15,59,148,.5)}
+#tab-supshare .ss-rk-k .top{background:linear-gradient(120deg,#0f3b94,#1d6bea 60%,#27b4ff);color:#fff;border:0;box-shadow:0 16px 30px -16px rgba(29,107,234,.8)}
+#tab-supshare .ss-rk-k small{display:block;font-size:13px;opacity:.9}
+#tab-supshare .ss-rk-k b{font-size:26px;font-weight:800;display:block;line-height:1.2}
+#tab-supshare .ss-rk-k b em{font-style:normal;font-size:14px;font-weight:600}
+#tab-supshare .ss-rk-sh{font-size:15px;font-weight:700;color:#0b2a66;margin:12px 0 4px}
+#tab-supshare .ss-rk-sh small{font-weight:500;color:#64748b;font-size:13px}
+#tab-supshare .ss-rk-m{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;margin:6px 0 14px}
+#tab-supshare .ss-rk-m>div{border:1px solid #cfe0f7;border-radius:14px;padding:6px 4px;text-align:center;background:#fff;box-shadow:0 8px 18px -14px rgba(15,59,148,.5);transition:.15s}
+#tab-supshare .ss-rk-m>div.go{cursor:pointer}
+#tab-supshare .ss-rk-m>div.go:hover{border-color:#1d6bea;box-shadow:0 0 0 3px rgba(29,107,234,.22),0 10px 20px -12px rgba(29,107,234,.7);background:#f3f8ff;transform:translateY(-1px)}
+#tab-supshare .ss-rk-m>div.nil{opacity:.5}
+#tab-supshare .ss-rk-m .mm{font-size:13px;color:#64748b}
+#tab-supshare .ss-rk-m b{display:block;font-size:15px;color:#0f3b94}
+#tab-supshare .ss-rk-m small{font-size:13px;color:#475569}
+#tab-supshare .ss-rk-list{border:1px solid #cfe0f7;border-radius:18px;overflow:hidden;box-shadow:0 14px 30px -20px rgba(15,59,148,.45);background:#fff}
+#tab-supshare .ss-rk-h,#tab-supshare .ss-rk-r{display:grid;grid-template-columns:54px 100px 1fr 210px 100px 70px;align-items:center;gap:12px;padding:10px 16px}
+#tab-supshare .ss-rk-h{background:linear-gradient(90deg,#0f3b94,#1d6bea);color:#fff;font-weight:700;font-size:14px}
+#tab-supshare .ss-rk-h .r{text-align:right}
+#tab-supshare .ss-rk-r{border-top:1px solid #e3ecf9;font-size:14px;min-height:58px}
+#tab-supshare .ss-rk-r:nth-child(even){background:#f8fbff}
+#tab-supshare .ss-rk-r.first{background:linear-gradient(90deg,#fff6e0,#fffdf6 60%)}
+#tab-supshare .ss-rk-r.first .g{color:#b45309}
+#tab-supshare .ss-rk-r .g{font-weight:800;color:#0f3b94;font-size:16px}
+#tab-supshare .ss-rk-r .t{text-align:right}#tab-supshare .ss-rk-r .t b{color:#0b2a66}#tab-supshare .ss-rk-r .t small{color:#64748b}
+#tab-supshare .ss-rk-r .p{text-align:right;font-weight:800;color:#0b2a66}
+#tab-supshare .ss-rk-r .c{color:#64748b}
+#tab-supshare .ss-rk-n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#e8eefb;color:#334155;box-shadow:0 6px 12px -6px rgba(15,59,148,.5)}
+#tab-supshare .ss-rk-n.g1{background:linear-gradient(#ffb300,#ff9331);color:#fff}
+#tab-supshare .ss-rk-n.g2{background:linear-gradient(#cfd8e6,#9fb0c8);color:#fff}
+#tab-supshare .ss-rk-n.g3{background:linear-gradient(#d49a6a,#b97a48);color:#fff}
+#tab-supshare .ss-rk-b{display:flex;height:30px;border-radius:99px;overflow:hidden;background:#e5ecf8;box-shadow:0 6px 14px -8px rgba(15,59,148,.55)}
+#tab-supshare .ss-rk-b i{display:flex;align-items:center;justify-content:center;height:100%;position:static!important;font-style:normal;font-weight:800;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.28);border-right:2px solid rgba(255,255,255,.75);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 68%,#fff),var(--c))}
+#tab-supshare .ss-rk-b i:last-child{border-right:0}
+/* หน้าต่างเด้ง */
+#tab-supshare .ss-md-bg{position:fixed;inset:0;background:rgba(9,20,50,.55);backdrop-filter:blur(2px);z-index:9999;display:grid;place-items:center;padding:20px}
+#tab-supshare .ss-md{width:min(1180px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 40px 90px -20px rgba(0,0,0,.6)}
+#tab-supshare .ss-md-h{display:flex;align-items:center;gap:14px;padding:14px 22px;background:linear-gradient(120deg,#0f3b94,#1d6bea 65%,#27b4ff);color:#fff;border-radius:22px 22px 0 0;position:sticky;top:0;z-index:2}
+#tab-supshare .ss-md-h b{font-size:20px;font-weight:800;display:block}
+#tab-supshare .ss-md-h small{opacity:.92;font-size:13px}
+#tab-supshare .ss-md-nav{margin-left:auto;display:flex;gap:8px;align-items:center}
+#tab-supshare .ss-md-nav span{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer;line-height:1;user-select:none}
+#tab-supshare .ss-md-nav span:hover{background:rgba(255,255,255,.38)}
+#tab-supshare .ss-md-nav span.cls{background:#fff;color:#0f3b94;font-weight:800;font-size:16px}
+#tab-supshare .ss-md-b{padding:10px 22px 22px}
+#tab-supshare .ss-md-t{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+#tab-supshare .ss-md-t span{padding:5px 12px;border-radius:99px;border:1px solid #cfe0f7;font-size:13px;color:#334155;background:#f6f9ff;cursor:pointer}
+#tab-supshare .ss-md-t span.on{background:#1d56c8;color:#fff;border-color:#1d56c8;font-weight:700}
+#tab-supshare .ss-md-t span.off{opacity:.45;cursor:default}
+:root[data-theme="dark"] #tab-supshare .ss-rk-k>div,:root[data-theme="dark"] #tab-supshare .ss-rk-m>div,:root[data-theme="dark"] #tab-supshare .ss-rk-list,:root[data-theme="dark"] #tab-supshare .ss-md{background:#0f1b3d;border-color:#26397a;color:#e6eeff}
+:root[data-theme="dark"] #tab-supshare .ss-rk-r:nth-child(even){background:#13214a}
+:root[data-theme="dark"] #tab-supshare .ss-rk-r.first{background:#2a2414}
+:root[data-theme="dark"] #tab-supshare .ss-rk-m b,:root[data-theme="dark"] #tab-supshare .ss-rk-r .g,:root[data-theme="dark"] #tab-supshare .ss-rk-r .t b,:root[data-theme="dark"] #tab-supshare .ss-rk-r .p,:root[data-theme="dark"] #tab-supshare .ss-rk-sh{color:#e6eeff}
+@media (max-width:1100px){#tab-supshare .ss-rk-m{grid-template-columns:repeat(6,1fr)}}
