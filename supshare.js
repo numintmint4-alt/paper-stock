@@ -155,8 +155,8 @@
   };
   const rankList = (arr, sups) => {
     const T = arr.reduce((a, b) => a + b.kg, 0) || 1, mx = arr[0].kg || 1; let cum = 0;
-    return `<div class="ss-rk-list"><div class="ss-rk-h"><div>อันดับ</div><div>เกรดแกรม</div><div>รับเข้า (แถบสี = สัดส่วนผู้ขาย · ความยาว = เทียบอันดับ 1)</div><div class="r">ตัน · ม้วน</div><div class="r">% ของทั้งหมด</div><div>สะสม</div></div>`
-      + arr.map((o, i) => { cum += o.kg; return `<div class="ss-rk-r${i === 0 ? ' first' : ''}"><div><span class="ss-rk-n${i < 3 ? ' g' + (i + 1) : ''}">${i + 1}</span></div><div class="g">${esc(o.k)}</div><div><div class="ss-rk-b" style="width:${o.kg / mx * 100}%">${sups.map(s => o.s[s] ? `<i style="width:${o.s[s] / o.kg * 100}%;--c:${colOf(s)}" title="${esc(s)}: ${tonS(o.s[s])} ตัน">${o.s[s] / mx >= .06 ? Math.round(o.s[s] / o.kg * 100) + '%' : ''}</i>` : '').join('')}</div></div><div class="t"><b>${tonS(o.kg)}</b> <small>ตัน · ${f0(o.n)} ม้วน</small></div><div class="p">${(o.kg / T * 100).toFixed(1)}%</div><div class="c">${Math.round(cum / T * 100)}%</div></div>`; }).join('') + '</div>';
+    return `<div class="ss-rk-list"><div class="ss-rk-h"><div>อันดับ</div><div>เกรดแกรม</div><div>รับเข้า (แถบสี = สัดส่วนผู้ขาย · ความยาว = เทียบอันดับ 1)</div><div class="r">ตัน · ม้วน</div><div class="r">% ของทั้งหมด</div></div>`
+      + arr.map((o, i) => { cum += o.kg; return `<div class="ss-rk-r${i === 0 ? ' first' : ''}"><div><span class="ss-rk-n${i < 3 ? ' g' + (i + 1) : ''}">${i + 1}</span></div><div class="g">${esc(o.k)}</div><div><div class="ss-rk-b" style="width:${o.kg / mx * 100}%">${sups.map(s => o.s[s] ? `<i style="width:${o.s[s] / o.kg * 100}%;--c:${colOf(s)}" title="${esc(s)}: ${tonS(o.s[s])} ตัน">${o.s[s] / mx >= .06 ? Math.round(o.s[s] / o.kg * 100) + '%' : ''}</i>` : '').join('')}</div></div><div class="t"><b>${tonS(o.kg)}</b> <small>ตัน · ${f0(o.n)} ม้วน</small></div><div class="p">${(o.kg / T * 100).toFixed(1)}%</div></div>`; }).join('') + '</div>';
   };
   const rankLegend = sups => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}</div>`;
   function renderRank(rows0, year) {
