@@ -43,12 +43,12 @@
   const supOrder = sups => { const a = [...sups]; const pre = ['EKP', 'MKP', 'SCK'].filter(x => a.includes(x)); return pre.concat(a.filter(x => !pre.includes(x)).sort()); };
   const tot = (o, sups) => sups.reduce((a, s) => { const x = (o && o[s]) || { n: 0, kg: 0 }; a.n += x.n; a.kg += x.kg; return a; }, { n: 0, kg: 0 });
   const chip = s => `<span class="ss-chip" style="background:${colOf(s)}22;border-color:${colOf(s)};color:${txtOf(s)}">${esc(s)}</span>`;
-  const bar = (o, sups, h) => {
+  const bar = (o, sups, h, lab) => {
     const t = sups.reduce((a, s) => a + val((o && o[s]) || { n: 0, kg: 0 }), 0) || 1;
-    return `<div class="ss-bar" style="height:${h || 12}px">${sups.map(s => { const v = val((o && o[s]) || { n: 0, kg: 0 }); return v ? `<i style="width:${v / t * 100}%;background:${colOf(s)}"></i>` : ''; }).join('')}</div>`;
+    return `<div class="ss-bar" style="height:${h || 12}px">${sups.map(s => { const v = val((o && o[s]) || { n: 0, kg: 0 }); return v ? `<i style="width:${v / t * 100}%;background:${colOf(s)}">${lab && v / t >= .07 ? Math.round(v / t * 100) + '%' : ''}</i>` : ''; }).join('')}</div>`;
   };
   const top = (o, sups) => { let b = '', m = 0; sups.forEach(s => { const v = val((o && o[s]) || { n: 0, kg: 0 }); if (v > m) { m = v; b = s; } }); return b; };
-  const legend = sups => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}<small>· แถบ = สัดส่วน${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย · ตัวเลขแสดงทั้งจำนวนม้วนและตัน</small></div>`;
+  const legend = (sups, cards) => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}${cards ? `<small>· ความยาวแถบ = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย (สเกลเดียวกันทุกการ์ด) · % = สัดส่วนในเกรดแกรมนั้น</small>` : `<small>· แถบ = สัดส่วน${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย · ตัวเลขแสดงทั้งจำนวนม้วนและตัน</small>`}</div>`;
   const cellTxt = (x, pct) => x && x.n ? `${f0(x.n)} ม้วน<div class="ss-t">${tonS(x.kg)} ตัน</div>${pct != null ? `<div class="ss-p">${pct}%</div>` : ''}` : '<span class="ss-nil">-</span>';
   const pctOf = (o, s, t) => { const tv = val(t); return tv ? Math.round(val(o) / tv * 100) : 0; };
 
@@ -59,15 +59,18 @@
     if (!grades.length) return subRow(`สัดส่วนการรับเข้า แยกตามผู้ขาย ต่อเกรดแกรม : <b>${MFULL[m - 1]} ${y + 543}</b>`) + emptyMsg(rows0.length ? `ไม่มีข้อมูลของกลุ่ม ${S.grp} ในเดือนนี้` : `ยังไม่มีข้อมูลรับเข้าของเดือน ${MFULL[m - 1]} ${y + 543} (ต้อง Import ไฟล์รับเข้าคลังก่อน)`);
     const all = {}; sups.forEach(s => { all[s] = { n: 0, kg: 0 }; });
     let h = '';
-    const body = grades.map(gr => {
-      const o = g[gr]; const t = tot(o, sups); sups.forEach(s => { const x = o[s]; if (x) { all[s].n += x.n; all[s].kg += x.kg; } });
-      const tp = top(o, sups);
-      return `<tr><td class="grade-col">${esc(gr)}</td>${sups.map(s => `<td>${cellTxt(o[s], pctOf(o[s] || { n: 0, kg: 0 }, s, t))}</td>`).join('')}<td class="ss-tot">${f0(t.n)} ม้วน<div class="ss-t">${tonS(t.kg)} ตัน</div></td><td class="ss-barc">${bar(o, sups)}</td><td>${tp ? chip(tp) : '-'}</td></tr>`;
-    }).join('');
+    const info = grades.map(gr => { const o = g[gr]; const t = tot(o, sups); sups.forEach(s => { const x = o[s]; if (x) { all[s].n += x.n; all[s].kg += x.kg; } }); return { gr, o, t, tp: top(o, sups) }; });
     const T = tot(all, sups); const tp = top(all, sups);
-    h += subRow(`สัดส่วนการรับเข้า แยกตามผู้ขาย ต่อเกรดแกรม : <b>${MFULL[m - 1]} ${y + 543}</b> <small>(รับทั้งเดือน ${f0(T.n)} ม้วน · ${tonS(T.kg)} ตัน)</small>`) + legend(sups)
-      + `<div class="report-wrap"><table class="report-table"><thead><tr><th class="grade-col">Gradegrams</th>${sups.map(s => `<th>${esc(s)}</th>`).join('')}<th>รวม</th><th>สัดส่วน</th><th>รับมากสุดจาก</th></tr></thead><tbody>${body}`
-      + `<tr class="total-row"><td class="grade-col">รวมทั้งหมด</td>${sups.map(s => `<td>${cellTxt(all[s], pctOf(all[s], s, T))}</td>`).join('')}<td class="ss-tot">${f0(T.n)} ม้วน<div class="ss-t">${tonS(T.kg)} ตัน</div></td><td class="ss-barc">${bar(all, sups)}</td><td>${tp ? chip(tp) : '-'}</td></tr></tbody></table></div>`;
+    const gmax = Math.max(1, ...info.flatMap(d => sups.map(s => val(d.o[s] || { n: 0, kg: 0 }))));
+    const card = (name, o, t, top1, mx, cls) => {
+      const tv = val(t) || 1;
+      return `<div class="ss-card ${cls || ''}"><div class="ss-ch"><div><b>${esc(name)}</b><small>${f0(t.n)} ม้วน · ${tonS(t.kg)} ตัน</small></div><div class="ss-cl">สั่งซื้อมากที่สุด<br>${top1 ? chip(top1) : '-'}</div></div><div class="ss-cb">${sups.map(s => {
+        const x = o[s] || { n: 0, kg: 0 }, v = val(x), w = v / mx * 62;
+        return `<div class="ss-ln ${s === top1 ? 'ld' : ''}"><b>${esc(s)}</b><div class="ss-lt"><i style="width:${w}%;background:${colOf(s)}"></i><span style="left:${w}%">${x.n ? `${tonS(x.kg)} ตัน<small> · ${f0(x.n)} ม้วน</small>` : '-'}</span></div><em>${x.n ? Math.round(v / tv * 100) + '%' : ''}</em></div>`;
+      }).join('')}</div></div>`;
+    };
+    h += subRow(`สัดส่วนการรับเข้า แยกตามผู้ขาย ต่อเกรดแกรม : <b>${MFULL[m - 1]} ${y + 543}</b> <small>(รับทั้งเดือน ${f0(T.n)} ม้วน · ${tonS(T.kg)} ตัน)</small>`) + legend(sups, true)
+      + `<div class="ss-cards">${card('รวมทั้งหมด', all, T, tp, Math.max(1, ...sups.map(s => val(all[s]))), 'all')}${info.map(d => card(d.gr, d.o, d.t, d.tp, gmax)).join('')}</div>`;
     return h;
   }
 
