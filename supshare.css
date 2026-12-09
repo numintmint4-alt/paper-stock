@@ -71,11 +71,11 @@
 
 #tab-supshare .ss-yb{grid-template-columns:minmax(300px,3fr) 9fr}
 #tab-supshare .ss-pk{font-size:13px;font-weight:800}
-#tab-supshare .ss-yc .ss-ch{padding:6px 14px}
-#tab-supshare .ss-yc .ss-ch>div:first-child{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-#tab-supshare .ss-yc .ss-ch small{display:inline}
-#tab-supshare .ss-yc .ss-cl{display:flex;align-items:center;gap:8px}
-#tab-supshare .ss-yc .ss-cl br{display:none}
+#tab-supshare .ss-ch{padding:6px 14px}
+#tab-supshare .ss-ch>div:first-child{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#tab-supshare .ss-ch small{display:inline}
+#tab-supshare .ss-cl{display:flex;align-items:center;gap:8px}
+#tab-supshare .ss-cl br{display:none}
 #tab-supshare .ss-yb{grid-template-columns:minmax(400px,4fr) 8fr}
 #tab-supshare .ss-pk{font-size:12.5px;font-weight:800}
 #tab-supshare .ss-pk{font-size:12.5px;font-weight:800;fill:var(--pc);stroke:none}
