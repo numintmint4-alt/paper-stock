@@ -9,7 +9,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad = n => String(n).padStart(2, '0');
   const f0 = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
-  const tonS = kg => (Number(kg || 0) / 1000).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tonS = kg => (Number(kg || 0) / 1000).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   const MN = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const MFULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   const COL = { EKP: '#ff9331', MKP: '#1fd18f', SCK: '#34a4ff' };
@@ -48,7 +48,7 @@
     return `<div class="ss-bar" style="height:${h || 12}px">${sups.map(s => { const v = val((o && o[s]) || { n: 0, kg: 0 }); return v ? `<i style="width:${v / t * 100}%;background:${colOf(s)}">${lab && v / t >= .07 ? Math.round(v / t * 100) + '%' : ''}</i>` : ''; }).join('')}</div>`;
   };
   const top = (o, sups) => { let b = '', m = 0; sups.forEach(s => { const v = val((o && o[s]) || { n: 0, kg: 0 }); if (v > m) { m = v; b = s; } }); return b; };
-  const legend = (sups, cards, yr) => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}${cards ? `<small>· ความยาวแถบ = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย (สเกลเดียวกันทุกการ์ด) · % = สัดส่วนในเกรดแกรมนั้น${yr ? ' · กราฟเส้นขวา = รับเข้ารายเดือนของผู้ขายแต่ละราย' : ''}</small>` : `<small>· แถบ = สัดส่วน${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย · ตัวเลขแสดงทั้งจำนวนม้วนและตัน</small>`}</div>`;
+  const legend = (sups, cards, yr) => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}${cards ? `<small>· ความยาวแถบ = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย (สเกลเดียวกันทุกการ์ด) · % = สัดส่วนในเกรดแกรมนั้น${yr ? ' · กราฟเส้นขวา = รับเข้ารายเดือนของผู้ขายแต่ละราย (มีตัวเลขตันทุกเดือน)' : ''}</small>` : `<small>· แถบ = สัดส่วน${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนัก (ตัน)'}ที่รับจากผู้ขายแต่ละราย · ตัวเลขแสดงทั้งจำนวนม้วนและตัน</small>`}</div>`;
   const cellTxt = (x, pct) => x && x.n ? `${f0(x.n)} ม้วน<div class="ss-t">${tonS(x.kg)} ตัน</div>${pct != null ? `<div class="ss-p">${pct}%</div>` : ''}` : '<span class="ss-nil">-</span>';
   const pctOf = (o, s, t) => { const tv = val(t); return tv ? Math.round(val(o) / tv * 100) : 0; };
 
@@ -95,28 +95,49 @@
     const gmax = Math.max(1, ...info.flatMap(d => sups.map(s => val(d.yr[s]))));
     const chart = (mo) => {
       const unit = basis() === 'n' ? 'ม้วน' : 'ตัน';
-      const W = 760, H = 190, L = 44, R = 14, T = 12, B = 28;
+      const W = 1040, H = 300, L = 46, R = 30, T = 34, B = 28;
       const vals = sups.map(s => MN.map((_, i) => { const c = mo[i]; return c ? (basis() === 'n' ? (c[s] || { n: 0 }).n : ((c[s] || { kg: 0 }).kg) / 1000) : null; }));
       const rawMax = Math.max(1, ...vals.flat().filter(v => v != null));
       const step = (() => { const p = Math.pow(10, Math.floor(Math.log10(rawMax / 3))); const r = rawMax / 3 / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; })();
       const top = Math.ceil(rawMax / step) * step || step;
       const x = i => L + (W - L - R) * i / 11, y = v => T + (H - T - B) * (1 - v / top);
+      const peaks = {};
+      const smooth = (sg) => {   // เส้นโค้งสมูท (monotone cubic ไม่พุ่งเกินจุดข้อมูล)
+        const n = sg.length, dx = [], m = [], t = []; for (let i = 0; i < n - 1; i++) { dx[i] = sg[i + 1][0] - sg[i][0]; m[i] = (sg[i + 1][1] - sg[i][1]) / dx[i]; }
+        t[0] = m[0]; t[n - 1] = m[n - 2]; for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+        for (let i = 0; i < n - 1; i++) { if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; } else { const a = t[i] / m[i], b = t[i + 1] / m[i], h = Math.hypot(a, b); if (h > 3) { t[i] = 3 * a / h * m[i]; t[i + 1] = 3 * b / h * m[i]; } } }
+        let d = 'M' + sg[0][0].toFixed(1) + ' ' + sg[0][1].toFixed(1); for (let i = 0; i < n - 1; i++) { const x1 = sg[i][0] + dx[i] / 3, y1 = sg[i][1] + t[i] * dx[i] / 3, x2 = sg[i + 1][0] - dx[i] / 3, y2 = sg[i + 1][1] - t[i + 1] * dx[i] / 3; d += ' C' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + sg[i + 1][0].toFixed(1) + ' ' + sg[i + 1][1].toFixed(1); }
+        return d;
+      };
       let svg = `<svg class="ss-lsvg" viewBox="0 0 ${W} ${H}" role="img">`;
       for (let v = 0; v <= top + 1e-9; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="ss-gl"/><text x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" class="ss-ax" text-anchor="end">${f0(v)}</text>`;
       MN.forEach((m, i) => { svg += `<text x="${x(i).toFixed(1)}" y="${H - 8}" class="ss-ax" text-anchor="middle">${m}</text>`; });
       sups.forEach((sp, k) => {
         const pts = vals[k].map((v, i) => v == null ? null : [x(i), y(v), i]); const col = colOf(sp);
         let seg = [], segs = []; pts.forEach(p => { if (p) seg.push(p); else { if (seg.length) segs.push(seg); seg = []; } }); if (seg.length) segs.push(seg);
-        segs.forEach(sg => { if (sg.length > 1) { const d = sg.map((p, n) => (n ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '); svg += `<path d="${d} L${sg[sg.length - 1][0].toFixed(1)} ${y(0).toFixed(1)} L${sg[0][0].toFixed(1)} ${y(0).toFixed(1)}Z" fill="${col}" opacity=".10"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`; } });
-        pts.forEach(p => { if (!p) return; const c = mo[p[2]][sp] || { n: 0, kg: 0 }; svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#fff" stroke="${col}" stroke-width="2.2"><title>${esc(sp)} · ${MN[p[2]]}: ${tonS(c.kg)} ตัน · ${f0(c.n)} ม้วน</title></circle>`; });
+        segs.forEach(sg => { if (sg.length > 1) { const d = smooth(sg); svg += `<path d="${d} L${sg[sg.length - 1][0].toFixed(1)} ${y(0).toFixed(1)} L${sg[0][0].toFixed(1)} ${y(0).toFixed(1)}Z" fill="${col}" opacity=".10"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.8" stroke-linecap="round"/>`; } });
+        pts.forEach(p => { if (!p) return; const c = mo[p[2]][sp] || { n: 0, kg: 0 }; svg += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.8" fill="#fff" stroke="${col}" stroke-width="2.2"><title>${esc(sp)} · ${MN[p[2]]}: ${tonS(c.kg)} ตัน · ${f0(c.n)} ม้วน</title></circle>`; if (c.n || vals[k][p[2]] != null) (peaks[p[2]] = peaks[p[2]] || []).push({ x: p[0], y: p[1], t: basis() === 'n' ? f0(c.n) : tonS(c.kg), col }); });
       });
+      const LH = 20, labs = [];   // ป้ายตัวเลขทุกเดือนทุกผู้ขาย: เรียงตามความสูง แล้วกันไม่ให้ซ้อนกันในแต่ละเดือน
+      Object.values(peaks).forEach(col => {
+        col.sort((a, b) => a.y - b.y); const n = col.length;
+        col.forEach((o, i) => { o.ly = i === n - 1 && n > 1 ? o.y + 9 : o.y - LH - 8; });
+        for (let it = 0; it < 6; it++) {
+          const srt = col.slice().sort((a, b) => a.ly - b.ly);
+          for (let i = 1; i < srt.length; i++) if (srt[i].ly < srt[i - 1].ly + LH + 2) srt[i].ly = srt[i - 1].ly + LH + 2;
+        }
+        col.forEach(o => { o.w = o.t.length * 7.4 + 14; labs.push(o); });
+      });
+      const LABMODE = 'soft';
+      labs.forEach(o => { const lx = Math.min(Math.max(o.x - o.w / 2, 1), W - o.w - 1), ly = Math.min(Math.max(o.ly, 1), H - B - LH), solid = LABMODE === 'solid';
+        svg += `<g><rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${o.w.toFixed(1)}" height="${LH}" rx="10" class="${solid ? 'ss-pks' : 'ss-pkf'}" style="--pc:${o.col}"/><text x="${(lx + o.w / 2).toFixed(1)}" y="${(ly + 14).toFixed(1)}" text-anchor="middle" class="ss-pk ${solid ? 'ss-pkw' : ''}" style="--pc:${o.col}">${o.t}</text></g>`; });
       svg += '</svg>';
-      return `<div class="ss-lbox"><div class="ss-lh"><b>รับเข้ารายเดือน แยกผู้ขาย (${unit})</b><span>${sups.map(sp => `<i style="background:${colOf(sp)}"></i>${esc(sp)}`).join(' ')}</span></div>${svg}<div class="ss-lnote">แกนตั้ง = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนักที่รับเข้า (ตัน)'} · 1 เส้น = ผู้ขาย 1 ราย · ชี้เมาส์ที่จุดเพื่อดูตันและม้วน · เดือนที่ไม่มีการรับเข้าจะไม่มีจุด · สเกลแกนตั้งปรับตามแต่ละเกรดแกรม</div></div>`;
+      return `<div class="ss-lbox"><div class="ss-lh"><b>รับเข้ารายเดือน แยกผู้ขาย (${unit})</b><span>${sups.map(sp => `<i style="background:${colOf(sp)}"></i>${esc(sp)}`).join(' ')}</span></div>${svg}<div class="ss-lnote">แกนตั้ง = ${basis() === 'n' ? 'จำนวนม้วน' : 'น้ำหนักที่รับเข้า (ตัน)'} · 1 เส้น = ผู้ขาย 1 ราย · ชี้เมาส์ที่จุดเพื่อดูม้วน · ป้ายบนกราฟ = ตันที่รับเข้าของผู้ขายแต่ละรายในแต่ละเดือน · เดือนที่ไม่มีการรับเข้าจะไม่มีจุด · สเกลแกนตั้งปรับตามแต่ละเกรดแกรม</div></div>`;
     };
     const ycard = (name, yr, yt, top1, mo, mx, cls) => {
       const tv = val(yt) || 1;
       return `<div class="ss-card ss-yc ${cls || ''}"><div class="ss-ch"><div><b>${esc(name)}</b><small>รับทั้งปี ${f0(yt.n)} ม้วน · ${tonS(yt.kg)} ตัน</small></div><div class="ss-cl">สั่งซื้อมากที่สุด<br>${top1 ? chip(top1) : '-'}</div></div><div class="ss-yb"><div class="ss-cb">${sups.map(s => {
-        const x = yr[s], v = val(x), w = v / mx * 62;
+        const x = yr[s], v = val(x), w = v / mx * 44;
         return `<div class="ss-ln ${s === top1 ? 'ld' : ''}"><b>${esc(s)}</b><div class="ss-lt"><i style="width:${w}%;background:${colOf(s)}"></i><span style="left:${w}%">${x.n ? `${tonS(x.kg)} ตัน<small> · ${f0(x.n)} ม้วน</small>` : '-'}</span></div><em>${x.n ? Math.round(v / tv * 100) + '%' : ''}</em></div>`;
       }).join('')}</div>${chart(mo)}</div></div>`;
     };
