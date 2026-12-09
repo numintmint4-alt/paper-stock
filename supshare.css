@@ -52,3 +52,19 @@
 :root[data-theme="dark"] #tab-supshare .ss-ln b,:root[data-theme="dark"] #tab-supshare .ss-ln em,:root[data-theme="dark"] #tab-supshare .ss-lt span{color:#e6eeff}
 :root[data-theme="dark"] #tab-supshare .ss-lt{background:#1d2d66}
 @media (max-width:1100px){#tab-supshare .ss-cards{grid-template-columns:1fr}}
+
+#tab-supshare .ss-ycards{grid-template-columns:1fr}
+#tab-supshare .ss-yb{display:grid;grid-template-columns:minmax(340px,5fr) 7fr;gap:14px;align-items:stretch;padding:10px 14px 12px}
+#tab-supshare .ss-yb .ss-cb{padding:0;align-content:center}
+#tab-supshare .ss-lbox{border-left:1px dashed #cfe0f7;padding-left:14px;min-width:0}
+#tab-supshare .ss-lh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px;font-size:14px;color:#0b2a66}
+#tab-supshare .ss-lh span{display:flex;align-items:center;gap:6px;font-size:13px;color:#334155;font-weight:700}
+#tab-supshare .ss-lh i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:8px;position:static!important}
+#tab-supshare .ss-lsvg{width:100%;height:auto;display:block}
+#tab-supshare .ss-gl{stroke:#e3ecf9}
+#tab-supshare .ss-ax{font-size:12px;fill:#64748b}
+#tab-supshare .ss-lnote{font-size:12px;color:#64748b;margin-top:2px}
+:root[data-theme="dark"] #tab-supshare .ss-lh,:root[data-theme="dark"] #tab-supshare .ss-lh span{color:#e6eeff}
+:root[data-theme="dark"] #tab-supshare .ss-gl{stroke:#26397a}
+:root[data-theme="dark"] #tab-supshare .ss-ax{fill:#9fb3df}
+@media (max-width:1100px){#tab-supshare .ss-yb{grid-template-columns:1fr}}
