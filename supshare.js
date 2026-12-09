@@ -18,7 +18,7 @@
   const txtOf = s => TXT[s] || '#64748b';
   const supName = s => String(s || '').replace(/^V1/i, '') || '-';
 
-  let S = { mode: 'm', grp: 'ALL' };
+  let S = { mode: 'y', grp: 'ALL' };
   const GROUPS = ['ALL', 'CA', 'KA', 'KI', 'KK', 'KW', 'FSC'];
   const inGroup = g => {      // เหมือนหน้าอื่น: FSC = เกรดที่มี F · กลุ่มอื่น = ขึ้นต้นด้วยรหัสและไม่มี F
     const gn = String(g || '').toUpperCase(); const grp = S.grp;
@@ -146,6 +146,47 @@
       + `<div class="ss-cards ss-ycards">${ycard(totLabel(), yAll, YT, tpa, mAll, Math.max(1, ...sups.map(s => val(yAll[s]))), 'all')}${info.map(d => ycard(d.gr, d.yr, d.yt, d.tp, d.mo, gmax)).join('')}</div>`;
   }
 
+
+  // ---------- อันดับเกรดแกรมที่รับเข้า (รายปี + หน้าต่างเด้งรายเดือน) ----------
+  const rankAgg = rows => { const { g, sups: ss } = agg(rows); const sups = supOrder(ss); const arr = Object.keys(g).map(k => { const o = { k, n: 0, kg: 0, s: {} }; sups.forEach(s => { const x = g[k][s] || { n: 0, kg: 0 }; o.n += x.n; o.kg += x.kg; o.s[s] = x.kg; }); return o; }).sort((a, b) => b.kg - a.kg); return { arr, sups }; };
+  const rankHead = (arr, lab) => {
+    const T = arr.reduce((a, b) => a + b.kg, 0), N = arr.reduce((a, b) => a + b.n, 0), t3 = arr.slice(0, 3).reduce((a, b) => a + b.kg, 0);
+    return `<div class="ss-rk-k"><div class="top"><small>เกรดแกรมที่รับเข้ามากที่สุด${lab}</small><b>${esc(arr[0].k)}</b><small>${tonS(arr[0].kg)} ตัน · ${f0(arr[0].n)} ม้วน · ${(arr[0].kg / (T || 1) * 100).toFixed(1)}%</small></div><div><small>รับเข้ารวม</small><b>${tonS(T)} <em>ตัน</em></b><small>${f0(N)} ม้วน</small></div><div><small>จำนวนเกรดแกรมที่รับเข้า</small><b>${arr.length} <em>เกรด</em></b><small>อันดับ 1–3 รวม ${Math.round(t3 / (T || 1) * 100)}% ของทั้งหมด</small></div></div>`;
+  };
+  const rankList = (arr, sups) => {
+    const T = arr.reduce((a, b) => a + b.kg, 0) || 1, mx = arr[0].kg || 1; let cum = 0;
+    return `<div class="ss-rk-list"><div class="ss-rk-h"><div>อันดับ</div><div>เกรดแกรม</div><div>รับเข้า (แถบสี = สัดส่วนผู้ขาย · ความยาว = เทียบอันดับ 1)</div><div class="r">ตัน · ม้วน</div><div class="r">% ของทั้งหมด</div><div>สะสม</div></div>`
+      + arr.map((o, i) => { cum += o.kg; return `<div class="ss-rk-r${i === 0 ? ' first' : ''}"><div><span class="ss-rk-n${i < 3 ? ' g' + (i + 1) : ''}">${i + 1}</span></div><div class="g">${esc(o.k)}</div><div><div class="ss-rk-b" style="width:${o.kg / mx * 100}%">${sups.map(s => o.s[s] ? `<i style="width:${o.s[s] / o.kg * 100}%;--c:${colOf(s)}" title="${esc(s)}: ${tonS(o.s[s])} ตัน">${o.s[s] / mx >= .06 ? Math.round(o.s[s] / o.kg * 100) + '%' : ''}</i>` : '').join('')}</div></div><div class="t"><b>${tonS(o.kg)}</b> <small>ตัน · ${f0(o.n)} ม้วน</small></div><div class="p">${(o.kg / T * 100).toFixed(1)}%</div><div class="c">${Math.round(cum / T * 100)}%</div></div>`; }).join('') + '</div>';
+  };
+  const rankLegend = sups => `<div class="ss-leg">${sups.map(s => `<span><i style="background:${colOf(s)}"></i> ${esc(s)}</span>`).join('')}</div>`;
+  function renderRank(rows0, year) {
+    const rows = rows0.filter(r => inGroup(r.grade));
+    if (!rows.length) return subRow(`อันดับเกรดแกรมที่รับเข้า : <b>ปี ${year + 543}</b>`) + emptyMsg(rows0.length ? `ไม่มีข้อมูลของกลุ่ม ${S.grp} ในปีนี้` : `ยังไม่มีข้อมูลรับเข้าของปี ${year + 543} (ต้อง Import ที่หน้า รับม้วนกระดาษเข้าคลัง)`);
+    const { arr, sups } = rankAgg(rows);
+    const lab = S.grp === 'ALL' ? ' ทั้งปี' : ` กลุ่ม ${S.grp} ทั้งปี`;
+    const mt = MN.map((nm, i) => { const mr = rows.filter(r => +String(r.rec_date).slice(5, 7) === i + 1); if (!mr.length) return `<div class="nil"><span class="mm">${nm}</span><b>-</b><small>ไม่มีข้อมูล</small></div>`; const a = rankAgg(mr).arr[0]; return `<div class="go" onclick="ssOpenMonth(${i})" title="คลิกเพื่อดูอันดับเกรดแกรมของเดือนนี้"><span class="mm">${nm}</span><b>${esc(a.k)}</b><small>${tonS(a.kg)} ตัน</small></div>`; }).join('');
+    return subRow(`อันดับเกรดแกรมที่รับเข้า : <b>ปี ${year + 543}</b>`) + rankLegend(sups) + rankHead(arr, lab)
+      + `<div class="ss-rk-sh">เกรดแกรมที่รับเข้ามากที่สุดของแต่ละเดือน <small>(คลิกที่เดือนเพื่อดูอันดับของเดือนนั้น)</small></div><div class="ss-rk-m">${mt}</div>`
+      + `<div class="ss-rk-sh">อันดับเกรดแกรมทั้งปี</div>` + rankList(arr, sups);
+  }
+  let MD = { i: 0 };
+  function mdClose() { const e = $('ssMdBg'); if (e) e.remove(); document.removeEventListener('keydown', mdKey); }
+  function mdKey(e) { if (e.key === 'Escape') mdClose(); else if (e.key === 'ArrowLeft') mdStep(-1); else if (e.key === 'ArrowRight') mdStep(1); }
+  const mdHas = i => (S.rows || []).some(r => inGroup(r.grade) && +String(r.rec_date).slice(5, 7) === i + 1);
+  function mdStep(d) { let i = MD.i + d; while (i >= 0 && i < 12 && !mdHas(i)) i += d; if (i >= 0 && i < 12) ssOpenMonth(i); }
+  window.ssOpenMonth = function (i) {
+    if (!S.rows || !mdHas(i)) return; MD.i = i;
+    const year = Number(($('ssYear') || {}).value || 0);
+    const mr = S.rows.filter(r => inGroup(r.grade) && +String(r.rec_date).slice(5, 7) === i + 1);
+    const { arr, sups } = rankAgg(mr); const T = arr.reduce((a, b) => a + b.kg, 0);
+    const html = `<div class="ss-md"><div class="ss-md-h"><div><b>${MFULL[i]} ${year + 543}</b><small>อันดับเกรดแกรมที่รับเข้าในเดือนนี้${S.grp === 'ALL' ? '' : ' · กลุ่ม ' + S.grp} · รวม ${tonS(T)} ตัน</small></div><div class="ss-md-nav"><span role="button" tabindex="0" title="เดือนก่อน (ลูกศรซ้าย)" onclick="ssMdStep(-1)">‹</span><span role="button" tabindex="0" title="เดือนถัดไป (ลูกศรขวา)" onclick="ssMdStep(1)">›</span><span role="button" tabindex="0" class="cls" title="ปิด (Esc)" onclick="ssMdClose()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 2l10 10M12 2L2 12"/></svg></span></div></div>`
+      + `<div class="ss-md-b"><div class="ss-md-t">${MN.map((nm, k) => mdHas(k) ? `<span role="button" class="${k === i ? 'on' : ''}" onclick="ssOpenMonth(${k})">${nm}</span>` : `<span class="off">${nm}</span>`).join('')}</div>${rankLegend(sups)}${rankHead(arr, '')}${rankList(arr, sups)}</div></div>`;
+    let bg = $('ssMdBg');
+    if (!bg) { bg = document.createElement('div'); bg.id = 'ssMdBg'; bg.className = 'ss-md-bg'; bg.addEventListener('mousedown', e => { if (e.target === bg) mdClose(); }); $('tab-supshare').appendChild(bg); document.addEventListener('keydown', mdKey); }
+    bg.innerHTML = html;
+  };
+  window.ssMdClose = mdClose; window.ssMdStep = mdStep;
+
   const emptyMsg = t => `<div class="ss-empty">${esc(t)}</div>`;
 
   async function load() {
@@ -172,22 +213,26 @@
   function render() {
     const box = $('ssBody'); if (!box || !S.rows) return;
     if (S.mode === 'm') box.innerHTML = renderMonth(S.rows, ($('ssMonth') || {}).value || '');
+    else if (S.mode === 'r') box.innerHTML = renderRank(S.rows, Number(($('ssYear') || {}).value || 0));
     else box.innerHTML = renderYear(S.rows, Number(($('ssYear') || {}).value || 0));
     const t = $('ssTitle');
-    if (t) t.innerHTML = S.mode === 'm' ? 'สัดส่วนการรับม้วนกระดาษ แยกตามผู้ขาย<br>รายเดือน' : 'สัดส่วนการรับม้วนกระดาษ แยกตามผู้ขาย<br>สรุปรายปี';
+    if (t) t.innerHTML = S.mode === 'm' ? 'สัดส่วนการรับม้วนกระดาษ แยกตามผู้ขาย<br>รายเดือน' : S.mode === 'r' ? 'อันดับเกรดแกรมที่รับเข้า<br>รายปี' : 'สัดส่วนการรับม้วนกระดาษ แยกตามผู้ขาย<br>รายปี';
   }
 
-  window.ssMode = function (m) {
-    S.mode = m; S.rows = null;
-    $('ssMonthWrap').classList.toggle('hidden', m !== 'm'); $('ssYearWrap').classList.toggle('hidden', m !== 'y');
-    $('ssBtnM').classList.toggle('primary', m === 'm'); $('ssBtnY').classList.toggle('primary', m === 'y');
-    load();
-  };
+  function modeUI(m) {
+    S.mode = m;
+    $('ssMonthWrap').classList.toggle('hidden', m !== 'm'); $('ssYearWrap').classList.toggle('hidden', m === 'm');
+    const bw = $('ssBasisWrap'); if (bw) bw.classList.toggle('hidden', m === 'r');
+    ['M', 'Y', 'R'].forEach(k => { const b = $('ssBtn' + k); if (b) b.classList.toggle('primary', m === k.toLowerCase()); });
+    mdClose();
+  }
+  window.ssMode = function (m) { modeUI(m); S.rows = null; load(); };
   window.ssGroup = function (x) { S.grp = x; if (S.rows) render(); };
   window.loadSupShare = load;
   window.ssRerender = () => { if (S.rows) render(); };
 
   window.initSupShareTab = async function () {
+    modeUI('y'); S.rows = null;   // เข้าหน้านี้ให้แสดงรายปีก่อนเสมอ
     const now = new Date();
     const mi = $('ssMonth'); if (mi && !mi.value) mi.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
     const ys = $('ssYear'); if (ys && !ys.options.length) { for (let y = now.getFullYear() + 1; y >= now.getFullYear() - 5; y--) ys.add(new Option(String(y + 543), String(y))); ys.value = String(now.getFullYear()); }
