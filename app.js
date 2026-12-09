@@ -375,7 +375,10 @@ document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
     if (t === 'alert' && typeof initAlertTab === 'function') initAlertTab();
     if (t === 'purchase-order' && typeof initPurchaseOrderTab === 'function') initPurchaseOrderTab();
     if (t === 'forecast' && typeof initForecastTab === 'function') initForecastTab();
-    if (t === 'usage-pivot' && typeof initUsagePivotTab === 'function') initUsagePivotTab();
+    if (t === 'usage-pivot' && typeof initUsagePivotTab === 'function') {
+      if (typeof switchPivotMode === 'function') { try { switchPivotMode('yearly'); } catch (e) { console.warn('pivot yearly', e); } }   // เข้าหน้านี้ให้แสดงรายปีก่อน
+      initUsagePivotTab();
+    }
     if (t === 'usage-issue' && typeof initUsageIssueTab === 'function') initUsageIssueTab();
     if (t === 'reservations' && typeof loadReservations === 'function') loadReservations();
     if (t === 'rollin' && typeof initRollInTab === 'function') initRollInTab();
