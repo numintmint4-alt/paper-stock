@@ -343,7 +343,7 @@
     const sumOf = gs => { const o = {}; sups.forEach(s => { o[s] = { n: 0, kg: 0 }; }); gs.forEach(g => sups.forEach(s => { const v = gsV(C.sg[g], s); o[s].n += v.n; o[s].kg += v.kg; })); return o; };
     const totOf = o => sups.reduce((a, s) => { a.n += o[s].n; a.kg += o[s].kg; return a; }, { n: 0, kg: 0 });
     const leader = o => { let b = '', m = 0; sups.forEach(s => { if (o[s].kg > m) { m = o[s].kg; b = s; } }); return b; };
-    const cell = (v, bold) => v.n ? `<td class="${bold ? 'gs-b' : ''}"><b>${fmt(v.kg / 1000, 1)}</b> <small>ตัน</small><div class="gs-r">${v.n.toLocaleString()} ม้วน</div></td>` : '<td class="gs-nil">–</td>';
+    const cell = (v, bold) => v.n ? `<td class="${bold ? 'gs-b' : ''}"><b>${fmt(v.kg / 1000, 3)}</b> <small>ตัน</small><div class="gs-r">${v.n.toLocaleString()} ม้วน</div></td>` : '<td class="gs-nil">–</td>';
     const bar = (o, t) => `<div class="gs-bar">${sups.map(s => o[s].kg ? `<i style="width:${o[s].kg / (t.kg || 1) * 100}%;background:${supCol(s)}"></i>` : '').join('')}</div>`;
     const chip = s => s ? `<span class="gs-chip" style="border-color:${supCol(s)};background:${supBg(s)}">${esc(s)}</span>` : '–';
     const row = (name, o, sub, cls) => {
@@ -361,8 +361,8 @@
       if (!gs.length) body = `<tr><td colspan="${sups.length + 4}" class="gs-empty">ไม่มีข้อมูลรับเข้าของกลุ่ม ${esc(tab)} ในช่วงที่เลือก</td></tr>`;
       else {
         const all = sumOf(gs), T = totOf(all);
-        kpis = `<div class="gs-kp"><div class="gs-k0"><div>รวมเกรด ${esc(tab)}${S.months.size ? '' : ' ทั้งปี'}</div><b>${fmt(T.kg / 1000, 1)} <small>ตัน</small></b><div>${T.n.toLocaleString()} ม้วน · ${gs.length} เกรดแกรม</div></div>`
-          + sups.map(s => `<div class="gs-k" style="border-left-color:${supCol(s)}"><div><i style="background:${supCol(s)}"></i> ${esc(s)}</div><b>${fmt(all[s].kg / 1000, 1)} <small>ตัน</small></b><div>${all[s].n.toLocaleString()} ม้วน · ${T.kg ? fmt(all[s].kg / T.kg * 100, 1) : '0.0'}%</div></div>`).join('') + '</div>';
+        kpis = `<div class="gs-kp"><div class="gs-k0"><div>รวมเกรด ${esc(tab)}${S.months.size ? '' : ' ทั้งปี'}</div><b>${fmt(T.kg / 1000, 3)} <small>ตัน</small></b><div>${T.n.toLocaleString()} ม้วน · ${gs.length} เกรดแกรม</div></div>`
+          + sups.map(s => `<div class="gs-k" style="border-left-color:${supCol(s)}"><div><i style="background:${supCol(s)}"></i> ${esc(s)}</div><b>${fmt(all[s].kg / 1000, 3)} <small>ตัน</small></b><div>${all[s].n.toLocaleString()} ม้วน · ${T.kg ? fmt(all[s].kg / T.kg * 100, 1) : '0.0'}%</div></div>`).join('') + '</div>';
         body = gs.map(g => { const o = {}; sups.forEach(s => { o[s] = gsV(C.sg[g], s); }); return row(esc(g), o, true); }).join('') + row('รวมเกรด ' + esc(tab), all, true, 'gs-sub');
       }
     }
@@ -382,7 +382,7 @@
     const supLeg = C.sups.map(s => `<span><i style="background:${supCol(s)}"></i>${esc(s)}</span>`).join('');
     S.C = C;
     const fscBt = sum(C.buyFsc), fscPt = sum(C.prodFsc);
-    const sm = (t, r) => `<small class="fsub">${fmt(t, 1)} ตัน${r != null ? ' · ' + r.toLocaleString() + ' ม้วน' : ''}</small>`;
+    const sm = (t, r) => `<small class="fsub">${fmt(t, 3)} ตัน${r != null ? ' · ' + r.toLocaleString() + ' ม้วน' : ''}</small>`;
     const fscSupLine = C.useR && buyAll > 0 ? `<div class="fsup"><span>FSC แยกผู้ขาย</span><span>${C.sups.map(s => { const t = C.supTot[s] ? C.supTot[s].kg : 0, f = C.supFscT[s] ? C.supFscT[s].kg : 0; return `<b style="color:${supCol(s)}">${esc(s)}</b> ${t > 0 ? fmt(f / t * 100, 1) : '0.0'}%`; }).join(' · ')}</span></div>` : '';
     const note = S.notice.length ? `<div class="db-note">⚠️ ${S.notice.map(esc).join('<br>')}</div>` : '';
     const diffAll = buyAll - prodAll;
