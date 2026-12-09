@@ -361,7 +361,7 @@ $('logoutBtn').onclick = async () => {
 };
 
 // ================= TABS =================
-const TAB_LIST = ['home','dashboard','matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue','fifo','rollin','supshare'];
+const TAB_LIST = ['home','dashboard','matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue','fifo','rollin','supshare','mgmt'];
 
 document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
   btn.onclick = () => {
@@ -383,6 +383,7 @@ document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
     if (t === 'reservations' && typeof loadReservations === 'function') loadReservations();
     if (t === 'rollin' && typeof initRollInTab === 'function') initRollInTab();
     if (t === 'supshare' && typeof initSupShareTab === 'function') initSupShareTab();
+    if (t === 'mgmt' && typeof initMgmtTab === 'function') initMgmtTab();
     if (t === 'fifo' && typeof initFifoTab === 'function') initFifoTab();
     if (t === 'dashboard' && typeof initDashboardTab === 'function') initDashboardTab();
     if (t === 'data') renderData();
