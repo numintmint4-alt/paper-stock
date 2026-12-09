@@ -42,6 +42,7 @@
   }
   const supOrder = sups => { const a = [...sups]; const pre = ['EKP', 'MKP', 'SCK'].filter(x => a.includes(x)); return pre.concat(a.filter(x => !pre.includes(x)).sort()); };
   const tot = (o, sups) => sups.reduce((a, s) => { const x = (o && o[s]) || { n: 0, kg: 0 }; a.n += x.n; a.kg += x.kg; return a; }, { n: 0, kg: 0 });
+  const totLabel = () => S.grp === 'ALL' ? 'รวมทุกเกรด' : S.grp === 'FSC' ? 'รวมกลุ่ม FSC' : 'รวมเกรด ' + S.grp;
   const chip = s => `<span class="ss-chip" style="background:${colOf(s)}22;border-color:${colOf(s)};color:${txtOf(s)}">${esc(s)}</span>`;
   const bar = (o, sups, h, lab) => {
     const t = sups.reduce((a, s) => a + val((o && o[s]) || { n: 0, kg: 0 }), 0) || 1;
@@ -70,7 +71,7 @@
       }).join('')}</div></div>`;
     };
     h += subRow(`สัดส่วนการรับเข้า แยกตามผู้ขาย ต่อเกรดแกรม : <b>${MFULL[m - 1]} ${y + 543}</b> <small>(รับทั้งเดือน ${f0(T.n)} ม้วน · ${tonS(T.kg)} ตัน)</small>`) + legend(sups, true)
-      + `<div class="ss-cards">${card('รวมทั้งหมด', all, T, tp, Math.max(1, ...sups.map(s => val(all[s]))), 'all')}${info.map(d => card(d.gr, d.o, d.t, d.tp, gmax)).join('')}</div>`;
+      + `<div class="ss-cards">${card(totLabel(), all, T, tp, Math.max(1, ...sups.map(s => val(all[s]))), 'all')}${info.map(d => card(d.gr, d.o, d.t, d.tp, gmax)).join('')}</div>`;
     return h;
   }
 
@@ -142,7 +143,7 @@
       }).join('')}</div>${chart(mo)}</div></div>`;
     };
     return subRow(`สรุปการรับเข้าแยกตามผู้ขาย ต่อเกรดแกรม : <b>ปี ${year + 543}</b> <small>(รับทั้งปี ${f0(YT.n)} ม้วน · ${tonS(YT.kg)} ตัน)</small>`) + legend(sups, true, true)
-      + `<div class="ss-cards ss-ycards">${ycard('รวมทั้งหมด', yAll, YT, tpa, mAll, Math.max(1, ...sups.map(s => val(yAll[s]))), 'all')}${info.map(d => ycard(d.gr, d.yr, d.yt, d.tp, d.mo, gmax)).join('')}</div>`;
+      + `<div class="ss-cards ss-ycards">${ycard(totLabel(), yAll, YT, tpa, mAll, Math.max(1, ...sups.map(s => val(yAll[s]))), 'all')}${info.map(d => ycard(d.gr, d.yr, d.yt, d.tp, d.mo, gmax)).join('')}</div>`;
   }
 
   const emptyMsg = t => `<div class="ss-empty">${esc(t)}</div>`;
