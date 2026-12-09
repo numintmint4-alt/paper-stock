@@ -140,3 +140,11 @@
 :root[data-theme="dark"] #tab-supshare .ss-rk-r.first{background:#2a2414}
 :root[data-theme="dark"] #tab-supshare .ss-rk-m b,:root[data-theme="dark"] #tab-supshare .ss-rk-r .g,:root[data-theme="dark"] #tab-supshare .ss-rk-r .t b,:root[data-theme="dark"] #tab-supshare .ss-rk-r .p,:root[data-theme="dark"] #tab-supshare .ss-rk-sh{color:#e6eeff}
 @media (max-width:1100px){#tab-supshare .ss-rk-m{grid-template-columns:repeat(6,1fr)}}
+
+/* ปรับรอบ: แถวเตี้ยลง · แถบสีเรียบแบบแรก (ไม่มีเงา/ไล่เฉด/เส้นคั่นขาว) · ไม่มีคอลัมน์สะสม */
+#tab-supshare .ss-rk-h,#tab-supshare .ss-rk-r{grid-template-columns:48px 100px 1fr 210px 100px;gap:10px;padding:5px 14px}
+#tab-supshare .ss-rk-h{padding:8px 14px}
+#tab-supshare .ss-rk-r{min-height:40px}
+#tab-supshare .ss-rk-n{width:28px;height:28px;font-size:14px;box-shadow:none}
+#tab-supshare .ss-rk-b{height:22px;box-shadow:none;background:#e5ecf8}
+#tab-supshare .ss-rk-b i{background:var(--c);border-right:0;text-shadow:none;font-size:12.5px}
