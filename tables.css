@@ -1116,3 +1116,15 @@
   html body .res-reset-btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 99px; border: 1px solid #f3b4b4; background: #fff5f5; color: #d64545; font-size: 12px; font-weight: 600; cursor: pointer; }
   html body .res-reset-btn:hover { background: #d64545; color: #fff; }
 }
+
+  /* ===== ตรวจสอบรายการ: แถวเตี้ยลง + แบ่งหลายตารางเคียงกัน ===== */
+  html body #modalAlertPODetail .modal.pv-w2 { max-width: min(1320px, 96vw) !important; }
+  html body #modalAlertPODetail .modal.pv-w3 { max-width: min(1760px, 96vw) !important; }
+  html body #modalAlertPODetail .modal { width: 100%; }
+  .pv-grid { display: grid; gap: 12px; align-items: start; }
+  .pv-grid .pv-tbl { margin: 0; }
+  html body #modalAlertPODetail table.pv-tbl th { height: 32px; font-size: 12.5px !important; }
+  html body #modalAlertPODetail table.pv-tbl td { padding: 2px 8px !important; height: 27px; line-height: 1.2; font-size: 12.5px; }
+  .pv-q span { min-width: 30px; padding: 0 8px; font-size: 12.5px; line-height: 20px; }
+  .pv-day { margin-bottom: 12px; }
+  .pv-grid + .pv-tot2, .pv-tot2 { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: linear-gradient(90deg,#eaf3ff,#d6e8ff); border-top: 2px solid #1677ff; border-radius: 0 0 12px 12px; padding: 6px 14px; }
