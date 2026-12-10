@@ -210,7 +210,7 @@ html body #tab-mgmt .mg-bar-r.e .mg-btn{padding:0 16px!important;font-size:14px!
 .mg-mdl-box.wide{width:min(760px,calc(96vw / 1.25))}
 
 /* หน้าต่างพิมพ์ป้ายพนักงาน: ลดขนาดฟอนต์/ฟิลเตอร์ */
-html body #mgMdl #bmType button, html body #mgMdl #bmWho button{padding:6px 14px!important;font-size:12.5px!important}
+html body #mgMdl #bmType button, html body #mgMdl #bmWho button, html body #mgMdl #fbWho button{padding:6px 14px!important;font-size:12.5px!important}
 #mgMdl .bm-st{font-size:12.5px;margin:12px 0 6px}
 #mgMdl .bm-st i{width:19px;height:19px;font-size:11px}
 #mgMdl .bm-tb input{font-size:12px;padding:6px 10px}
@@ -229,3 +229,25 @@ html body #mgMdl #bmType button, html body #mgMdl #bmWho button{padding:6px 14px
 #tab-mgmt .mg-cp td.lift{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}
 #tab-mgmt .mg-cp td.rm{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body #tab-mgmt .mg-bar-r.e select.mg-in{height:38px;font-size:14px}
+
+/* ---- รอบปรับ: KPI เท่ากันทุกหน้า / ไอคอนหัวข้อ / รูปรถ ---- */
+#tab-mgmt .mg-k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tab-mgmt .mg-k2{height:98px;box-sizing:border-box}
+@media(max-width:1100px){#tab-mgmt .mg-k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#tab-mgmt .mg-hd h3 .mg-svg{width:24px;height:24px;vertical-align:-5px;margin-right:6px;color:#1d56c8}
+.mg-sph.ls{width:170px;height:128px;padding:0;cursor:zoom-in}
+.mg-sph.ls img{width:100%;height:100%;object-fit:cover;display:block}
+.mg-pv.ls{width:220px;height:165px}
+.mg-fph{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.mg-fr{flex:1;min-width:260px}
+.mg-rl{display:flex;gap:10px;flex-wrap:wrap}
+.mg-rp{position:relative;width:128px;height:96px;border:1.5px solid #cfe0f7;border-radius:10px;overflow:hidden;background:#f3f7fd;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1d56c8;cursor:pointer;font-size:12px;font-weight:700}
+.mg-rp img{width:100%;height:100%;object-fit:cover}
+.mg-rp.add{border-style:dashed}.mg-rp.add span{font-size:26px;line-height:1}
+.mg-rp button{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer;padding:0;line-height:1}
+.mg-rg{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.mg-rt{width:150px;height:112px;border:1.5px solid #cfe0f7;border-radius:10px;overflow:hidden;padding:0;background:#f3f7fd;cursor:zoom-in}
+.mg-rt img{width:100%;height:100%;object-fit:cover;display:block}
+.mg-lb{position:fixed;inset:0;background:rgba(5,15,40,.88);z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:zoom-out}
+.mg-lb img{max-width:92vw;max-height:86vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.mg-lb span{color:#cfe0f7;font-size:13px}
