@@ -217,6 +217,7 @@
     root.addEventListener('change', onInput);
     M.built = true;
   }
+  window.mgBannerChips = () => [['mgus', 'พนักงาน ' + M.emp.length + ' คน'], ['mgfk', 'รถโฟล์คลิฟท์ ' + M.fk.length + ' คัน'], ['mgdoc', 'เอกสารรับทราบ ' + M.docs.length + ' ฉบับ'], ['mgcart', 'ติดตามสั่งซื้อ ' + M.ord.length + ' รายการ']];
   function renderNav() {
     const cnt = { E: M.emp.length, F: M.fk.length, D: M.docs.length, O: M.ord.length };
     $('mgNav').innerHTML = '<div class="mg-nav-h">หมวดงานบริหารจัดการ</div>' +
@@ -226,6 +227,7 @@
   function render() {
     if (!M.built) return;
     renderNav();
+    if (window.refreshBannerChips) window.refreshBannerChips();
     const m = $('mgMain');
     if (M.err) { m.innerHTML = `<div class="mg-empty bad">${esc(M.err)}</div>`; return; }
     if (M.cat === 'E') m.innerHTML = viewEmp();
@@ -255,9 +257,15 @@
     ph: SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
     id: SV('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 14h3"/>'),
     cv: SV('<path d="M9 6l6 6-6 6"/>'),
+    doc: SV('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'),
+    cart: SV('<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2.5l2 11h10l2-8H7"/>'),
+    clk: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    warn: SV('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'),
+    box: SV('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'),
+    gas: SV('<path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M15 9h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3M7.5 7h5"/>'),
     x: SV('<path d="M6 6l12 12M18 6L6 18"/>')
   };
-  const kpi2 = (ico, n, l, c, bg, bar) => `<div class="mg-k2" style="--c:${c};--bg:${bg}"><div class="mg-k2i">${ico}</div><div><div class="mg-k2n">${n}<small>คน</small></div><div class="mg-k2l">${l}</div>${bar != null ? `<div class="mg-k2b"><i style="width:${bar}%"></i></div>` : ''}</div></div>`;
+  const kpi2 = (ico, n, l, c, bg, bar, unit) => `<div class="mg-k2" style="--c:${c};--bg:${bg}"><div class="mg-k2i">${ico}</div><div><div class="mg-k2n">${n}<small>${unit || 'คน'}</small></div><div class="mg-k2l">${l}</div>${bar != null ? `<div class="mg-k2b"><i style="width:${bar}%"></i></div>` : ''}</div></div>`;
   const chips = (cur, list, act) => `<div class="mg-chips">${list.map(x => `<button type="button" class="${cur === x[0] ? 'on' : ''}" data-act="${act}" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
   const head = (t, s, btns) => `<div class="mg-hd"><h3>${t}</h3><small>${s}</small><div class="mg-hd-r">${btns || ''}</div></div>`;
   const btn = (txt, act, o) => `<button type="button" class="mg-btn${o && o.p ? ' p' : ''}${o && o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o && o.id != null ? ` data-id="${o.id}"` : ''}>${txt}</button>`;
@@ -388,7 +396,7 @@
   function bmOpen() {
     const nAct = M.emp.filter(e => e.status === 'Active').length, nDrv = M.emp.filter(e => e.status === 'Active' && e.is_driver).length;
     M.bm = { type: 'plain', who: 'sel', q: '', sel: new Set() };
-    openModal(`<h4>🖨 พิมพ์ป้ายพนักงานหลายคน</h4>
+    openModal(`<h4>🖨 พิมพ์ป้ายพนักงาน</h4>
       <p class="mg-hint" style="margin:0 0 6px">พิมพ์ป้ายแบบเดียวกันให้ทุกคนที่เลือก · กระดาษ A4 หน้าละ 3 ใบ</p>
       <div class="bm-st"><i>1</i>เลือกแบบป้าย (ใช้แบบเดียวกันทั้งหมด)</div>
       <div class="mg-bdseg" id="bmType"><button type="button" data-act="bm-type" data-v="plain">ป้ายพนักงาน (ไม่มีหัวข้อ)</button><button type="button" data-act="bm-type" data-v="resp">ป้ายผู้รับผิดชอบ (ติดบนป้ายรถ)</button></div>
@@ -428,18 +436,34 @@
   function viewFk() {
     const q = M.fq.trim().toLowerCase();
     const rows = M.fk.filter(f => !q || (f.name + ' ' + (f.lift_lines || []).join(' ')).toLowerCase().includes(q));
-    const trs = rows.map(f => `<tr>
+    const nDs = M.fk.filter(f => /ดีเซล/.test(f.fuel || '')).length, nGs = M.fk.filter(f => /แก๊ส|เบนซิน/.test(f.fuel || '')).length;
+    const trs = rows.map(f => `<tr class="mg-row" data-act="f-view" data-id="${f.id}" title="คลิกเพื่อดูรายละเอียด">
       <td class="c"><b>${esc(f.name)}</b></td><td class="c">${esc(f.doc_no || '-')}</td>
       <td class="c">${f.weight_tail ?? '-'}</td><td class="c">${f.mast_height ?? '-'}</td><td class="c">${f.max_lift ?? '-'}</td><td class="c">${esc(f.fuel || '-')}</td>
-      <td class="lift">${(f.lift_lines || []).map(esc).join('<br>') || '-'}</td>
+      <td class="lift">${(f.lift_lines || []).map(esc).join(' · ') || '-'}</td>
       <td class="c nw"><button type="button" class="mg-pb" data-act="f-print" data-id="${f.id}">🖨 พิมพ์ป้าย</button>${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="f-edit" data-id="${f.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="f-del" data-id="${f.id}">🗑</button>` : ''}</td></tr>`).join('');
-    return head('🚜 ทะเบียนรถโฟล์คลิฟท์', 'กรอกรายละเอียดรถ แล้วพิมพ์ป้ายมาตรฐานพิกัดการยกน้ำหนักได้เลย', admin() ? btn('＋ เพิ่มรถ', 'f-add', { p: 1 }) : '') +
-      `<div class="mg-k">${kpi(M.fk.length, 'รถทั้งหมด', '#0f3b94')}</div>
-      <div class="mg-bar"><input type="text" class="mg-in" id="mgFq" placeholder="🔍 ค้นหา ชื่อรถ / พิกัด" value="${esc(M.fq)}"><div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'f-xl')}</div></div>
-      <div class="mg-tw"><table class="mg-t"><colgroup><col style="width:170px"><col style="width:120px"><col style="width:130px"><col style="width:110px"><col style="width:130px"><col style="width:100px"><col><col style="width:200px"></colgroup>
+    return head('🚜 ทะเบียนรถโฟล์คลิฟท์', 'กรอกรายละเอียดรถ แล้วพิมพ์ป้ายมาตรฐานพิกัดการยกน้ำหนักได้เลย', '') +
+      `<div class="mg-k4">${kpi2(SVG.fk, M.fk.length, 'รถทั้งหมด', '#1d56c8', '#e8f0ff', null, 'คัน')}${kpi2(SVG.gas, nDs, 'เชื้อเพลิงดีเซล', '#d9731a', '#fff1e0', null, 'คัน')}${kpi2(SVG.ok, nGs, 'แก๊ส / เบนซิน', '#0b8a5e', '#e2f8ef', null, 'คัน')}</div>
+      <div class="mg-bar"><input type="text" class="mg-in" id="mgFq" placeholder="🔍 ค้นหา ชื่อรถ / พิกัด" value="${esc(M.fq)}"><div class="mg-bar-r e">${btn('⬇ ส่งออก Excel', 'f-xl')}${admin() ? btn('＋ เพิ่มรถ', 'f-add', { p: 1 }) : ''}</div></div>
+      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:170px"><col style="width:120px"><col style="width:130px"><col style="width:110px"><col style="width:130px"><col style="width:100px"><col><col style="width:230px"></colgroup>
         <thead><tr><th class="c">ชื่อรถ</th><th class="c">เลขที่เอกสาร</th><th class="c">น้ำหนักท้ายรถ<small>(ตัน)</small></th><th class="c">เสายกสูง<small>(เมตร)</small></th><th class="c">ยกได้ไม่เกิน<small>(ตัน)</small></th><th class="c">เชื้อเพลิง</th><th>พิกัดการยก</th><th class="c th-o">ป้าย / จัดการ</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="8" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
-      <div class="mg-ft">แสดง ${rows.length} จาก ${M.fk.length} คัน · ป้ายเว้นช่องว่างด้านบนไว้ติด "ป้ายพนักงาน" (พิมพ์จากหน้ารายชื่อพนักงาน)</div>`;
+      <div class="mg-ft">แสดง ${rows.length} จาก ${M.fk.length} คัน · คลิกที่แถวเพื่อดูรายละเอียด · ป้ายเว้นช่องว่างด้านบนไว้ติด "ป้ายพนักงาน" (พิมพ์จากหน้ารายชื่อพนักงาน)</div>`;
+  }
+  const sumIt = (ico, l, v, extra) => `<div class="mg-si"><div class="mg-sic">${ico}</div><div><small>${l}</small><b>${v}</b>${extra ? `<em>${extra}</em>` : ''}</div></div>`;
+  const sumMiss = '<span class="mg-miss">ยังไม่มีข้อมูล</span>';
+  const sumShell = (icon, tag, title, sub, chipsH, body, foot) => `<div class="mg-sh"><div class="mg-sph ic">${icon}</div>
+      <div><div class="mg-st">${tag}</div><h2>${title}</h2>${sub ? `<div class="mg-sps">${sub}</div>` : ''}<div class="mg-scs">${chipsH}</div></div>
+      <button type="button" class="mg-sx" data-act="close" title="ปิด">${SVG.x}</button></div>
+      <div class="mg-sb">${body}</div>
+      <div class="mg-sf"><span class="mg-sn">ดูข้อมูลอย่างเดียว</span>${foot}</div>`;
+  function fkView(f) {
+    if (!f) return;
+    const v = x => x == null || x === '' ? sumMiss : esc(x);
+    openModal(sumShell(SVG.fk, `ทะเบียนรถโฟล์คลิฟท์ · เลขที่เอกสาร ${esc(f.doc_no || '-')}`, esc(f.name), '', `<span class="mg-sc o">${esc(f.fuel || 'ไม่ระบุเชื้อเพลิง')}</span>`,
+      `<div class="mg-sg">${sumIt(SVG.box, 'น้ำหนักท้ายรถ', f.weight_tail != null ? esc(f.weight_tail) + ' ตัน' : sumMiss)}${sumIt(SVG.cv, 'เสายกสูง', f.mast_height != null ? esc(f.mast_height) + ' เมตร' : sumMiss)}${sumIt(SVG.ok, 'ยกได้ไม่เกิน', f.max_lift != null ? esc(f.max_lift) + ' ตัน' : sumMiss)}${sumIt(SVG.gas, 'เชื้อเพลิง', v(f.fuel))}</div>
+       <div class="mg-sbl"><small>พิกัดการยก</small><div>${(f.lift_lines || []).length ? (f.lift_lines || []).map(esc).join('<br>') : '—'}</div></div>`,
+      `${btn('ปิด', 'close')}${admin() ? btn('✎ แก้ไข', 'f-edit', { p: 1, id: f.id }) : ''}${btn('🖨 พิมพ์ป้าย', 'f-print', { cls: 'o', id: f.id })}`), true, 'nop');
   }
   function viewFkForm() {
     const f = M.fkForm;
@@ -488,18 +512,29 @@
     const q = M.dq.trim().toLowerCase();
     const rows = M.docs.filter(d => (M.dst === 'all' || (M.dst === 'ok' ? !!d.return_date : M.dst === 'bd' ? (!d.return_date && d.due_date && d.due_date < isoToday()) : (!d.return_date && !(d.due_date && d.due_date < isoToday())))) && (!q || (d.subject + ' ' + docNo(d)).toLowerCase().includes(q)));
     const nOk = M.docs.filter(d => d.return_date).length, nBd = M.docs.filter(d => !d.return_date && d.due_date && d.due_date < isoToday()).length;
-    const trs = rows.map(d => { const s = docStatus(d); return `<tr>
+    const trs = rows.map(d => { const s = docStatus(d); return `<tr class="mg-row" data-act="d-view" data-id="${d.id}" title="คลิกเพื่อดูรายละเอียด">
       <td class="c"><b>${docNo(d)}</b></td><td>${esc(d.subject)}</td><td class="c">${thai(d.issue_date)}</td><td class="c">${thai(d.due_date)}</td><td class="c">${d.return_date ? thai(d.return_date) : '—'}</td>
       <td class="c">${ch(s[0], s[1])}</td>
       <td class="c nw">${d.pdf_path ? `<button type="button" class="mg-lk" data-act="d-pdf" data-id="${d.id}">📄 ดู PDF</button>` : (admin() ? `<button type="button" class="mg-up" data-act="d-ret" data-id="${d.id}">⬆ อัปโหลด</button>` : '—')}</td>
       <td class="c nw"><button type="button" class="mg-ib" title="พิมพ์ซ้ำ" data-act="d-reprint" data-id="${d.id}">🖨</button>${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="d-edit" data-id="${d.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="d-del" data-id="${d.id}">🗑</button>` : ''}</td></tr>`; }).join('');
-    return head('📝 เอกสารรับทราบระเบียบ', 'ออกใบเซ็นรับทราบ ติดตามการรับคืน และเก็บไฟล์ PDF ที่เซ็นแล้ว', admin() ? btn('＋ ออกเอกสารใหม่', 'd-add', { p: 1 }) : '') +
-      `<div class="mg-k">${kpi(M.docs.length, 'เอกสารทั้งหมด', '#0f3b94')}${kpi(M.docs.length - nOk - nBd, 'รอรับคืน', '#a85a00')}${kpi(nBd, 'เลยกำหนดรับคืน', '#b42323')}${kpi(nOk, 'รับคืนแล้ว', '#0b7a55')}</div>
-      <div class="mg-bar"><input type="text" class="mg-in" id="mgDq" placeholder="🔍 ค้นหา เรื่อง / เลขที่" value="${esc(M.dq)}">${chips(M.dst, [['all', 'ทั้งหมด'], ['wait', 'รอรับคืน'], ['bd', 'เลยกำหนด'], ['ok', 'รับคืนแล้ว']], 'd-st')}</div>
-      <div class="mg-tw"><table class="mg-t"><colgroup><col style="width:100px"><col><col style="width:130px"><col style="width:130px"><col style="width:130px"><col style="width:140px"><col style="width:130px"><col style="width:130px"></colgroup>
-        <thead><tr><th class="c">เลขที่</th><th>เรื่อง</th><th class="c">วันที่ออกเอกสาร</th><th class="c">กำหนดรับคืน</th><th class="c">วันที่รับคืน</th><th class="c">สถานะ</th><th class="c">PDF ที่เซ็นแล้ว</th><th class="c">จัดการ</th></tr></thead>
+    return head('📝 เอกสารรับทราบระเบียบ', 'ออกใบเซ็นรับทราบ ติดตามการรับคืน และเก็บไฟล์ PDF ที่เซ็นแล้ว', '') +
+      `<div class="mg-k4">${kpi2(SVG.doc, M.docs.length, 'เอกสารทั้งหมด', '#1d56c8', '#e8f0ff', null, 'ฉบับ')}${kpi2(SVG.clk, M.docs.length - nOk - nBd, 'รอรับคืน', '#d9731a', '#fff1e0', null, 'ฉบับ')}${kpi2(SVG.warn, nBd, 'เลยกำหนดรับคืน', '#c62828', '#fdeaea', null, 'ฉบับ')}${kpi2(SVG.ok, nOk, 'รับคืนแล้ว', '#0b8a5e', '#e2f8ef', null, 'ฉบับ')}</div>
+      <div class="mg-bar"><input type="text" class="mg-in" id="mgDq" placeholder="🔍 ค้นหา เรื่อง / เลขที่" value="${esc(M.dq)}">${chips(M.dst, [['all', 'ทั้งหมด'], ['wait', 'รอรับคืน'], ['bd', 'เลยกำหนด'], ['ok', 'รับคืนแล้ว']], 'd-st')}
+        <div class="mg-bar-r e">${admin() ? btn('＋ ออกเอกสารใหม่', 'd-add', { p: 1 }) : ''}</div></div>
+      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col><col style="width:130px"><col style="width:130px"><col style="width:130px"><col style="width:150px"><col style="width:140px"><col style="width:130px"></colgroup>
+        <thead><tr><th class="c">เลขที่</th><th>เรื่อง</th><th class="c">วันที่ออกเอกสาร</th><th class="c">กำหนดรับคืน</th><th class="c">วันที่รับคืน</th><th class="c">สถานะ</th><th class="c">PDF ที่เซ็นแล้ว</th><th class="c th-o">จัดการ</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="8" class="mg-none">ยังไม่มีเอกสาร</td></tr>'}</tbody></table></div>
-      <div class="mg-ft">เมื่อได้เอกสารที่เซ็นครบ ให้สแกนเป็น PDF แล้วกด "อัปโหลด" ระบบจะใส่วันที่รับคืนให้ และเปลี่ยนสถานะเป็นรับคืนแล้ว</div>`;
+      <div class="mg-ft">คลิกที่แถวเพื่อดูรายละเอียด · เมื่อได้เอกสารที่เซ็นครบ ให้สแกนเป็น PDF แล้วกด "อัปโหลด" ระบบจะใส่วันที่รับคืนให้ และเปลี่ยนสถานะเป็นรับคืนแล้ว</div>`;
+  }
+  function docView(d) {
+    if (!d) return;
+    const st = docStatus(d), names = d.employees || [];
+    const cls = st[0] === 'ok' ? 'g' : st[0] === 'bd' ? 'r' : 'o';
+    openModal(sumShell(SVG.doc, `เอกสารรับทราบระเบียบ · เลขที่ ${docNo(d)}`, esc(d.subject), '', `<span class="mg-sc ${cls}">${esc(st[1])}</span>`,
+      `<div class="mg-sg">${sumIt(SVG.cal, 'วันที่ออกเอกสาร', thaiLong(d.issue_date))}${sumIt(SVG.clk, 'กำหนดรับคืน', d.due_date ? thaiLong(d.due_date) : sumMiss)}
+        ${sumIt(SVG.ok, 'วันที่รับคืน', d.return_date ? thaiLong(d.return_date) : '—')}${sumIt(SVG.doc, 'PDF ที่เซ็นแล้ว', d.pdf_path ? 'มีไฟล์แล้ว' : 'ยังไม่อัปโหลด')}</div>
+       <div class="mg-sbl"><small>รายชื่อผู้ลงนามรับทราบ (${names.length} คน)</small><div>${names.length ? names.map((n, i) => `${i + 1}. ${esc(n)}`).join('<br>') : '—'}</div></div>`,
+      `${btn('ปิด', 'close')}${d.pdf_path ? btn('📄 ดู PDF', 'd-pdf', { id: d.id }) : (admin() ? btn('⬆ อัปโหลด', 'd-ret', { id: d.id }) : '')}${admin() ? btn('✎ แก้ไข', 'd-edit', { id: d.id }) : ''}${btn('🖨 พิมพ์ซ้ำ', 'd-reprint', { cls: 'o', id: d.id })}`), true, 'nop');
   }
   const DEF_SIGNERS = [{ title: 'หัวหน้าแผนกคลังลูกกระดาษ', name: '' }, { title: 'ผู้จัดการฝ่ายวางแผนและผลิตแผ่น', name: '' }];
   function newDoc() {
@@ -624,23 +659,33 @@
     const rows = M.ord.filter(o => (M.ost === 'all' || ordSt(o)[2] === M.ost || (M.ost === 'wait' && ordSt(o)[2] === 'bd')) && (!M.odept || o.dept === M.odept) &&
       (!q || [o.pr_no, o.item_name, o.item_code, o.remark, o.contact].join(' ').toLowerCase().includes(q)));
     const nOk = M.ord.filter(o => o.delivered_date).length, nBd = M.ord.filter(o => ordSt(o)[2] === 'bd').length;
-    const trs = rows.map(o => { const s = ordSt(o); return `<tr>
+    const trs = rows.map(o => { const s = ordSt(o); return `<tr class="mg-row" data-act="o-view" data-id="${o.id}" title="คลิกเพื่อดูรายละเอียด">
       <td class="c"><b>${esc(o.pr_no || '-')}</b></td>
-      <td>${esc(o.item_name)}${o.item_code ? `<small class="l">รหัส ${esc(o.item_code)}</small>` : ''}</td>
+      <td>${esc(o.item_name)}</td>
       <td class="c">${o.qty != null ? Number(o.qty).toLocaleString('en-US') : '-'} ${esc(o.unit || '')}</td>
       <td>${esc(o.dept || '-')}</td><td class="c">${thai(o.order_date)}</td><td class="c">${thai(o.due_date)}</td>
-      <td class="c">${ch(s[0], s[1])}${o.delivered_date ? `<small>${thai(o.delivered_date)}</small>` : ''}</td>
+      <td class="c">${ch(s[0], s[1])}</td>
       <td class="rm">${esc(o.remark || '')}</td>
       <td class="c nw">${admin() ? (o.delivered_date ? `<button type="button" class="mg-pb" data-act="o-undo" data-id="${o.id}">↩ ยกเลิกรับ</button>` : `<button type="button" class="mg-pb g" data-act="o-got" data-id="${o.id}">✔ รับของ</button>`) + `<button type="button" class="mg-ib" title="แก้ไข" data-act="o-edit" data-id="${o.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="o-del" data-id="${o.id}">🗑</button>` : '—'}</td></tr>`; }).join('');
-    return head('📋 รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', btn('⬇ ส่งออก Excel', 'o-xl') + (admin() ? btn('＋ กรอกแบบละเอียด', 'o-add') : '')) +
-      `<div class="mg-k">${kpi(M.ord.length, 'รายการทั้งหมด', '#0f3b94')}${kpi(M.ord.length - nOk - nBd, 'รอส่ง', '#a85a00')}${kpi(nBd, 'เลยกำหนด', '#b42323')}${kpi(nOk, 'นำส่งแล้ว', '#0b7a55')}</div>
+    return head('📋 รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', '') +
+      `<div class="mg-k4">${kpi2(SVG.cart, M.ord.length, 'รายการทั้งหมด', '#1d56c8', '#e8f0ff', null, 'รายการ')}${kpi2(SVG.clk, M.ord.length - nOk - nBd, 'รอส่ง', '#d9731a', '#fff1e0', null, 'รายการ')}${kpi2(SVG.warn, nBd, 'เลยกำหนด', '#c62828', '#fdeaea', null, 'รายการ')}${kpi2(SVG.ok, nOk, 'นำส่งแล้ว', '#0b8a5e', '#e2f8ef', null, 'รายการ')}</div>
       ${admin() ? `<div class="mg-bar mg-quick"><input id="qPr" class="mg-in s" placeholder="เลขที่ PR"><input id="qItem" class="mg-in l" placeholder="รายการสินค้า"><input id="qQty" class="mg-in xs" placeholder="จำนวน" inputmode="decimal"><input id="qUnit" class="mg-in xs" placeholder="หน่วย"><input id="qDue" type="date" class="mg-in s" title="กำหนดส่ง"><input id="qRm" class="mg-in m" placeholder="หมายเหตุ">${btn('＋ เพิ่มรายการ', 'o-quick', { p: 1 })}</div>` : ''}
       <div class="mg-bar"><input type="text" class="mg-in" id="mgOq" placeholder="🔍 ค้นหา PR / รายการ / รหัส / หมายเหตุ" value="${esc(M.oq)}">${chips(M.ost, [['all', 'ทั้งหมด'], ['wait', 'รอส่ง'], ['bd', 'เลยกำหนด'], ['ok', 'นำส่งแล้ว']], 'o-st')}
-        <div class="mg-bar-r"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div>
-      <div class="mg-tw"><table class="mg-t" style="min-width:1160px"><colgroup><col style="width:104px"><col><col style="width:96px"><col style="width:124px"><col style="width:104px"><col style="width:104px"><col style="width:134px"><col style="width:160px"><col style="width:172px"></colgroup>
-        <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th>หน่วยงาน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c">จัดการ</th></tr></thead>
+        <div class="mg-bar-r e"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>${btn('⬇ ส่งออก Excel', 'o-xl')}${admin() ? btn('＋ กรอกแบบละเอียด', 'o-add') : ''}</div></div>
+      <div class="mg-tw"><table class="mg-t mg-cp" style="min-width:1160px"><colgroup><col style="width:104px"><col><col style="width:96px"><col style="width:124px"><col style="width:104px"><col style="width:104px"><col style="width:160px"><col style="width:160px"><col style="width:172px"></colgroup>
+        <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th>หน่วยงาน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c th-o">จัดการ</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="9" class="mg-none">ยังไม่มีรายการ — พิมพ์ในแถบด้านบนแล้วกด "＋ เพิ่มรายการ"</td></tr>'}</tbody></table></div>
-      <div class="mg-ft">แสดง ${rows.length} จาก ${M.ord.length} รายการ · กด "✔ รับของ" เมื่อของมาถึง ระบบจะใส่วันที่ให้</div>`;
+      <div class="mg-ft">แสดง ${rows.length} จาก ${M.ord.length} รายการ · คลิกที่แถวเพื่อดูรายละเอียด · กด "✔ รับของ" เมื่อของมาถึง ระบบจะใส่วันที่ให้</div>`;
+  }
+  function ordView(o) {
+    if (!o) return;
+    const s = ordSt(o), cls = s[0] === 'ok' ? 'g' : s[0] === 'bd' ? 'r' : 'o';
+    openModal(sumShell(SVG.cart, `รายการสั่งซื้อเพื่อติดตาม · เลขที่ PR ${esc(o.pr_no || '-')}`, esc(o.item_name), o.item_code ? 'รหัส ' + esc(o.item_code) : '', `<span class="mg-sc ${cls}">${esc(s[1])}</span>`,
+      `<div class="mg-sg">${sumIt(SVG.box, 'จำนวน', o.qty != null ? Number(o.qty).toLocaleString('en-US') + ' ' + esc(o.unit || '') : sumMiss)}${sumIt(SVG.us, 'หน่วยงาน', esc(o.dept || '-'))}
+        ${sumIt(SVG.cal, 'วันที่สั่งซื้อ', o.order_date ? thaiLong(o.order_date) : sumMiss)}${sumIt(SVG.clk, 'กำหนดส่ง', o.due_date ? thaiLong(o.due_date) : sumMiss)}
+        ${sumIt(SVG.ok, 'วันที่นำส่ง', o.delivered_date ? thaiLong(o.delivered_date) : '—')}${sumIt(SVG.ph, 'ผู้ติดต่อ', esc(o.contact || '-'))}</div>
+       <div class="mg-sbl"><small>หมายเหตุ</small><div>${o.remark ? esc(o.remark).replace(/\n/g, '<br>') : '—'}</div></div>`,
+      `${btn('ปิด', 'close')}${admin() ? (o.delivered_date ? btn('↩ ยกเลิกรับ', 'o-undo', { id: o.id }) : btn('✔ รับของ', 'o-got', { id: o.id })) + btn('✎ แก้ไข', 'o-edit', { p: 1, id: o.id }) : ''}`), true, 'nop');
   }
   function ordForm(o) {
     o = o || {};
@@ -697,6 +742,9 @@
       // พนักงาน
       case 'e-st': M.est = v; render(); break;
       case 'e-view': empView(byId(M.emp, id)); break;
+      case 'f-view': fkView(byId(M.fk, id)); break;
+      case 'd-view': docView(byId(M.docs, id)); break;
+      case 'o-view': ordView(byId(M.ord, id)); break;
       case 'e-add': empForm(); break;
       case 'e-edit': empForm(byId(M.emp, id)); break;
       case 'e-save': empSave(id ? +id : null); break;
