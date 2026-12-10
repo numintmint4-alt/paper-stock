@@ -144,6 +144,7 @@
 
   function chipsFor(tab) {
     const c = [];
+    if (tab === 'mgmt') { return window.mgBannerChips ? window.mgBannerChips() : c; }
     if (tab === 'matrix') {
       const r = document.querySelector('input[name="mode"]:checked');
       if (r) { const l = r.closest('label'); c.push(['box', 'โหมด: ' + (l ? l.textContent.trim() : r.value)]); }
@@ -164,6 +165,10 @@
     }
     return c;
   }
+  S.mgus = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M21.5 20c0-2.8-1.7-4.8-4-5.6"/>';
+  S.mgfk = '<path d="M3 19h12M5 19V7h5l3 6v6"/><circle cx="6" cy="19.5" r="1.5"/><circle cx="14" cy="19.5" r="1.5"/><path d="M18 4v15M18 9h3"/>';
+  S.mgdoc = '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>';
+  S.mgcart = '<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2.5l2 11h10l2-8H7"/>';
   S.layers = '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>';
 
   function refreshChips() {
@@ -173,6 +178,11 @@
     // ป้ายแบบอ่านอย่างเดียว
     box.querySelectorAll('.bn-chip:not(.bn-ctl)').forEach(e => e.remove());
     moveTitleSelects(tab === 'matrix');
+    let dsc = $('bnDesc');
+    if (tab === 'mgmt') {
+      if (!dsc) { dsc = document.createElement('div'); dsc.id = 'bnDesc'; dsc.className = 'bn-desc'; const h = $('bnTitle'); if (h) h.after(dsc); }
+      dsc.textContent = 'ทะเบียนพนักงานและป้ายพนักงาน · ทะเบียนรถโฟล์คลิฟท์ · เอกสารรับทราบระเบียบ · รายการสั่งซื้อที่ต้องติดตาม';
+    } else if (dsc) dsc.remove();
     chipsFor(tab).forEach(([i, t]) => {
       const s = document.createElement('span'); s.className = 'bn-chip'; s.innerHTML = ci(i) + '<span></span>';
       s.lastChild.textContent = t; box.appendChild(s);
