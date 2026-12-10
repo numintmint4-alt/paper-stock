@@ -605,13 +605,13 @@
     openModal(sumShell(SVG.doc, `เอกสารรับทราบระเบียบ · เลขที่ ${docNo(d)}`, esc(d.subject), '', `<span class="mg-sc ${cls}">${esc(st[1])}</span>`,
       `<div class="mg-sg">${sumIt(SVG.cal, 'วันที่ออกเอกสาร', thaiLong(d.issue_date))}${sumIt(SVG.clk, 'กำหนดรับคืน', d.due_date ? thaiLong(d.due_date) : sumMiss)}
         ${sumIt(SVG.ok, 'วันที่รับคืน', d.return_date ? thaiLong(d.return_date) : '—')}${sumIt(SVG.doc, 'PDF ที่เซ็นแล้ว', d.pdf_path ? 'มีไฟล์แล้ว' : 'ยังไม่อัปโหลด')}</div>
-       <div class="mg-sbl"><small>รายชื่อผู้ลงนามรับทราบ (${names.length} คน)</small><div>${names.length ? names.map((n, i) => `${i + 1}. ${esc(n)}`).join('<br>') : '—'}</div></div>`,
+       ${d.to_text ? `<div class="mg-sbl"><small>ถึง</small><div>${esc(d.to_text)}${(d.attach_images || []).length ? ` · ภาพแนบ ${(d.attach_images || []).length} ภาพ` : ''}</div></div>` : ''}<div class="mg-sbl"><small>รายชื่อผู้ลงนามรับทราบ (${names.length} คน)</small><div>${names.length ? names.map((n, i) => `${i + 1}. ${esc(n)}`).join('<br>') : '—'}</div></div>`,
       `${btn('ปิด', 'close')}${d.pdf_path ? btn('📄 ดู PDF', 'd-pdf', { id: d.id }) : (admin() ? btn('⬆ อัปโหลด', 'd-ret', { id: d.id }) : '')}${admin() ? btn('✎ แก้ไข', 'd-edit', { id: d.id }) : ''}${btn('🖨 พิมพ์ซ้ำ', 'd-reprint', { cls: 'o', id: d.id })}`), true, 'nop');
   }
   const DEF_SIGNERS = [{ title: 'หัวหน้าแผนกคลังลูกกระดาษ', name: '' }, { title: 'ผู้จัดการฝ่ายวางแผนและผลิตแผ่น', name: '' }];
   function newDoc() {
     const issue = isoToday(), due = new Date(); due.setDate(due.getDate() + 7);
-    return { id: null, subject: '', body: '', issue_date: issue, due_date: `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`, signers: DEF_SIGNERS.map(x => ({ ...x })), pick: 'all', sel: null };
+    return { id: null, subject: '', body: '', issue_date: issue, due_date: `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`, signers: DEF_SIGNERS.map(x => ({ ...x })), pick: 'all', sel: null, to_text: '', attach: [], att_size: 'full', sig_style: 'lines', mode: 'text' };
   }
   function nextSeq(year, exceptId) { return M.docs.filter(d => d.doc_year === year && d.id !== exceptId).reduce((m, d) => Math.max(m, d.doc_seq), 0) + 1; }
   function viewDocForm() {
@@ -623,39 +623,56 @@
       `<div class="mg-split d"><div>
         <div class="mg-cd"><h4>ข้อมูลเอกสาร</h4>
           ${field('เรื่อง (พิมพ์ใหม่ทุกครั้ง)', `<input id="dSub" class="hl" value="${esc(d.subject)}" placeholder="เช่น กฎระเบียบการคาดเข็มขัดนิรภัยขณะขับรถ">`)}
-          <div class="mg-g2">${field('เลขที่ (อัตโนมัติ)', `<input id="dNo" value="${no}" disabled>`)}${field('วันที่ออกเอกสาร', `<input type="date" id="dIssue" value="${esc(d.issue_date)}">`)}</div>
-          ${field('กำหนดรับเอกสารคืน', `<input type="date" id="dDue" value="${esc(d.due_date || '')}">`)}
-          ${field('ข้อความ / รายละเอียด (ไม่บังคับ)', `<textarea id="dBody" rows="3" placeholder="เช่น ข้าพเจ้าได้รับทราบและจะปฏิบัติตามอย่างเคร่งครัด">${esc(d.body || '')}</textarea>`)}</div>
-        <div class="mg-cd"><h4>ผู้ต้องเซ็นรับทราบ <small>(${sel.length} คน)</small></h4>
+          <div class="mg-g2">${field('ถึง (ผู้ที่ต้องรับทราบ)', `<input id="dTo" value="${esc(d.to_text || '')}" placeholder="เช่น เจ้าหน้าที่ขับรถโฟล์คลิฟท์ แผนกคลังลูกกระดาษ">`)}${field('เลขที่ (อัตโนมัติ)', `<input id="dNo" value="${no}" disabled>`)}</div>
+          <div class="mg-g2">${field('วันที่ออกเอกสาร', `<input type="date" id="dIssue" value="${esc(d.issue_date)}">`)}${field('กำหนดรับเอกสารคืน', `<input type="date" id="dDue" value="${esc(d.due_date || '')}">`)}</div></div>
+        <div class="mg-cd"><h4>รายละเอียดที่ต้องรับทราบ <small>พิมพ์เอง แนบภาพ หรือใช้ทั้งสองอย่าง</small></h4>
+          ${chips(d.mode, [['text', 'พิมพ์ข้อความ'], ['image', 'แนบภาพ / ไฟล์ประกาศ'], ['both', 'พิมพ์ + แนบ']], 'd-mode')}
+          ${d.mode !== 'image' ? field('ข้อความ (ยาวได้ ขึ้นบรรทัด/ย่อหน้าใหม่ได้)', `<textarea id="dBody" class="big" rows="10" placeholder="เช่น ข้าพเจ้าได้รับทราบและจะปฏิบัติตามอย่างเคร่งครัด">${esc(d.body || '')}</textarea>`) : ''}
+          ${d.mode !== 'text' ? `<div class="mg-lbl2">ภาพ / ประกาศแนบ <small>(จากฝ่ายบุคคล ไลน์ หรือสแกน · สูงสุด 3 ภาพ)</small></div>
+            <div class="mg-rl">${(d.attach || []).map((p, i) => `<div class="mg-rp da"><img src="${p}" alt=""><button type="button" title="ลบภาพ" data-act="d-attdel" data-v="${i}">✕</button></div>`).join('')}${(d.attach || []).length < 3 ? `<label class="mg-rp add da"><span>＋</span><small>เพิ่มภาพ</small><input type="file" id="dAttIn" accept="image/*" multiple hidden></label>` : ''}</div>
+            <div class="mg-lbl2">ขนาดภาพในกระดาษ</div>${chips(d.att_size || 'full', [['full', 'เต็มหน้า (อ่านชัด)'], ['half', 'ครึ่งหน้า (ประหยัดที่)']], 'd-asz')}
+            <div class="mg-hint s">ภาพยาวเกินหน้าเดียวระบบจะต่อหน้าถัดไปให้เอง</div>` : ''}</div>
+        <div class="mg-cd"><h4>ผู้ต้องเซ็นรับทราบ <small id="dSelN">(${sel.length} คน)</small></h4>
           <select id="dPick"><option value="all"${d.pick === 'all' ? ' selected' : ''}>ทุกคนที่ Active (${act.length} คน)</option><option value="custom"${d.pick === 'custom' ? ' selected' : ''}>เลือกเฉพาะบางคน</option></select>
+          <div class="mg-lbl2">รูปแบบช่องลงชื่อ</div>${chips(d.sig_style || 'lines', [['lines', 'เส้นลงชื่อ 3 ช่องต่อแถว (ประหยัดที่)'], ['table', 'ตารางชื่อ-สกุล / ลายมือชื่อ']], 'd-sst')}
           ${d.pick === 'custom' ? `<div class="mg-pick">${act.map(e => `<label><input type="checkbox" class="dSel" value="${e.id}"${sel.includes(e.id) ? ' checked' : ''}> ${esc(e.full_name)}</label>`).join('')}</div>` : ''}</div>
         <div class="mg-cd"><h4>ผู้ลงนามท้ายเอกสาร</h4><datalist id="dSigList"><option value="หัวหน้าแผนกคลังลูกกระดาษ"><option value="ผู้จัดการฝ่ายวางแผนและผลิตแผ่น"><option value="ผู้จัดการฝ่ายบุคคล"><option value="เจ้าหน้าที่ความปลอดภัย (จป.)"></datalist>
           ${d.signers.map((s, i) => `<div class="mg-sig"><input class="dSigT" list="dSigList" data-i="${i}" value="${esc(s.title)}" placeholder="ตำแหน่ง / หน่วยงาน"><input class="dSigN" data-i="${i}" value="${esc(s.name || '')}" placeholder="ชื่อ (ไม่บังคับ)"><button type="button" class="mg-ib d" data-act="d-sigdel" data-id="${i}">✕</button></div>`).join('')}
           ${btn('＋ เพิ่มผู้ลงนาม / หน่วยงานร่วม', 'd-sigadd')}</div>
         <div class="mg-pr">${btn('🖨 พิมพ์ (บันทึกให้อัตโนมัติ)', 'd-print', { p: 1 })}</div>
       </div>
-      <div class="mg-sticky"><div class="mg-cd"><h4>👁 ตัวอย่างเอกสาร (ดูสด)<small>A4</small></h4><div class="mg-doc" id="mgDocPv"></div>
+      <div class="mg-sticky"><div class="mg-cd"><h4>👁 ตัวอย่างเอกสาร (ดูสด)<small id="dPgN">A4</small></h4><div class="mg-doc" id="mgDocPv"></div>
         <div class="mg-hint s">"พิมพ์" เปิดหน้าต่างพิมพ์ ถ้าต้องการไฟล์ PDF ให้เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"</div></div></div></div>`;
   }
   const DOC_CSS = `
-  .dc{box-sizing:border-box;width:794px;min-height:1123px;padding:70px 64px 60px;color:#111;font-size:17px;line-height:1.6}
-  .dc .no{text-align:right;font-size:16px;line-height:1.5}.dc h2{text-align:center;margin:26px 0 6px;font-size:30px;color:#0b2a66}
-  .dc .sb{text-align:center;font-weight:700;font-size:19px;margin-bottom:18px}.dc p{margin:0 0 12px;text-indent:36px;white-space:pre-wrap}
+  @page{size:A4 portrait;margin:12mm 0 14mm}
+  .dc{box-sizing:border-box;width:794px;padding:34px 64px 10px;color:#111;font-size:17px;line-height:1.6}
+  .dc .no{text-align:right;font-size:16px;line-height:1.5}.dc h2{text-align:center;margin:22px 0 6px;font-size:30px;color:#0b2a66}
+  .dc .sb{text-align:center;font-weight:700;font-size:19px;margin-bottom:14px}.dc .to{margin-bottom:10px;font-size:18px}.dc p{margin:0 0 10px;text-indent:36px;white-space:pre-wrap}
+  .dc .att{display:block;margin:12px auto;max-width:100%;max-height:760px;width:auto;height:auto;border:1px solid #c9ced8;page-break-inside:avoid;break-inside:avoid}.dc .att.half{max-height:380px}
+  .dc .ak{font-weight:700;margin:14px 0 4px;page-break-after:avoid}
+  .dc .sl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 22px}.dc .sl div{text-align:center;font-size:15px;line-height:1.4;page-break-inside:avoid;break-inside:avoid}.dc .sl span{display:block;border-bottom:1px dotted #444;height:44px;margin-bottom:3px}
   .dc table{width:100%;border-collapse:collapse;margin-top:8px;font-size:17px}.dc th{background:#eaf0fb;border:1px solid #556;padding:6px;color:#0b2a66}
   .dc td{border:1px solid #556;padding:0 10px;height:36px}.dc tr{page-break-inside:avoid}.dc thead{display:table-header-group}
-  .dc .sgs{display:flex;justify-content:space-around;gap:20px;margin-top:46px;page-break-inside:avoid;flex-wrap:wrap}
+  .dc .sgs{display:flex;justify-content:space-around;gap:20px;margin-top:40px;page-break-inside:avoid;flex-wrap:wrap}
   .dc .sgs div{text-align:center;min-width:240px;font-size:16px;line-height:1.5;margin-bottom:20px}.dc .sgs span{display:block;border-bottom:1px dotted #444;height:46px;margin:0 14px 6px}`;
   function docInner(d) {
-    const rows = d.employees || [];
+    const rows = d.employees || [], imgs = d.attach || d.attach_images || [], hasBody = !!(d.body && d.body.trim());
+    const paras = hasBody ? d.body.split(/\n+/).filter(x => x.trim()) : ['ข้าพเจ้าตามรายชื่อด้านล่างนี้ ได้รับทราบและเข้าใจเรื่องดังกล่าวแล้ว และจะปฏิบัติตามอย่างเคร่งครัด'];
+    const sig = (d.sig_style || 'lines') === 'lines'
+      ? `<div class="ak">ลงชื่อรับทราบ</div><div class="sl">${rows.map(n => `<div><span></span>${esc(n)}</div>`).join('')}</div>`
+      : `<table><thead><tr><th style="width:56px">ที่</th><th>ชื่อ-สกุล</th><th style="width:270px">ลายมือชื่อ</th></tr></thead><tbody>${rows.map((n, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(n)}</td><td></td></tr>`).join('')}</tbody></table>`;
     return `<div class="dc"><div class="no">เลขที่ ${esc(d.no)}<br>วันที่ ${thaiLong(d.issue_date)}</div>
       <h2>บันทึกรับทราบ</h2><div class="sb">เรื่อง ${esc(d.subject || '………………………………')}</div>
-      <p>${esc(d.body || 'ข้าพเจ้าตามรายชื่อด้านล่างนี้ ได้รับทราบและเข้าใจเรื่องดังกล่าวแล้ว และจะปฏิบัติตามอย่างเคร่งครัด')}</p>
-      <table><thead><tr><th style="width:56px">ที่</th><th>ชื่อ-สกุล</th><th style="width:270px">ลายมือชื่อ</th></tr></thead><tbody>${rows.map((n, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(n)}</td><td></td></tr>`).join('')}</tbody></table>
+      ${d.to_text ? `<div class="to"><b>ถึง</b> ${esc(d.to_text)}</div>` : ''}
+      ${paras.map(t => `<p>${esc(t)}</p>`).join('')}
+      ${imgs.map(p => `<img class="att ${d.att_size === 'half' ? 'half' : ''}" src="${p}" alt="">`).join('')}
+      ${sig}
       <div class="sgs">${(d.signers || []).filter(s => s.title || s.name).map(s => `<div><span></span>( ${esc(s.name || '…………………………………')} )<br>${esc(s.title)}</div>`).join('')}</div></div>`;
   }
   function readDocForm() {
     const d = M.docForm, g = k => ($(k) ? $(k).value : '');
-    d.subject = g('dSub').trim(); d.issue_date = g('dIssue') || d.issue_date; d.due_date = g('dDue') || null; d.body = g('dBody').trim();
+    d.subject = g('dSub').trim(); d.issue_date = g('dIssue') || d.issue_date; d.due_date = g('dDue') || null; if ($('dBody')) d.body = $('dBody').value.trim(); if ($('dTo')) d.to_text = $('dTo').value.trim();
     d.pick = $('dPick') ? $('dPick').value : d.pick;
     if (d.pick === 'custom') d.sel = [...document.querySelectorAll('.dSel:checked')].map(x => +x.value);
     d.signers = [...document.querySelectorAll('.dSigT')].map(x => ({ title: x.value.trim(), name: (document.querySelector(`.dSigN[data-i="${x.dataset.i}"]`) || {}).value || '' }));
@@ -668,13 +685,18 @@
   function updateDocPreview() {
     const box = $('mgDocPv'); if (!box) return;
     const d = readDocForm(), k = 440 / 794;
-    box.innerHTML = `<style>${DOC_CSS}</style><div class="mg-scale" style="width:440px;height:${Math.round(1123 * k)}px;overflow:hidden"><div style="transform:scale(${k});transform-origin:0 0;width:794px;background:#fff">${docInner(d)}</div></div>`;
+    const dd = d.mode === 'image' ? { ...d, body: '' } : d, pv = d.mode === 'text' ? { ...dd, attach: [] } : dd;
+    box.innerHTML = `<style>${DOC_CSS.replace(/@page\{[^}]*\}/, '')}</style><div class="mg-scale" style="width:440px;overflow:hidden"><div style="transform:scale(${k});transform-origin:0 0;width:794px;min-height:1123px;background:#fff">${docInner(pv)}</div></div>`;
+    const sc = box.querySelector('.mg-scale'), inn = sc.firstElementChild;
+    const fit = () => { const h = inn.offsetHeight; sc.style.height = Math.round(h * k) + 'px'; const n = Math.max(1, Math.ceil(h / 1123)), t = $('dPgN'); if (t) t.textContent = n > 1 ? `ความยาวประมาณ ${n} หน้า A4` : 'A4'; };
+    fit(); box.querySelectorAll('img').forEach(im => { if (!im.complete) im.onload = fit; });
   }
   async function docSave() {
     const d = readDocForm();
     if (!d.subject) { toast('พิมพ์เรื่องก่อน', true); return null; }
+    if (d.mode === 'image' && !(d.attach || []).length) { toast('ยังไม่ได้แนบภาพ', true); return null; }
     if (!d.employees.length) { toast('ยังไม่มีผู้ต้องเซ็น', true); return null; }
-    const row = { subject: d.subject, body: d.body || null, issue_date: d.issue_date, due_date: d.due_date, signers: d.signers.filter(s => s.title || s.name), employees: d.employees };
+    const row = { subject: d.subject, body: d.mode === 'image' ? null : (d.body || null), to_text: d.to_text || null, attach_images: d.mode === 'text' ? [] : (d.attach || []), att_size: d.att_size || 'full', sig_style: d.sig_style || 'lines', issue_date: d.issue_date, due_date: d.due_date, signers: d.signers.filter(s => s.title || s.name), employees: d.employees };
     let ok;
     if (d.id) ok = await dbRun(supabase.from('mg_ack_docs').update(row).eq('id', d.id), 'บันทึกแล้ว');
     else {
@@ -687,7 +709,7 @@
     await reload('D'); return M.docs.find(x => x.id === M.docForm.id) || d;
   }
   function printDocument(d) {
-    printDoc('บันทึกรับทราบ ' + d.no, PRINT_BASE + '@page{size:A4 portrait;margin:0}' + DOC_CSS, docInner(d));
+    printDoc('บันทึกรับทราบ ' + d.no, PRINT_BASE + DOC_CSS, docInner(d));
   }
   function returnModal(d) {
     openModal(`<h4>⬆ รับเอกสารคืน · เลขที่ ${docNo(d)}</h4><div class="mg-hint" style="margin-bottom:8px">${esc(d.subject)}</div>
@@ -795,10 +817,11 @@
     else if (t.id === 'mgOd') { M.odept = t.value; render(); }
     else if (t.id === 'fPhotoIn') { const f = t.files[0]; t.value = ''; if (f) shrinkImg(f, 640, 480, 0.8, true).then(p => { M.fkForm.photo = p; $('fPhoto').innerHTML = `<img src="${p}" alt="">`; }).catch(() => toast('อ่านรูปไม่ได้', true)); }
     else if (t.id === 'fRecIn') { const fs = [...t.files].slice(0, 4 - M.fkForm.receive_photos.length); t.value = ''; if (fs.length) Promise.all(fs.map(f => shrinkImg(f, 960, 720, 0.75, false))).then(ps => { M.fkForm.receive_photos.push(...ps); fkRecRender(); }).catch(() => toast('อ่านรูปไม่ได้', true)); }
+    else if (t.id === 'dAttIn') { const fs = [...t.files].slice(0, 3 - (M.docForm.attach || []).length); t.value = ''; if (fs.length) Promise.all(fs.map(f => shrinkImg(f, 1400, 1800, 0.82, false))).then(ps => { readDocForm(); M.docForm.attach.push(...ps); render(); }).catch(() => toast('อ่านรูปไม่ได้', true)); }
     else if (M.cat === 'F' && M.fkForm && t.closest('.mg-split')) updateSignPreview();
     else if (M.cat === 'D' && M.docForm && t.closest('.mg-split')) {
       if (t.id === 'dPick' || t.id === 'dIssue') { const prev = M.docForm.pick; readDocForm(); if (t.id === 'dPick' && t.value === 'custom' && prev === 'all') M.docForm.sel = M.emp.filter(e => e.status === 'Active').map(e => e.id); render(); }
-      else if (t.classList.contains('dSel')) { readDocForm(); const c = document.querySelectorAll('.dSel:checked').length, h = document.querySelector('#mgMain .mg-cd:nth-of-type(2) h4 small'); if (h) h.textContent = '(' + c + ' คน)'; updateDocPreview(); }
+      else if (t.classList.contains('dSel')) { readDocForm(); const c = document.querySelectorAll('.dSel:checked').length, h = $('dSelN'); if (h) h.textContent = '(' + c + ' คน)'; updateDocPreview(); }
       else updateDocPreview();
     }
   }
@@ -855,7 +878,11 @@
       // เอกสารรับทราบ
       case 'd-st': M.dst = v; render(); break;
       case 'd-add': M.docForm = newDoc(); render(); break;
-      case 'd-edit': { const d = byId(M.docs, id); M.docForm = { ...d, pick: 'custom', sel: null, _keepNames: true, _names: d.employees, _pick0: 'custom' }; const names = d.employees || []; M.docForm.sel = M.emp.filter(e => names.includes(e.full_name)).map(e => e.id); render(); break; }
+      case 'd-edit': { const d = byId(M.docs, id); M.docForm = { ...d, pick: 'custom', sel: null, _keepNames: true, _names: d.employees, _pick0: 'custom' }; const names = d.employees || []; M.docForm.sel = M.emp.filter(e => names.includes(e.full_name)).map(e => e.id); const im = [...(d.attach_images || [])]; M.docForm.attach = im; M.docForm.att_size = d.att_size || 'full'; M.docForm.sig_style = d.sig_style || 'table'; M.docForm.to_text = d.to_text || ''; M.docForm.mode = im.length ? (d.body ? 'both' : 'image') : 'text'; render(); break; }
+      case 'd-mode': readDocForm(); M.docForm.mode = v; render(); break;
+      case 'd-asz': readDocForm(); M.docForm.att_size = v; render(); break;
+      case 'd-sst': readDocForm(); M.docForm.sig_style = v; render(); break;
+      case 'd-attdel': readDocForm(); M.docForm.attach.splice(+v, 1); render(); break;
       case 'd-back': M.docForm = null; render(); break;
       case 'd-sigadd': readDocForm(); M.docForm.signers.push({ title: '', name: '' }); render(); break;
       case 'd-sigdel': readDocForm(); M.docForm.signers.splice(+id, 1); render(); break;
