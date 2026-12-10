@@ -265,10 +265,9 @@
     const rows = M.emp.filter(e => (M.est === 'all' || e.status === M.est) && (!q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q)));
     const act = M.emp.filter(e => e.status === 'Active').length;
     const dr = M.emp.filter(e => e.is_driver && e.status === 'Active').length;
-    const ini = e => (String(e.full_name || '').replace(/^(นางสาว|น\.ส\.|นาย|นาง|ว่าที่ร้อยตรี)\s*/, '').trim().charAt(0) || '?');
     const trs = rows.map(e => `<tr class="mg-row" data-act="e-view" data-id="${e.id}" title="คลิกเพื่อดูรายละเอียด">
       <td class="c">${esc(e.emp_code)}</td>
-      <td><span class="mg-av">${esc(ini(e))}</span><b>${esc(e.full_name)}</b></td>
+      <td><b>${esc(e.full_name)}</b></td>
       <td>${esc(e.position || '-')}</td>
       <td class="c nw">${esc(e.phone || '-')}</td>
       <td class="c">${ch(e.status === 'Active' ? 'ok' : 'gr', esc(e.status))}</td>
