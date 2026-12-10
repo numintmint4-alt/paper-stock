@@ -145,19 +145,28 @@
 
   // ───────── ป้ายพนักงาน (175 × 74 มม. = ขนาดช่องว่างบนป้ายรถ) ─────────
   const BADGE_CSS = `
-  .bd{position:relative;width:661px;height:280px;background:#fff;border:2px solid #c8ced9;border-radius:24px;font-family:inherit;overflow:hidden}
-  .bd .ph{position:absolute;left:14px;top:14px;width:196px;height:250px;border:6px solid #0b2a66;border-radius:22px;overflow:hidden;background:#e8eef9}
+  .bd{position:relative;width:661px;height:280px;background:linear-gradient(90deg,#fff 62%,#f2f6fd);border:1.5px solid #d5dbe7;border-radius:22px;font-family:inherit;overflow:hidden;color:#0b2a66}
+  .bd:before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:#0b2a66}
+  .bd:after{content:"";position:absolute;left:0;top:0;width:12px;height:70px;background:#f08a1c;border-radius:22px 0 0 0}
+  .bd .ph{position:absolute;left:44px;top:34px;width:176px;height:212px;border:4px solid #0b2a66;border-radius:16px;overflow:hidden;background:#dfe6f3}
   .bd .ph img{width:100%;height:100%;object-fit:cover;object-position:top}
-  .bd .ph.no{display:flex;align-items:center;justify-content:center;color:#7a8aa6;font-size:20px;text-align:center}
-  .bd .rb{position:absolute;left:236px;top:22px;background:#0b2a66;color:#fff;padding:6px 52px 6px 18px;font-size:25px;font-weight:800;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%)}
-  .bd .tx{position:absolute;left:236px;top:84px;right:14px;color:#0b2a66;font-weight:800;line-height:1.4}
-  .bd .tx b{display:block;font-size:30px;margin-bottom:4px}.bd .tx div{font-size:21px;font-weight:700;line-height:1.4}
-  .bd.plain .tx{top:60px}.bd.plain .tx b{font-size:36px;margin-bottom:8px}`;
+  .bd .ph.no{display:flex;align-items:center;justify-content:center;color:#7a8aa6;font-size:18px;text-align:center}
+  .bd .t{position:absolute;left:252px;right:24px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+  .bd .k{font-size:23px;font-weight:800;color:#e07a10;line-height:1.3}
+  .bd .n{font-size:40px;font-weight:800;line-height:1.15}
+  .bd .ln{width:64px;height:4px;background:#f08a1c;border-radius:4px;margin:12px 0}
+  .bd .pos{font-size:22px;font-weight:700;line-height:1.3}
+  .bd .d{font-size:18px;font-weight:600;color:#4a5b7c;line-height:1.5;margin-top:4px}
+  .bd .rb{position:absolute;right:0;top:26px;background:#0b2a66;color:#fff;font-size:21px;font-weight:800;padding:6px 26px 6px 34px;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);display:flex;align-items:center;gap:8px}
+  .bd .rb svg{width:20px;height:20px}
+  .bd.resp .t{top:40px}`;
+  const IC_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
   function badgeHTML(e, plain) {
     const pos = e.badge_position || e.position || '';
-    return `<div class="bd${plain ? ' plain' : ''}">${e.photo ? `<div class="ph"><img src="${esc(e.photo)}" alt=""></div>` : '<div class="ph no">ยังไม่มีรูป<br>(อัปโหลดในหน้าแก้ไข)</div>'}
-      ${plain ? '' : '<div class="rb">👤 ผู้รับผิดชอบ</div>'}
-      <div class="tx"><b>${esc(e.full_name)}</b><div>ตำแหน่ง ${esc(pos)}</div><div>แผนกคลังลูกกระดาษ</div><div>ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`;
+    const ph = e.photo ? `<div class="ph"><img src="${esc(e.photo)}" alt=""></div>` : '<div class="ph no">ยังไม่มีรูป<br>(อัปโหลดในหน้าแก้ไข)</div>';
+    return plain
+      ? `<div class="bd plain">${ph}<div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${esc(pos)}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`
+      : `<div class="bd resp">${ph}<div class="rb">${IC_USER}ผู้รับผิดชอบ</div><div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${esc(pos)}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`;
   }
   function printBadge(e, twice, plain) {
     const one = `<div class="row">${badgeHTML(e, plain)}</div>`;
