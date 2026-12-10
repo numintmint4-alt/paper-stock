@@ -201,3 +201,7 @@ html body #tab-mgmt .mg-bar-r .mg-btn.bm{border-color:#f1b36a!important;color:#b
 .bm-r b{width:220px;flex:none}.bm-r span{color:#6b7a99;font-size:13px}
 .bm-sm{margin-top:12px;background:#f3f8ff;border:1px solid #dbe8fb;border-radius:12px;padding:10px 14px;font-size:14px;color:#0b2a66}
 .bm-sm b{color:#b8610a}
+
+html body .mg-bdseg button{padding:9px 20px!important;font-size:15px!important}
+html body #tab-mgmt .mg-bar-r .mg-btn.bm{padding:10px 20px!important;font-size:15px!important}
+.bm-lst{max-height:250px}
