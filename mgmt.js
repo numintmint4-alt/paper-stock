@@ -686,9 +686,9 @@
     const box = $('mgDocPv'); if (!box) return;
     const d = readDocForm(), k = 440 / 794;
     const dd = d.mode === 'image' ? { ...d, body: '' } : d, pv = d.mode === 'text' ? { ...dd, attach: [] } : dd;
-    box.innerHTML = `<style>${DOC_CSS.replace(/@page\{[^}]*\}/, '')}</style><div class="mg-scale" style="width:440px;overflow:hidden"><div style="transform:scale(${k});transform-origin:0 0;width:794px;min-height:1123px;background:#fff">${docInner(pv)}</div></div>`;
+    box.innerHTML = `<style>${DOC_CSS.replace(/@page\{[^}]*\}/, '')}</style><div class="mg-scale" style="width:440px;overflow:hidden"><div style="transform:scale(${k});transform-origin:0 0;width:794px;min-height:1123px;background:#fff;padding-top:19px;position:relative">${docInner(pv)}</div></div>`;
     const sc = box.querySelector('.mg-scale'), inn = sc.firstElementChild;
-    const fit = () => { const h = inn.offsetHeight; sc.style.height = Math.round(h * k) + 'px'; const n = Math.max(1, Math.ceil(h / 1123)), t = $('dPgN'); if (t) t.textContent = n > 1 ? `ความยาวประมาณ ${n} หน้า A4` : 'A4'; };
+    const fit = () => { const h = inn.offsetHeight; inn.querySelectorAll('.mg-pbk').forEach(x => x.remove()); for (let y = 1085, n = 1; y < h - 20; y += 1066, n++) { const l = document.createElement('div'); l.className = 'mg-pbk'; l.style.cssText = `position:absolute;left:0;right:0;top:${y}px;border-top:2px dashed #94a3b8;font-size:13px;color:#94a3b8;text-align:right;padding-right:8px`; l.textContent = `ขึ้นหน้า ${n + 1}`; inn.appendChild(l); } sc.style.height = Math.round(h * k) + 'px'; const n = Math.max(1, Math.ceil(h / 1123)), t = $('dPgN'); if (t) t.textContent = n > 1 ? `ความยาวประมาณ ${n} หน้า A4` : 'A4'; };
     fit(); box.querySelectorAll('img').forEach(im => { if (!im.complete) im.onload = fit; });
   }
   async function docSave() {
