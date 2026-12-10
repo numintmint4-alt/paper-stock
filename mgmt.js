@@ -55,18 +55,25 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('mgMdl')) closeModal(); });
 
   // ───────── พิมพ์ผ่าน iframe ซ่อน (ไม่โดนบล็อกป๊อปอัป) · เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ได้ ─────────
+  const FONT_URL = 'https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap';
   function printDoc(title, css, body) {
     const old = $('mgPrintFrame'); if (old) old.remove();
     const f = document.createElement('iframe'); f.id = 'mgPrintFrame';
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
     document.body.appendChild(f);
     const d = f.contentWindow.document; d.open();
-    d.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${esc(location.href)}"><style>${css}</style></head><body>${body}</body></html>`);
+    d.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${esc(location.href)}"><link rel="stylesheet" href="${FONT_URL}"><style>${css}</style></head><body>${body}</body></html>`);
     d.close();
     const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('เปิดหน้าต่างพิมพ์ไม่ได้: ' + e.message, true); } };
     const imgs = [...d.images];
+    // รอให้ฟอนต์ (Sarabun) โหลดในหน้าต่างพิมพ์ก่อน ไม่งั้นจะพิมพ์ด้วยฟอนต์สำรอง
+    const lk = d.querySelector('link[rel=stylesheet]');
+    const waitCss = lk ? new Promise(r => { lk.onload = lk.onerror = r; setTimeout(r, 4000); }) : Promise.resolve();
+    const waitFont = () => Promise.race([
+      Promise.all(['400', '600', '700'].map(w => d.fonts.load(w + ' 16px Sarabun', 'กขค'))).catch(() => 0),
+      new Promise(r => setTimeout(r, 4000))]);
     Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })))
-      .then(() => (d.fonts && d.fonts.ready ? d.fonts.ready : 1)).then(() => setTimeout(go, 250));
+      .then(() => waitCss).then(waitFont).then(() => (d.fonts && d.fonts.ready ? d.fonts.ready : 1)).then(() => setTimeout(go, 250));
   }
   const PRINT_BASE = '*{box-sizing:border-box}html,body{margin:0;padding:0;font-family:"Sarabun","Noto Sans Thai","Tahoma",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}';
 
@@ -261,7 +268,7 @@
     const ini = e => (String(e.full_name || '').replace(/^(นางสาว|น\.ส\.|นาย|นาง|ว่าที่ร้อยตรี)\s*/, '').trim().charAt(0) || '?');
     const trs = rows.map(e => `<tr class="mg-row" data-act="e-view" data-id="${e.id}" title="คลิกเพื่อดูรายละเอียด">
       <td class="c">${esc(e.emp_code)}</td>
-      <td><span class="mg-av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(ini(e))}</span><b>${esc(e.full_name)}</b></td>
+      <td><span class="mg-av">${esc(ini(e))}</span><b>${esc(e.full_name)}</b></td>
       <td>${esc(e.position || '-')}</td>
       <td class="c nw">${esc(e.phone || '-')}</td>
       <td class="c">${ch(e.status === 'Active' ? 'ok' : 'gr', esc(e.status))}</td>
@@ -274,7 +281,7 @@
       <div class="mg-bar"><input type="text" class="mg-in" id="mgEq" placeholder="🔍 ค้นหา ชื่อ / รหัส / ตำแหน่ง" value="${esc(M.eq)}">
         ${chips(M.est, [['Active', 'Active'], ['Inactive', 'Inactive'], ['all', 'ทั้งหมด']], 'e-st')}
         <div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'e-xl')}${admin() ? btn('＋ เพิ่มพนักงาน', 'e-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:140px"></colgroup>
+      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:120px"><col style="width:100px"><col style="width:140px"></colgroup>
         <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c">จัดการ</th><th class="c th-o">ป้ายพนักงาน</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="7" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.emp.length} คน · คลิกที่แถวเพื่อดูรายละเอียด</div>`;
