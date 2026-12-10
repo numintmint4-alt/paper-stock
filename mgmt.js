@@ -267,16 +267,16 @@
       <td class="c">${ch(e.status === 'Active' ? 'ok' : 'gr', esc(e.status))}</td>
       <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="e-edit" data-id="${e.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="e-del" data-id="${e.id}">🗑</button>` : '<span class="mg-dim">—</span>'}</td>
       <td class="c nw">${e.is_driver ? `<button type="button" class="mg-pb" data-act="e-badge" data-id="${e.id}">🖨 พิมพ์ป้าย</button>` : '<span class="mg-dim">—</span>'}</td>
-      <td class="c mg-cv">${SVG.cv}</td></tr>`).join('');
+      </tr>`).join('');
     const pct = M.emp.length ? Math.round(act * 100 / M.emp.length) : 0;
     return head('👥 รายชื่อพนักงาน', 'พนักงานแผนกคลังลูกกระดาษ', '') +
       `<div class="mg-k4">${kpi2(SVG.us, M.emp.length, 'พนักงานทั้งหมด', '#1d56c8', '#e8f0ff')}${kpi2(SVG.ok, act, `Active · ${pct}%`, '#0b8a5e', '#e2f8ef', pct)}${kpi2(SVG.fk, dr, 'พนักงานขับรถ (พิมพ์ป้ายได้)', '#d9731a', '#fff1e0')}${kpi2(SVG.pa, M.emp.length - act, 'Inactive', '#64748b', '#eef1f6')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgEq" placeholder="🔍 ค้นหา ชื่อ / รหัส / ตำแหน่ง" value="${esc(M.eq)}">
         ${chips(M.est, [['Active', 'Active'], ['Inactive', 'Inactive'], ['all', 'ทั้งหมด']], 'e-st')}
         <div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'e-xl')}${admin() ? btn('＋ เพิ่มพนักงาน', 'e-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:140px"><col style="width:36px"></colgroup>
-        <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c">จัดการ</th><th class="c th-o">ป้ายพนักงาน</th><th></th></tr></thead>
-        <tbody>${trs || '<tr><td colspan="8" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
+      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:140px"></colgroup>
+        <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c">จัดการ</th><th class="c th-o">ป้ายพนักงาน</th></tr></thead>
+        <tbody>${trs || '<tr><td colspan="7" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.emp.length} คน · คลิกที่แถวเพื่อดูรายละเอียด</div>`;
   }
   function empView(e) {
