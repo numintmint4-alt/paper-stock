@@ -189,3 +189,15 @@ html body #tab-mgmt .mg-cp .mg-pb{padding:2px 10px!important;font-size:12.5px}
 html body .mg-bdseg{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
 html body .mg-bdseg button{padding:7px 16px!important;border-radius:99px!important;border:1px solid #cfe0f7!important;background:#fff!important;color:#0f3b94!important;font-weight:700;font-size:13.5px;box-shadow:none!important;transform:none!important;cursor:pointer}
 html body .mg-bdseg button.on{background:#1d56c8!important;color:#fff!important;border-color:#1d56c8!important}
+
+html body #tab-mgmt .mg-bar-r .mg-btn.bm{border-color:#f1b36a!important;color:#b8610a!important}
+.bm-st{font-weight:800;font-size:14px;margin:14px 0 8px;display:flex;gap:8px;align-items:center;color:#0b2a66}
+.bm-st i{position:static!important;width:22px;height:22px;border-radius:50%;background:#0b2a66;color:#fff;font-style:normal;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.bm-tb{display:flex;gap:10px;align-items:center;margin-top:8px}
+.bm-tb input{flex:1;padding:7px 12px;border:1px solid #cfe0f7;border-radius:10px;font-size:13.5px}
+.bm-tb u{text-decoration:none;color:#1d56c8;font-weight:700;font-size:13px;cursor:pointer}
+.bm-lst{border:1px solid #dbe8fb;border-radius:12px;max-height:200px;overflow:auto;margin-top:8px}
+.bm-r{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid #eef3fb;font-size:14px;color:#0b2a66;cursor:pointer}
+.bm-r b{width:220px;flex:none}.bm-r span{color:#6b7a99;font-size:13px}
+.bm-sm{margin-top:12px;background:#f3f8ff;border:1px solid #dbe8fb;border-radius:12px;padding:10px 14px;font-size:14px;color:#0b2a66}
+.bm-sm b{color:#b8610a}
