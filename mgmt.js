@@ -234,6 +234,7 @@
     else if (M.cat === 'F') m.innerHTML = M.fkForm ? viewFkForm() : viewFk();
     else if (M.cat === 'D') m.innerHTML = M.docForm ? viewDocForm() : viewDocs();
     else m.innerHTML = viewOrd();
+    if (M.cat === 'F' && M.fkForm) fkRecRender();
     if (M.cat === 'F' && M.fkForm) updateSignPreview();
     if (M.cat === 'D' && M.docForm) updateDocPreview();
   }
@@ -250,13 +251,14 @@
   const SVG = {
     us: SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
     ok: SV('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
-    fk: SV('<path d="M3 18V8h6l2 4v6M3 14h8"/><circle cx="6" cy="18.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M16 3v16M16 19h5M16 8h4"/>'),
+    fk: SV('<path d="M2.5 17.5v-7a1 1 0 0 1 1-1H8l2.5 3.5v4.5"/><path d="M5 9.5V5.2h3.2"/><path d="M10.5 17.5H9M2.5 17.5H4"/><circle cx="6.5" cy="18" r="2"/><circle cx="13.3" cy="18" r="2"/><path d="M17 3.5v14.5M17 18h5M17 8.5h3.5"/>'),
     pa: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5v5M14.5 9.5v5"/>'),
     cal: SV('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>'),
     cake: SV('<path d="M4 20h16v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1.5 3 1.5 4 0s3-1.5 4 0 3 1.5 4 0 3-1.5 4 0M12 12V8M12 5.5v.5"/>'),
     ph: SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
     id: SV('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 14h3"/>'),
     cv: SV('<path d="M9 6l6 6-6 6"/>'),
+    cam: SV('<path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),
     doc: SV('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'),
     cart: SV('<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2.5l2 11h10l2-8H7"/>'),
     clk: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
@@ -293,7 +295,7 @@
       <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="e-edit" data-id="${e.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="e-del" data-id="${e.id}">🗑</button>` : '<span class="mg-dim">—</span>'}</td>
       </tr>`).join('');
     const pct = M.emp.length ? Math.round(act * 100 / M.emp.length) : 0;
-    return head('👥 รายชื่อพนักงาน', 'พนักงานแผนกคลังลูกกระดาษ', '') +
+    return head(SVG.us + ' รายชื่อพนักงาน', 'พนักงานแผนกคลังลูกกระดาษ', '') +
       `<div class="mg-k4">${kpi2(SVG.us, M.emp.length, 'พนักงานทั้งหมด', '#1d56c8', '#e8f0ff')}${kpi2(SVG.ok, act, `Active · ${pct}%`, '#0b8a5e', '#e2f8ef', pct)}${kpi2(SVG.fk, dr, 'พนักงานขับรถ', '#d9731a', '#fff1e0')}${kpi2(SVG.pa, M.emp.length - act, 'Inactive', '#64748b', '#eef1f6')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgEq" placeholder="🔍 ค้นหา ชื่อ / รหัส / ตำแหน่ง" value="${esc(M.eq)}">
         ${chips(M.est, [['Active', 'Active'], ['Inactive', 'Inactive'], ['all', 'ทั้งหมด']], 'e-st')}
@@ -437,18 +439,79 @@
     const q = M.fq.trim().toLowerCase();
     const rows = M.fk.filter(f => !q || (f.name + ' ' + (f.lift_lines || []).join(' ')).toLowerCase().includes(q));
     const nDs = M.fk.filter(f => /ดีเซล/.test(f.fuel || '')).length, nGs = M.fk.filter(f => /แก๊ส|เบนซิน/.test(f.fuel || '')).length;
+    const nNoPh = M.fk.filter(f => !f.photo).length;
     const trs = rows.map(f => `<tr class="mg-row" data-act="f-view" data-id="${f.id}" title="คลิกเพื่อดูรายละเอียด">
-      <td class="c"><b>${esc(f.name)}</b></td><td class="c">${esc(f.doc_no || '-')}</td>
-      <td class="c">${f.weight_tail ?? '-'}</td><td class="c">${f.mast_height ?? '-'}</td><td class="c">${f.max_lift ?? '-'}</td><td class="c">${esc(f.fuel || '-')}</td>
-      <td class="lift">${(f.lift_lines || []).map(esc).join(' · ') || '-'}</td>
-      <td class="c nw"><button type="button" class="mg-pb" data-act="f-print" data-id="${f.id}">🖨 พิมพ์ป้าย</button>${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="f-edit" data-id="${f.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="f-del" data-id="${f.id}">🗑</button>` : ''}</td></tr>`).join('');
-    return head('🚜 ทะเบียนรถโฟล์คลิฟท์', 'กรอกรายละเอียดรถ แล้วพิมพ์ป้ายมาตรฐานพิกัดการยกน้ำหนักได้เลย', '') +
-      `<div class="mg-k4">${kpi2(SVG.fk, M.fk.length, 'รถทั้งหมด', '#1d56c8', '#e8f0ff', null, 'คัน')}${kpi2(SVG.gas, nDs, 'เชื้อเพลิงดีเซล', '#d9731a', '#fff1e0', null, 'คัน')}${kpi2(SVG.ok, nGs, 'แก๊ส / เบนซิน', '#0b8a5e', '#e2f8ef', null, 'คัน')}</div>
-      <div class="mg-bar"><input type="text" class="mg-in" id="mgFq" placeholder="🔍 ค้นหา ชื่อรถ / พิกัด" value="${esc(M.fq)}"><div class="mg-bar-r e">${btn('⬇ ส่งออก Excel', 'f-xl')}${admin() ? btn('＋ เพิ่มรถ', 'f-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:170px"><col style="width:120px"><col style="width:130px"><col style="width:110px"><col style="width:130px"><col style="width:100px"><col><col style="width:230px"></colgroup>
-        <thead><tr><th class="c">ชื่อรถ</th><th class="c">เลขที่เอกสาร</th><th class="c">น้ำหนักท้ายรถ<small>(ตัน)</small></th><th class="c">เสายกสูง<small>(เมตร)</small></th><th class="c">ยกได้ไม่เกิน<small>(ตัน)</small></th><th class="c">เชื้อเพลิง</th><th>พิกัดการยก</th><th class="c th-o">ป้าย / จัดการ</th></tr></thead>
-        <tbody>${trs || '<tr><td colspan="8" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
-      <div class="mg-ft">แสดง ${rows.length} จาก ${M.fk.length} คัน · คลิกที่แถวเพื่อดูรายละเอียด · ป้ายเว้นช่องว่างด้านบนไว้ติด "ป้ายพนักงาน" (พิมพ์จากหน้ารายชื่อพนักงาน)</div>`;
+      <td><b>${esc(f.name)}</b></td><td class="c">${f.max_lift ?? '-'}</td><td class="c">${esc(f.fuel || '-')}</td>
+      <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="f-edit" data-id="${f.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="f-del" data-id="${f.id}">🗑</button>` : '<span class="mg-dim">—</span>'}</td></tr>`).join('');
+    return head(SVG.fk + ' ทะเบียนรถโฟล์คลิฟท์', 'กรอกรายละเอียดรถ แล้วพิมพ์ป้ายมาตรฐานพิกัดการยกน้ำหนักได้เลย', '') +
+      `<div class="mg-k4">${kpi2(SVG.fk, M.fk.length, 'รถทั้งหมด', '#1d56c8', '#e8f0ff', null, 'คัน')}${kpi2(SVG.gas, nDs, 'เชื้อเพลิงดีเซล', '#d9731a', '#fff1e0', null, 'คัน')}${kpi2(SVG.ok, nGs, 'แก๊ส / เบนซิน', '#0b8a5e', '#e2f8ef', null, 'คัน')}${kpi2(SVG.cam, nNoPh, 'ยังไม่มีรูปรถ', '#64748b', '#eef1f6', null, 'คัน')}</div>
+      <div class="mg-bar"><input type="text" class="mg-in" id="mgFq" placeholder="🔍 ค้นหา ชื่อรถ / พิกัด" value="${esc(M.fq)}"><div class="mg-bar-r e">${btn('⬇ ส่งออก Excel', 'f-xl')}${btn('🖨 พิมพ์ป้าย', 'fb-open', { cls: 'bm' })}${admin() ? btn('＋ เพิ่มรถ', 'f-add', { p: 1 }) : ''}</div></div>
+      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col><col style="width:200px"><col style="width:180px"><col style="width:130px"></colgroup>
+        <thead><tr><th>ชื่อรถ</th><th class="c">ยกได้ไม่เกิน<small>(ตัน)</small></th><th class="c">เชื้อเพลิง</th><th class="c th-o">จัดการ</th></tr></thead>
+        <tbody>${trs || '<tr><td colspan="4" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
+      <div class="mg-ft">แสดง ${rows.length} จาก ${M.fk.length} คัน · คลิกที่แถวเพื่อดูรายละเอียดและพิมพ์ป้ายรายคัน</div>`;
+  }
+  // ───── พิมพ์ป้ายรถหลายคัน ─────
+  const fbPeople = () => M.fk.filter(f => M.fb.sel.has(String(f.id)));
+  function fbListHTML() {
+    const q = (M.fb.q || '').trim().toLowerCase();
+    return M.fk.filter(f => !q || (f.name + ' ' + (f.fuel || '')).toLowerCase().includes(q)).map(f => `<label class="bm-r"><input type="checkbox" class="fbSel" data-id="${f.id}"${M.fb.sel.has(String(f.id)) ? ' checked' : ''}><b>${esc(f.name)}</b><span>${esc(f.fuel || '')}${f.max_lift != null ? ' · ยกได้ ' + esc(f.max_lift) + ' ตัน' : ''}</span></label>`).join('') || '<div class="mg-none" style="padding:16px;text-align:center;color:#64748b">ไม่พบรายชื่อ</div>';
+  }
+  function fbRefresh() {
+    const n = fbPeople().length;
+    document.querySelectorAll('#fbWho button').forEach(x => x.classList.toggle('on', x.dataset.v === M.fb.who));
+    $('fbLst').innerHTML = fbListHTML();
+    $('fbSm').innerHTML = `จะพิมพ์ <b>${n} ใบ</b> · ป้ายพิกัดการยก · ${n} หน้า A4 (1 คัน / หน้า)`;
+    document.querySelectorAll('#mgMdl [data-act="fb-print"]').forEach(x => { x.disabled = !n; x.style.opacity = n ? '' : '.5'; });
+  }
+  function fbOpen() {
+    M.fb = { who: 'sel', q: '', sel: new Set() };
+    openModal(`<h4>🖨 พิมพ์ป้ายรถโฟล์คลิฟท์</h4>
+      <p class="mg-hint" style="margin:0 0 6px">พิมพ์ป้ายพิกัดการยกของรถที่เลือก · กระดาษ A4 แนวตั้ง คันละ 1 หน้า</p>
+      <div class="bm-st"><i>1</i>เลือกรถที่จะพิมพ์</div>
+      <div class="mg-bdseg" id="fbWho"><button type="button" data-act="fb-who" data-v="all">ทั้งหมด (${M.fk.length} คัน)</button><button type="button" data-act="fb-who" data-v="sel">เลือกรายคัน</button></div>
+      <div class="bm-tb"><input type="text" id="fbQ" placeholder="🔍 ค้นหาชื่อรถ"><u data-act="fb-all">เลือกทั้งหมด</u><u data-act="fb-none">ล้างที่เลือก</u></div><div class="bm-lst" id="fbLst"></div>
+      <div class="bm-sm" id="fbSm"></div>
+      <div class="mg-mdl-ft">${btn('ปิด', 'close')}<button type="button" class="mg-btn" data-act="fb-print" data-pdf="1">⬇ บันทึก PDF</button><button type="button" class="mg-btn p" data-act="fb-print">🖨 พิมพ์ป้าย</button></div>
+      <p class="mg-hint s">หมายเหตุ: ปุ่ม "บันทึก PDF" เปิดหน้าต่างพิมพ์ของเบราว์เซอร์ ให้เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"</p>`, true);
+    const w = $('mgMdl');
+    w.addEventListener('input', e => { if (e.target.id === 'fbQ') { M.fb.q = e.target.value; $('fbLst').innerHTML = fbListHTML(); } });
+    w.addEventListener('change', e => { const t = e.target; if (t.classList.contains('fbSel')) { t.checked ? M.fb.sel.add(String(t.dataset.id)) : M.fb.sel.delete(String(t.dataset.id)); fbRefresh(); } });
+    fbRefresh();
+  }
+  function printSigns(list) {
+    const s = 793.7 / 555;
+    printDoc('ป้ายพิกัดการยก ' + list.length + ' คัน',
+      PRINT_BASE + '@page{size:A4 portrait;margin:0}.pg{width:210mm;height:297mm;overflow:hidden;page-break-after:always}.pg:last-child{page-break-after:auto}.sc{transform:scale(' + s + ');transform-origin:0 0;width:555px;height:785px}' + SIGN_CSS,
+      list.map(f => `<div class="pg"><div class="sc">${signHTML(f)}</div></div>`).join(''));
+  }
+  function lightbox(src) {
+    const d = document.createElement('div'); d.id = 'mgLb'; d.className = 'mg-lb'; d.innerHTML = `<img src="${src}" alt=""><span>คลิกที่ใดก็ได้เพื่อปิด</span>`;
+    d.onclick = () => d.remove(); document.body.appendChild(d);
+  }
+  function shrinkImg(file, W, H, q, cover) {
+    return new Promise((res, rej) => {
+      const r = new FileReader(); r.onerror = rej;
+      r.onload = () => {
+        const im = new Image(); im.onerror = rej;
+        im.onload = () => {
+          let w = W, h = H, k;
+          if (cover) k = Math.max(W / im.width, H / im.height); else { k = Math.min(1, W / im.width, H / im.height); w = Math.round(im.width * k); h = Math.round(im.height * k); }
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+          const dw = im.width * k, dh = im.height * k; g.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          res(c.toDataURL('image/jpeg', q));
+        };
+        im.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  function fkRecRender() {
+    const box = $('fRec'); if (!box) return;
+    const a = M.fkForm.receive_photos || [];
+    box.innerHTML = a.map((p, i) => `<div class="mg-rp"><img src="${p}" alt=""><button type="button" data-act="f-recdel" data-v="${i}" title="ลบรูป">✕</button></div>`).join('') +
+      (a.length < 4 ? `<label class="mg-rp add"><span>＋</span><small>เพิ่มภาพ</small><input type="file" id="fRecIn" accept="image/*" multiple hidden></label>` : '');
   }
   const sumIt = (ico, l, v, extra) => `<div class="mg-si"><div class="mg-sic">${ico}</div><div><small>${l}</small><b>${v}</b>${extra ? `<em>${extra}</em>` : ''}</div></div>`;
   const sumMiss = '<span class="mg-miss">ยังไม่มีข้อมูล</span>';
@@ -460,15 +523,23 @@
   function fkView(f) {
     if (!f) return;
     const v = x => x == null || x === '' ? sumMiss : esc(x);
-    openModal(sumShell(SVG.fk, `ทะเบียนรถโฟล์คลิฟท์ · เลขที่เอกสาร ${esc(f.doc_no || '-')}`, esc(f.name), '', `<span class="mg-sc o">${esc(f.fuel || 'ไม่ระบุเชื้อเพลิง')}</span>`,
+    const rec = f.receive_photos || [];
+    let html = sumShell(SVG.fk, `ทะเบียนรถโฟล์คลิฟท์ · เลขที่เอกสาร ${esc(f.doc_no || '-')}`, esc(f.name), '', `<span class="mg-sc o">${esc(f.fuel || 'ไม่ระบุเชื้อเพลิง')}</span>`,
       `<div class="mg-sg">${sumIt(SVG.box, 'น้ำหนักท้ายรถ', f.weight_tail != null ? esc(f.weight_tail) + ' ตัน' : sumMiss)}${sumIt(SVG.cv, 'เสายกสูง', f.mast_height != null ? esc(f.mast_height) + ' เมตร' : sumMiss)}${sumIt(SVG.ok, 'ยกได้ไม่เกิน', f.max_lift != null ? esc(f.max_lift) + ' ตัน' : sumMiss)}${sumIt(SVG.gas, 'เชื้อเพลิง', v(f.fuel))}</div>
-       <div class="mg-sbl"><small>พิกัดการยก</small><div>${(f.lift_lines || []).length ? (f.lift_lines || []).map(esc).join('<br>') : '—'}</div></div>`,
-      `${btn('ปิด', 'close')}${admin() ? btn('✎ แก้ไข', 'f-edit', { p: 1, id: f.id }) : ''}${btn('🖨 พิมพ์ป้าย', 'f-print', { cls: 'o', id: f.id })}`), true, 'nop');
+       <div class="mg-sbl"><small>พิกัดการยก</small><div>${(f.lift_lines || []).length ? (f.lift_lines || []).map(esc).join('<br>') : '—'}</div></div>
+       <div class="mg-sbl"><small>ภาพตอนรับรถ (ไว้เทียบสภาพรถก่อนใช้งาน)</small>${rec.length ? `<div class="mg-rg">${rec.map((p, i) => `<button type="button" class="mg-rt" data-act="fk-zoom" data-id="${f.id}" data-v="${i}" title="คลิกเพื่อขยาย"><img src="${esc(p)}" alt=""></button>`).join('')}</div>` : '<div>— ยังไม่มีภาพ (เพิ่มได้ในหน้าแก้ไขรถ)</div>'}</div>`,
+      `${btn('ปิด', 'close')}${admin() ? btn('✎ แก้ไข', 'f-edit', { p: 1, id: f.id }) : ''}${btn('🖨 พิมพ์ป้าย', 'f-print', { cls: 'o', id: f.id })}`);
+    if (f.photo) html = html.replace('<div class="mg-sph ic">' + SVG.fk + '</div>', `<button type="button" class="mg-sph ls" data-act="fk-zoom" data-id="${f.id}" data-v="main" title="คลิกเพื่อขยาย"><img src="${esc(f.photo)}" alt=""></button>`);
+    openModal(html, true, 'nop');
   }
   function viewFkForm() {
     const f = M.fkForm;
-    return head(`🚜 ทะเบียนรถโฟล์คลิฟท์ › ${f.id ? 'แก้ไขรถ' : 'เพิ่มรถ'}`, 'กรอกรายละเอียด ดูตัวอย่างป้ายทางขวา แล้วพิมพ์ได้เลย', btn('‹ กลับรายการรถ', 'f-back') + btn('💾 บันทึก', 'f-save', { p: 1 })) +
+    return head(`${SVG.fk} ทะเบียนรถโฟล์คลิฟท์ › ${f.id ? 'แก้ไขรถ' : 'เพิ่มรถ'}`, 'กรอกรายละเอียด ดูตัวอย่างป้ายทางขวา แล้วพิมพ์ได้เลย', btn('‹ กลับรายการรถ', 'f-back') + btn('💾 บันทึก', 'f-save', { p: 1 })) +
       `<div class="mg-split"><div>
+        <div class="mg-cd"><h4>รูปภาพรถ</h4><div class="mg-fph">
+          <div class="mg-photo"><div class="mg-pv ls" id="fPhoto">${f.photo ? `<img src="${esc(f.photo)}" alt="">` : '<span>ยังไม่มีรูป</span>'}</div>
+            <div class="mg-pr"><label class="mg-btn">📷 เลือกรูปรถ<input type="file" id="fPhotoIn" accept="image/*" hidden></label><button type="button" class="mg-btn" data-act="f-nophoto">ลบรูป</button></div></div>
+          <div class="mg-fr"><div class="mg-hint" style="margin:0 0 6px"><b>ภาพตอนรับรถ</b> (สูงสุด 4 ภาพ) — ถ่ายตอนรับรถ ไว้เทียบสภาพรถก่อนใช้งาน</div><div class="mg-rl" id="fRec"></div></div></div></div>
         <div class="mg-cd"><h4>ข้อมูลรถ</h4><div class="mg-g2">
           ${field('ชื่อรถ / รหัสรถ (ตัวใหญ่กลางป้าย)', `<input id="fName" value="${esc(f.name || '')}" placeholder="เช่น TOYOTA-24">`)}${field('เลขที่เอกสาร (ตัวเล็กบนป้าย)', `<input id="fDoc" value="${esc(f.doc_no || 'ST-ลก-01')}">`)}
           ${field('น้ำหนักเหล็กท้ายรถ (ตัน)', `<input id="fWt" type="number" step="any" value="${f.weight_tail ?? ''}">`)}${field('เสายกสูง (เมตร)', `<input id="fMast" type="number" step="any" value="${f.mast_height ?? ''}">`)}
@@ -487,7 +558,7 @@
   }
   function readFkForm() {
     const g = k => ($(k) ? $(k).value.trim() : '');
-    return { id: M.fkForm.id, name: g('fName'), doc_no: g('fDoc') || null, weight_tail: num(g('fWt')), mast_height: num(g('fMast')), max_lift: num(g('fMax')), fuel: g('fFuel') || null,
+    return { id: M.fkForm.id, photo: M.fkForm.photo || null, receive_photos: M.fkForm.receive_photos || [], name: g('fName'), doc_no: g('fDoc') || null, weight_tail: num(g('fWt')), mast_height: num(g('fMast')), max_lift: num(g('fMax')), fuel: g('fFuel') || null,
       lift_title: g('fTitle') || null, lift_lines: ($('fLines') ? $('fLines').value : '').split('\n').map(s => s.trim()).filter(Boolean) };
   }
   function updateSignPreview() {
@@ -498,7 +569,7 @@
   async function fkSave() {
     const f = readFkForm();
     if (!f.name) { toast('กรอกชื่อรถก่อน', true); return false; }
-    const row = { name: f.name, doc_no: f.doc_no, weight_tail: f.weight_tail, mast_height: f.mast_height, max_lift: f.max_lift, fuel: f.fuel, lift_title: f.lift_title, lift_lines: f.lift_lines };
+    const row = { name: f.name, doc_no: f.doc_no, weight_tail: f.weight_tail, mast_height: f.mast_height, max_lift: f.max_lift, fuel: f.fuel, lift_title: f.lift_title, lift_lines: f.lift_lines, photo: f.photo, receive_photos: f.receive_photos };
     if (!f.id) row.sort_order = (M.fk.reduce((m, x) => Math.max(m, x.sort_order || 0), 0)) + 1;
     const ok = await dbRun(f.id ? supabase.from('mg_forklifts').update(row).eq('id', f.id) : supabase.from('mg_forklifts').insert(row), 'บันทึกแล้ว');
     if (ok) { await reload('F'); if (!f.id) { const n = M.fk.find(x => x.name === f.name); if (n) M.fkForm.id = n.id; } }
@@ -517,7 +588,7 @@
       <td class="c">${ch(s[0], s[1])}</td>
       <td class="c nw">${d.pdf_path ? `<button type="button" class="mg-lk" data-act="d-pdf" data-id="${d.id}">📄 ดู PDF</button>` : (admin() ? `<button type="button" class="mg-up" data-act="d-ret" data-id="${d.id}">⬆ อัปโหลด</button>` : '—')}</td>
       <td class="c nw"><button type="button" class="mg-ib" title="พิมพ์ซ้ำ" data-act="d-reprint" data-id="${d.id}">🖨</button>${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="d-edit" data-id="${d.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="d-del" data-id="${d.id}">🗑</button>` : ''}</td></tr>`; }).join('');
-    return head('📝 เอกสารรับทราบระเบียบ', 'ออกใบเซ็นรับทราบ ติดตามการรับคืน และเก็บไฟล์ PDF ที่เซ็นแล้ว', '') +
+    return head(SVG.doc + ' เอกสารรับทราบระเบียบ', 'ออกใบเซ็นรับทราบ ติดตามการรับคืน และเก็บไฟล์ PDF ที่เซ็นแล้ว', '') +
       `<div class="mg-k4">${kpi2(SVG.doc, M.docs.length, 'เอกสารทั้งหมด', '#1d56c8', '#e8f0ff', null, 'ฉบับ')}${kpi2(SVG.clk, M.docs.length - nOk - nBd, 'รอรับคืน', '#d9731a', '#fff1e0', null, 'ฉบับ')}${kpi2(SVG.warn, nBd, 'เลยกำหนดรับคืน', '#c62828', '#fdeaea', null, 'ฉบับ')}${kpi2(SVG.ok, nOk, 'รับคืนแล้ว', '#0b8a5e', '#e2f8ef', null, 'ฉบับ')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgDq" placeholder="🔍 ค้นหา เรื่อง / เลขที่" value="${esc(M.dq)}">${chips(M.dst, [['all', 'ทั้งหมด'], ['wait', 'รอรับคืน'], ['bd', 'เลยกำหนด'], ['ok', 'รับคืนแล้ว']], 'd-st')}
         <div class="mg-bar-r e">${admin() ? btn('＋ ออกเอกสารใหม่', 'd-add', { p: 1 }) : ''}</div></div>
@@ -667,7 +738,7 @@
       <td class="c">${ch(s[0], s[1])}</td>
       <td class="rm">${esc(o.remark || '')}</td>
       <td class="c nw">${admin() ? (o.delivered_date ? `<button type="button" class="mg-pb" data-act="o-undo" data-id="${o.id}">↩ ยกเลิกรับ</button>` : `<button type="button" class="mg-pb g" data-act="o-got" data-id="${o.id}">✔ รับของ</button>`) + `<button type="button" class="mg-ib" title="แก้ไข" data-act="o-edit" data-id="${o.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="o-del" data-id="${o.id}">🗑</button>` : '—'}</td></tr>`; }).join('');
-    return head('📋 รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', '') +
+    return head(SVG.cart + ' รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', '') +
       `<div class="mg-k4">${kpi2(SVG.cart, M.ord.length, 'รายการทั้งหมด', '#1d56c8', '#e8f0ff', null, 'รายการ')}${kpi2(SVG.clk, M.ord.length - nOk - nBd, 'รอส่ง', '#d9731a', '#fff1e0', null, 'รายการ')}${kpi2(SVG.warn, nBd, 'เลยกำหนด', '#c62828', '#fdeaea', null, 'รายการ')}${kpi2(SVG.ok, nOk, 'นำส่งแล้ว', '#0b8a5e', '#e2f8ef', null, 'รายการ')}</div>
       ${admin() ? `<div class="mg-bar mg-quick"><input id="qPr" class="mg-in s" placeholder="เลขที่ PR"><input id="qItem" class="mg-in l" placeholder="รายการสินค้า"><input id="qQty" class="mg-in xs" placeholder="จำนวน" inputmode="decimal"><input id="qUnit" class="mg-in xs" placeholder="หน่วย"><input id="qDue" type="date" class="mg-in s" title="กำหนดส่ง"><input id="qRm" class="mg-in m" placeholder="หมายเหตุ">${btn('＋ เพิ่มรายการ', 'o-quick', { p: 1 })}</div>` : ''}
       <div class="mg-bar"><input type="text" class="mg-in" id="mgOq" placeholder="🔍 ค้นหา PR / รายการ / รหัส / หมายเหตุ" value="${esc(M.oq)}">${chips(M.ost, [['all', 'ทั้งหมด'], ['wait', 'รอส่ง'], ['bd', 'เลยกำหนด'], ['ok', 'นำส่งแล้ว']], 'o-st')}
@@ -721,6 +792,8 @@
     else if (t.id === 'mgDq') { M.dq = t.value; keepFocus(t); }
     else if (t.id === 'mgOq') { M.oq = t.value; keepFocus(t); }
     else if (t.id === 'mgOd') { M.odept = t.value; render(); }
+    else if (t.id === 'fPhotoIn') { const f = t.files[0]; t.value = ''; if (f) shrinkImg(f, 640, 480, 0.8, true).then(p => { M.fkForm.photo = p; $('fPhoto').innerHTML = `<img src="${p}" alt="">`; }).catch(() => toast('อ่านรูปไม่ได้', true)); }
+    else if (t.id === 'fRecIn') { const fs = [...t.files].slice(0, 4 - M.fkForm.receive_photos.length); t.value = ''; if (fs.length) Promise.all(fs.map(f => shrinkImg(f, 960, 720, 0.75, false))).then(ps => { M.fkForm.receive_photos.push(...ps); fkRecRender(); }).catch(() => toast('อ่านรูปไม่ได้', true)); }
     else if (M.cat === 'F' && M.fkForm && t.closest('.mg-split')) updateSignPreview();
     else if (M.cat === 'D' && M.docForm && t.closest('.mg-split')) {
       if (t.id === 'dPick' || t.id === 'dIssue') { const prev = M.docForm.pick; readDocForm(); if (t.id === 'dPick' && t.value === 'custom' && prev === 'all') M.docForm.sel = M.emp.filter(e => e.status === 'Active').map(e => e.id); render(); }
@@ -743,6 +816,14 @@
       case 'e-st': M.est = v; render(); break;
       case 'e-view': empView(byId(M.emp, id)); break;
       case 'f-view': fkView(byId(M.fk, id)); break;
+      case 'fb-open': fbOpen(); break;
+      case 'fb-who': M.fb.who = v; M.fb.q = ''; if ($('fbQ')) $('fbQ').value = ''; if (v === 'all') M.fb.sel = new Set(M.fk.map(f => String(f.id))); fbRefresh(); break;
+      case 'fb-all': { const q = (M.fb.q || '').trim().toLowerCase(); M.fk.filter(f => !q || (f.name + ' ' + (f.fuel || '')).toLowerCase().includes(q)).forEach(f => M.fb.sel.add(String(f.id))); fbRefresh(); break; }
+      case 'fb-none': M.fb.sel.clear(); fbRefresh(); break;
+      case 'fb-print': { const l = fbPeople(); if (l.length) printSigns(l); break; }
+      case 'fk-zoom': { const f = byId(M.fk, id); const src = f && (v === 'main' ? f.photo : (f.receive_photos || [])[+v]); if (src) lightbox(src); break; }
+      case 'f-nophoto': M.fkForm.photo = null; $('fPhoto').innerHTML = '<span>ยังไม่มีรูป</span>'; break;
+      case 'f-recdel': M.fkForm.receive_photos.splice(+v, 1); fkRecRender(); break;
       case 'd-view': docView(byId(M.docs, id)); break;
       case 'o-view': ordView(byId(M.ord, id)); break;
       case 'e-add': empForm(); break;
@@ -761,8 +842,8 @@
       case 'bd-type': { M.bdT = v; const e = byId(M.emp, +$('bdSeg').dataset.id) || byId(M.emp, $('bdSeg').dataset.id); $('bdPv').innerHTML = bdScale(e, v === 'plain'); document.querySelectorAll('#bdSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); break; }
       case 'e-print': printBadge(byId(M.emp, id), $('bdTwice') && $('bdTwice').checked, M.bdT === 'plain'); break;
       // รถ
-      case 'f-add': M.fkForm = { name: '', lift_lines: [] }; render(); break;
-      case 'f-edit': M.fkForm = { ...byId(M.fk, id) }; render(); break;
+      case 'f-add': M.fkForm = { name: '', lift_lines: [], photo: null, receive_photos: [] }; render(); break;
+      case 'f-edit': M.fkForm = { ...byId(M.fk, id) }; M.fkForm.receive_photos = [...(M.fkForm.receive_photos || [])]; render(); break;
       case 'f-back': M.fkForm = null; render(); break;
       case 'f-save': if (await fkSave()) { render(); } break;
       case 'f-print': printSign(byId(M.fk, id)); break;
