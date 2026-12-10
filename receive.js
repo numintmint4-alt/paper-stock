@@ -156,7 +156,7 @@ async function ensureReceiveFresh(receiveDate, opts = {}) {
   try {
     const [poRes, recRes] = await Promise.all([
       supabase.from('purchase_orders').select('po_no').eq('ref_receive', receiveDate).in('status', ['saved', 'sent']),
-      supabase.from('po_receive').select('po_no').eq('po_date', receiveDate)
+      supabase.from('po_receive').select('po_no, grade, gram, size, quantity, kg_total, price').eq('po_date', receiveDate)
     ]);
     if (poRes.error) throw poRes.error;
     if (recRes.error) throw recRes.error;
@@ -176,6 +176,16 @@ async function ensureReceiveFresh(receiveDate, opts = {}) {
 
     let same = poSet.size === recSet.size;
     if (same) for (const n of poSet) { if (!recSet.has(n)) { same = false; break; } }
+
+    // ซ่อมตัวเอง: ถ้าทุกแถวซ้ำกันเป็นคู่ (เช่น ถูกใส่ซ้อน 2 ชุด) ให้ดึงใหม่
+    if (same && (recRes.data || []).length >= 2) {
+      const cnt = {};
+      (recRes.data || []).forEach(r => {
+        const k = [r.po_no, r.grade, r.gram, r.size, r.quantity, r.kg_total, r.price].join('|');
+        cnt[k] = (cnt[k] || 0) + 1;
+      });
+      if (Object.values(cnt).every(n => n % 2 === 0)) same = false;
+    }
     if (same) return { ok: true, synced: false };
 
     const r = await fetchFromPO(receiveDate, opts);
@@ -252,7 +262,17 @@ async function renderReceive() {
   }
 }
 
-async function fetchFromPO(receiveDate, opts = {}) {
+// กันซิงก์ซ้อนกัน: หลายหน้า (รายงาน/Stock Alert/Forecast) เรียกดึง PO วันเดียวกันพร้อมกันแล้วแถวถูกใส่ซ้ำ 2 ชุด
+// ถ้ากำลังดึงวันนั้นอยู่ ให้ทุกคนรอผลของรอบเดียวกัน
+const _poFetchInflight = {};
+function fetchFromPO(receiveDate, opts = {}) {
+  if (_poFetchInflight[receiveDate]) return _poFetchInflight[receiveDate];
+  const p = _fetchFromPOImpl(receiveDate, opts).finally(() => { delete _poFetchInflight[receiveDate]; });
+  _poFetchInflight[receiveDate] = p;
+  return p;
+}
+
+async function _fetchFromPOImpl(receiveDate, opts = {}) {
   const { silent = false } = opts;
 
   try {
@@ -311,6 +331,17 @@ async function fetchFromPO(receiveDate, opts = {}) {
     });
 
     if (importErr) throw importErr;
+
+    // ตรวจซ้ำ: ถ้าจำนวนแถวในตารางไม่เท่ากับที่ใส่ (มีใครใส่ซ้อนจากอีกเครื่อง) ให้ลบแล้วใส่ใหม่อีกครั้ง
+    try {
+      const { count } = await supabase.from('po_receive').select('po_no', { count: 'exact', head: true }).eq('po_date', receiveDate);
+      if (count != null && count !== payload.length) {
+        console.warn('[fetchFromPO] พบแถวไม่ตรง', count, 'vs', payload.length, '→ ดึงซ้ำ');
+        await supabase.from('po_receive').delete().eq('po_date', receiveDate);
+        const { error: e2 } = await supabase.rpc('import_po_receive', { rows: payload, p_po_date: receiveDate });
+        if (e2) throw e2;
+      }
+    } catch (e) { console.warn('[fetchFromPO] verify:', e); }
 
     if (!silent) {
       showToast(`✅ ดึงข้อมูลจาก PO สำเร็จ — ${importResult?.inserted || payload.length} รายการ`, 'ok', 3000);
