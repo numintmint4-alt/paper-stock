@@ -151,16 +151,17 @@
   .bd .ph.no{display:flex;align-items:center;justify-content:center;color:#7a8aa6;font-size:20px;text-align:center}
   .bd .rb{position:absolute;left:236px;top:22px;background:#0b2a66;color:#fff;padding:6px 52px 6px 18px;font-size:25px;font-weight:800;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%)}
   .bd .tx{position:absolute;left:236px;top:84px;right:14px;color:#0b2a66;font-weight:800;line-height:1.4}
-  .bd .tx b{display:block;font-size:30px;margin-bottom:4px}.bd .tx div{font-size:21px;font-weight:700;line-height:1.4}`;
-  function badgeHTML(e) {
+  .bd .tx b{display:block;font-size:30px;margin-bottom:4px}.bd .tx div{font-size:21px;font-weight:700;line-height:1.4}
+  .bd.plain .tx{top:60px}.bd.plain .tx b{font-size:36px;margin-bottom:8px}`;
+  function badgeHTML(e, plain) {
     const pos = e.badge_position || e.position || '';
-    return `<div class="bd">${e.photo ? `<div class="ph"><img src="${esc(e.photo)}" alt=""></div>` : '<div class="ph no">ยังไม่มีรูป<br>(อัปโหลดในหน้าแก้ไข)</div>'}
-      <div class="rb">👤 ผู้รับผิดชอบ</div>
+    return `<div class="bd${plain ? ' plain' : ''}">${e.photo ? `<div class="ph"><img src="${esc(e.photo)}" alt=""></div>` : '<div class="ph no">ยังไม่มีรูป<br>(อัปโหลดในหน้าแก้ไข)</div>'}
+      ${plain ? '' : '<div class="rb">👤 ผู้รับผิดชอบ</div>'}
       <div class="tx"><b>${esc(e.full_name)}</b><div>ตำแหน่ง ${esc(pos)}</div><div>แผนกคลังลูกกระดาษ</div><div>ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`;
   }
-  function printBadge(e, twice) {
-    const one = `<div class="row">${badgeHTML(e)}</div>`;
-    printDoc('ป้ายพนักงาน ' + e.full_name,
+  function printBadge(e, twice, plain) {
+    const one = `<div class="row">${badgeHTML(e, plain)}</div>`;
+    printDoc((plain ? 'ป้ายพนักงาน ' : 'ป้ายผู้รับผิดชอบ ') + e.full_name,
       PRINT_BASE + '@page{size:A4 portrait;margin:10mm}.row{margin:0 0 8mm;page-break-inside:avoid}' + BADGE_CSS,
       twice ? one + one : one);
   }
@@ -272,11 +273,11 @@
       <td class="c nw">${esc(e.phone || '-')}</td>
       <td class="c">${ch(e.status === 'Active' ? 'ok' : 'gr', esc(e.status))}</td>
       <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="e-edit" data-id="${e.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="e-del" data-id="${e.id}">🗑</button>` : '<span class="mg-dim">—</span>'}</td>
-      <td class="c nw">${e.is_driver ? `<button type="button" class="mg-pb" data-act="e-badge" data-id="${e.id}">🖨 พิมพ์ป้าย</button>` : '<span class="mg-dim">—</span>'}</td>
+      <td class="c nw"><button type="button" class="mg-pb" data-act="e-badge" data-id="${e.id}">🖨 พิมพ์ป้าย</button></td>
       </tr>`).join('');
     const pct = M.emp.length ? Math.round(act * 100 / M.emp.length) : 0;
     return head('👥 รายชื่อพนักงาน', 'พนักงานแผนกคลังลูกกระดาษ', '') +
-      `<div class="mg-k4">${kpi2(SVG.us, M.emp.length, 'พนักงานทั้งหมด', '#1d56c8', '#e8f0ff')}${kpi2(SVG.ok, act, `Active · ${pct}%`, '#0b8a5e', '#e2f8ef', pct)}${kpi2(SVG.fk, dr, 'พนักงานขับรถ (พิมพ์ป้ายได้)', '#d9731a', '#fff1e0')}${kpi2(SVG.pa, M.emp.length - act, 'Inactive', '#64748b', '#eef1f6')}</div>
+      `<div class="mg-k4">${kpi2(SVG.us, M.emp.length, 'พนักงานทั้งหมด', '#1d56c8', '#e8f0ff')}${kpi2(SVG.ok, act, `Active · ${pct}%`, '#0b8a5e', '#e2f8ef', pct)}${kpi2(SVG.fk, dr, 'พนักงานขับรถ', '#d9731a', '#fff1e0')}${kpi2(SVG.pa, M.emp.length - act, 'Inactive', '#64748b', '#eef1f6')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgEq" placeholder="🔍 ค้นหา ชื่อ / รหัส / ตำแหน่ง" value="${esc(M.eq)}">
         ${chips(M.est, [['Active', 'Active'], ['Inactive', 'Inactive'], ['all', 'ทั้งหมด']], 'e-st')}
         <div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'e-xl')}${admin() ? btn('＋ เพิ่มพนักงาน', 'e-add', { p: 1 }) : ''}</div></div>
@@ -301,7 +302,7 @@
         ${it(SVG.id, 'ตำแหน่งที่แสดงบนป้าย', esc(e.badge_position || e.position || '-'))}</div>
         <div class="mg-sbl"><small>ประวัติพนักงาน</small><div>${e.history ? esc(e.history).replace(/\n/g, '<br>') : '—'}</div></div>
         <div class="mg-sbl"><small>โน้ต</small><div>${e.note ? esc(e.note).replace(/\n/g, '<br>') : '—'}</div></div></div>
-      <div class="mg-sf"><span class="mg-sn">ดูข้อมูลอย่างเดียว</span>${btn('ปิด', 'close')}${admin() ? btn('✎ แก้ไข', 'e-edit', { p: 1, id: e.id }) : ''}${e.is_driver ? btn('🖨 พิมพ์ป้ายพนักงาน', 'e-badge', { cls: 'o', id: e.id }) : ''}</div>`, true, 'nop');
+      <div class="mg-sf"><span class="mg-sn">ดูข้อมูลอย่างเดียว</span>${btn('ปิด', 'close')}${admin() ? btn('✎ แก้ไข', 'e-edit', { p: 1, id: e.id }) : ''}${btn('🖨 พิมพ์ป้าย', 'e-badge', { cls: 'o', id: e.id })}</div>`, true, 'nop');
   }
   function empForm(e) {
     e = e || { status: 'Active' };
@@ -316,7 +317,7 @@
           ${field('ตำแหน่ง', `<input id="ePos" value="${esc(e.position || '')}">`, 'full')}
           ${field('วันที่เริ่มงาน', `<input type="date" id="eStart" value="${esc(e.start_date || '')}">`)}${field('วันเกิด', `<input type="date" id="eBirth" value="${esc(e.birth_date || '')}">`)}
           ${field('เบอร์ติดต่อ', `<input id="ePhone" value="${esc(e.phone || '')}">`)}
-          <div class="mg-f mg-chk"><label><input type="checkbox" id="eDrv"${e.is_driver ? ' checked' : ''}> พนักงานขับรถ (พิมพ์ป้ายพนักงานได้)</label></div>
+          <div class="mg-f mg-chk"><label><input type="checkbox" id="eDrv"${e.is_driver ? ' checked' : ''}> พนักงานขับรถ (พิมพ์ป้ายผู้รับผิดชอบได้)</label></div>
           ${field('ตำแหน่งที่แสดงบนป้าย (ไม่บังคับ — ว่าง = ใช้ตำแหน่งปกติ)', `<input id="eBadge" value="${esc(e.badge_position || '')}" placeholder="เช่น เจ้าหน้าที่ป้อนลูกกระดาษ">`, 'full')}
           ${field('ประวัติพนักงาน', `<textarea id="eHist" rows="2">${esc(e.history || '')}</textarea>`, 'full')}
           ${field('โน้ต', `<textarea id="eNote" rows="2">${esc(e.note || '')}</textarea>`, 'full')}
@@ -358,10 +359,13 @@
     const ok = await dbRun(id ? supabase.from('mg_employees').update(row).eq('id', id) : supabase.from('mg_employees').insert(row), 'บันทึกแล้ว');
     if (ok) { closeModal(); await reload('E'); render(); }
   }
+  const bdScale = (e, plain) => `<div class="mg-scale" style="width:440px;height:${Math.round(280 * 440 / 661)}px"><div style="transform:scale(${440 / 661});transform-origin:0 0;width:661px"><style>${BADGE_CSS}</style>${badgeHTML(e, plain)}</div></div>`;
   function badgeModal(e) {
-    openModal(`<h4>🖨 ป้ายพนักงานขับรถ · ${esc(e.full_name)}</h4>
-      <div class="mg-pvbox"><div class="mg-scale" style="width:440px;height:${Math.round(280 * 440 / 661)}px"><div style="transform:scale(${440 / 661});transform-origin:0 0;width:661px"><style>${BADGE_CSS}</style>${badgeHTML(e)}</div></div></div>
-      <p class="mg-hint">ขนาด 175 × 74 มม. ตรงกับช่องว่างบนป้ายมาตรฐานรถ (กระดาษ A4) · ตัดแล้วนำไปแปะบนป้ายรถคันที่ขับได้เลย · ข้อมูลดึงจากทะเบียนพนักงาน</p>
+    M.bdT = e.is_driver ? 'resp' : 'plain';
+    openModal(`<h4>🖨 พิมพ์ป้าย · ${esc(e.full_name)}</h4>
+      <div class="mg-bdseg" id="bdSeg" data-id="${e.id}">${e.is_driver ? `<button type="button" data-act="bd-type" data-v="resp" class="${M.bdT === 'resp' ? 'on' : ''}">ป้ายผู้รับผิดชอบ (ติดบนป้ายรถ)</button>` : ''}<button type="button" data-act="bd-type" data-v="plain" class="${M.bdT === 'plain' ? 'on' : ''}">ป้ายพนักงาน (ไม่มีหัวข้อ)</button></div>
+      <div class="mg-pvbox" id="bdPv">${bdScale(e, M.bdT === 'plain')}</div>
+      <p class="mg-hint">ขนาด 175 × 74 มม. (กระดาษ A4) · เลือกแบบเดียวต่อการพิมพ์หนึ่งครั้ง · ข้อมูลดึงจากทะเบียนพนักงาน</p>
       <div class="mg-mdl-ft"><label class="mg-chk2"><input type="checkbox" id="bdTwice"> พิมพ์ 2 ใบ (สำรอง)</label>${btn('ปิด', 'close')}${btn('⬇ บันทึก PDF', 'e-print', { id: e.id })}${btn('🖨 พิมพ์ป้าย', 'e-print', { p: 1, id: e.id })}</div>
       <p class="mg-hint s">หมายเหตุ: ปุ่ม "บันทึก PDF" เปิดหน้าต่างพิมพ์ของเบราว์เซอร์ ให้เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"</p>`, true);
   }
@@ -646,7 +650,8 @@
       case 'e-del': { const e = byId(M.emp, id); if (e && confirm(`ลบพนักงาน "${e.full_name}" ?\n(ถ้าแค่ลาออก แนะนำให้เปลี่ยนสถานะเป็น Inactive แทน)`) && await dbRun(supabase.from('mg_employees').delete().eq('id', e.id), 'ลบแล้ว')) { await reload('E'); render(); } break; }
       case 'e-xl': exportXlsx(M.emp.map(e => ({ 'รหัส': e.emp_code, 'ชื่อ-สกุล': e.full_name, 'ตำแหน่ง': e.position, 'สถานะ': e.status, 'วันที่เริ่มงาน': thai(e.start_date), 'อายุงาน': ymd(e.start_date, 0, e.end_date || null), 'วันที่สิ้นสุดการทำงาน': thai(e.end_date), 'วันเกิด': thai(e.birth_date), 'อายุ': ymd(e.birth_date, 1), 'เบอร์ติดต่อ': e.phone })), 'รายชื่อพนักงาน', 'พนักงาน'); break;
       case 'e-badge': badgeModal(byId(M.emp, id)); break;
-      case 'e-print': printBadge(byId(M.emp, id), $('bdTwice') && $('bdTwice').checked); break;
+      case 'bd-type': { M.bdT = v; const e = byId(M.emp, +$('bdSeg').dataset.id) || byId(M.emp, $('bdSeg').dataset.id); $('bdPv').innerHTML = bdScale(e, v === 'plain'); document.querySelectorAll('#bdSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); break; }
+      case 'e-print': printBadge(byId(M.emp, id), $('bdTwice') && $('bdTwice').checked, M.bdT === 'plain'); break;
       // รถ
       case 'f-add': M.fkForm = { name: '', lift_lines: [] }; render(); break;
       case 'f-edit': M.fkForm = { ...byId(M.fk, id) }; render(); break;
