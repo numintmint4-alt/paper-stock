@@ -645,10 +645,10 @@
         <div class="mg-hint s">"พิมพ์" เปิดหน้าต่างพิมพ์ ถ้าต้องการไฟล์ PDF ให้เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"</div></div></div></div>`;
   }
   const DOC_CSS = `
-  @page{size:A4 portrait;margin:8mm 0 12mm}
-  .dc{box-sizing:border-box;width:794px;padding:6px 56px 8px;color:#111;font-size:17px;line-height:1.6}
-  .dc .no{text-align:right;font-size:16px;line-height:1.5}.dc h2{text-align:center;margin:10px 0 4px;font-size:30px;color:#0b2a66}
-  .dc .sb{text-align:center;font-weight:700;font-size:19px;margin-bottom:14px}.dc .to{margin-bottom:10px;font-size:18px}.dc p{margin:0 0 10px;text-indent:36px;white-space:pre-wrap}
+  @page{size:A4 portrait;margin:5mm 0 10mm}
+  .dc{box-sizing:border-box;width:794px;padding:0 56px 8px;color:#111;font-size:17px;line-height:1.6}
+  .dc .no{text-align:right;font-size:15px;line-height:1.3}.dc h2{text-align:center;margin:2px 0 2px;font-size:28px;line-height:1.3;color:#0b2a66}
+  .dc .sb{text-align:center;font-weight:700;font-size:19px;margin-bottom:8px}.dc .to{margin-bottom:10px;font-size:18px}.dc p{margin:0 0 10px;text-indent:36px;white-space:pre-wrap}
   .dc .att{display:block;margin:12px auto;max-width:100%;max-height:760px;width:auto;height:auto;border:1px solid #c9ced8;page-break-inside:avoid;break-inside:avoid}.dc .att.half{max-height:380px}
   .dc .ak{font-weight:700;margin:10px 0 0;page-break-after:avoid}
   .dc .sl{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 14px}.dc .sl div{text-align:center;font-size:14px;line-height:1.35;page-break-inside:avoid;break-inside:avoid}.dc .sl span{display:block;border-bottom:1px dotted #444;height:32px;margin-bottom:2px}
@@ -662,7 +662,7 @@
     const sig = (d.sig_style || 'lines') === 'lines'
       ? `<div class="ak">ลงชื่อรับทราบ</div><div class="sl">${rows.map(n => `<div><span></span>${esc(n)}</div>`).join('')}</div>`
       : `<table><thead><tr><th style="width:56px">ที่</th><th>ชื่อ-สกุล</th><th style="width:270px">ลายมือชื่อ</th></tr></thead><tbody>${rows.map((n, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(n)}</td><td></td></tr>`).join('')}</tbody></table>`;
-    return `<div class="dc"><div class="no">เลขที่ ${esc(d.no)}<br>วันที่ ${thaiLong(d.issue_date)}</div>
+    return `<div class="dc"><div class="no">เลขที่ ${esc(d.no)} &nbsp;&nbsp; วันที่ ${thaiLong(d.issue_date)}</div>
       <h2>บันทึกรับทราบ</h2><div class="sb">เรื่อง ${esc(d.subject || '………………………………')}</div>
       ${d.to_text ? `<div class="to"><b>ถึง</b> ${esc(d.to_text)}</div>` : ''}
       ${paras.map(t => `<p>${esc(t)}</p>`).join('')}
