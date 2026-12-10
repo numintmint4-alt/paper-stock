@@ -634,7 +634,7 @@
             <div class="mg-hint s">ภาพยาวเกินหน้าเดียวระบบจะต่อหน้าถัดไปให้เอง</div>` : ''}</div>
         <div class="mg-cd"><h4>ผู้ต้องเซ็นรับทราบ <small id="dSelN">(${sel.length} คน)</small></h4>
           <select id="dPick"><option value="all"${d.pick === 'all' ? ' selected' : ''}>ทุกคนที่ Active (${act.length} คน)</option><option value="custom"${d.pick === 'custom' ? ' selected' : ''}>เลือกเฉพาะบางคน</option></select>
-          <div class="mg-lbl2">รูปแบบช่องลงชื่อ</div>${chips(d.sig_style || 'lines', [['lines', 'เส้นลงชื่อ 3 ช่องต่อแถว (ประหยัดที่)'], ['table', 'ตารางชื่อ-สกุล / ลายมือชื่อ']], 'd-sst')}
+          <div class="mg-lbl2">รูปแบบช่องลงชื่อ</div>${chips(d.sig_style || 'lines', [['lines', 'เส้นลงชื่อ 4 ช่องต่อแถว (ประหยัดที่)'], ['table', 'ตารางชื่อ-สกุล / ลายมือชื่อ']], 'd-sst')}
           ${d.pick === 'custom' ? `<div class="mg-pick">${act.map(e => `<label><input type="checkbox" class="dSel" value="${e.id}"${sel.includes(e.id) ? ' checked' : ''}> ${esc(e.full_name)}</label>`).join('')}</div>` : ''}</div>
         <div class="mg-cd"><h4>ผู้ลงนามท้ายเอกสาร</h4><datalist id="dSigList"><option value="หัวหน้าแผนกคลังลูกกระดาษ"><option value="ผู้จัดการฝ่ายวางแผนและผลิตแผ่น"><option value="ผู้จัดการฝ่ายบุคคล"><option value="เจ้าหน้าที่ความปลอดภัย (จป.)"></datalist>
           ${d.signers.map((s, i) => `<div class="mg-sig"><input class="dSigT" list="dSigList" data-i="${i}" value="${esc(s.title)}" placeholder="ตำแหน่ง / หน่วยงาน"><input class="dSigN" data-i="${i}" value="${esc(s.name || '')}" placeholder="ชื่อ (ไม่บังคับ)"><button type="button" class="mg-ib d" data-act="d-sigdel" data-id="${i}">✕</button></div>`).join('')}
@@ -645,13 +645,13 @@
         <div class="mg-hint s">"พิมพ์" เปิดหน้าต่างพิมพ์ ถ้าต้องการไฟล์ PDF ให้เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"</div></div></div></div>`;
   }
   const DOC_CSS = `
-  @page{size:A4 portrait;margin:12mm 0 14mm}
-  .dc{box-sizing:border-box;width:794px;padding:34px 64px 10px;color:#111;font-size:17px;line-height:1.6}
-  .dc .no{text-align:right;font-size:16px;line-height:1.5}.dc h2{text-align:center;margin:22px 0 6px;font-size:30px;color:#0b2a66}
+  @page{size:A4 portrait;margin:8mm 0 12mm}
+  .dc{box-sizing:border-box;width:794px;padding:6px 56px 8px;color:#111;font-size:17px;line-height:1.6}
+  .dc .no{text-align:right;font-size:16px;line-height:1.5}.dc h2{text-align:center;margin:10px 0 4px;font-size:30px;color:#0b2a66}
   .dc .sb{text-align:center;font-weight:700;font-size:19px;margin-bottom:14px}.dc .to{margin-bottom:10px;font-size:18px}.dc p{margin:0 0 10px;text-indent:36px;white-space:pre-wrap}
   .dc .att{display:block;margin:12px auto;max-width:100%;max-height:760px;width:auto;height:auto;border:1px solid #c9ced8;page-break-inside:avoid;break-inside:avoid}.dc .att.half{max-height:380px}
-  .dc .ak{font-weight:700;margin:14px 0 4px;page-break-after:avoid}
-  .dc .sl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 22px}.dc .sl div{text-align:center;font-size:15px;line-height:1.4;page-break-inside:avoid;break-inside:avoid}.dc .sl span{display:block;border-bottom:1px dotted #444;height:44px;margin-bottom:3px}
+  .dc .ak{font-weight:700;margin:10px 0 0;page-break-after:avoid}
+  .dc .sl{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 14px}.dc .sl div{text-align:center;font-size:14px;line-height:1.35;page-break-inside:avoid;break-inside:avoid}.dc .sl span{display:block;border-bottom:1px dotted #444;height:32px;margin-bottom:2px}
   .dc table{width:100%;border-collapse:collapse;margin-top:8px;font-size:17px}.dc th{background:#eaf0fb;border:1px solid #556;padding:6px;color:#0b2a66}
   .dc td{border:1px solid #556;padding:0 10px;height:36px}.dc tr{page-break-inside:avoid}.dc thead{display:table-header-group}
   .dc .sgs{display:flex;justify-content:space-around;gap:20px;margin-top:40px;page-break-inside:avoid;flex-wrap:wrap}
