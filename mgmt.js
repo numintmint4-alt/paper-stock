@@ -282,17 +282,16 @@
       <td class="c nw">${esc(e.phone || '-')}</td>
       <td class="c">${ch(e.status === 'Active' ? 'ok' : 'gr', esc(e.status))}</td>
       <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="e-edit" data-id="${e.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="e-del" data-id="${e.id}">🗑</button>` : '<span class="mg-dim">—</span>'}</td>
-      <td class="c nw"><button type="button" class="mg-pb" data-act="e-badge" data-id="${e.id}">🖨 พิมพ์ป้าย</button></td>
       </tr>`).join('');
     const pct = M.emp.length ? Math.round(act * 100 / M.emp.length) : 0;
     return head('👥 รายชื่อพนักงาน', 'พนักงานแผนกคลังลูกกระดาษ', '') +
       `<div class="mg-k4">${kpi2(SVG.us, M.emp.length, 'พนักงานทั้งหมด', '#1d56c8', '#e8f0ff')}${kpi2(SVG.ok, act, `Active · ${pct}%`, '#0b8a5e', '#e2f8ef', pct)}${kpi2(SVG.fk, dr, 'พนักงานขับรถ', '#d9731a', '#fff1e0')}${kpi2(SVG.pa, M.emp.length - act, 'Inactive', '#64748b', '#eef1f6')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgEq" placeholder="🔍 ค้นหา ชื่อ / รหัส / ตำแหน่ง" value="${esc(M.eq)}">
         ${chips(M.est, [['Active', 'Active'], ['Inactive', 'Inactive'], ['all', 'ทั้งหมด']], 'e-st')}
-        <div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'e-xl')}${admin() ? btn('＋ เพิ่มพนักงาน', 'e-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:120px"><col style="width:100px"><col style="width:140px"></colgroup>
-        <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c">จัดการ</th><th class="c th-o">ป้ายพนักงาน</th></tr></thead>
-        <tbody>${trs || '<tr><td colspan="7" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
+        <div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'e-xl')}${btn('🖨 ป้ายพนักงาน', 'bm-open', { cls: 'bm' })}${admin() ? btn('＋ เพิ่มพนักงาน', 'e-add', { p: 1 }) : ''}</div></div>
+      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:120px"><col style="width:130px"></colgroup>
+        <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c th-o">จัดการ</th></tr></thead>
+        <tbody>${trs || '<tr><td colspan="6" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.emp.length} คน · คลิกที่แถวเพื่อดูรายละเอียด</div>`;
   }
   function empView(e) {
@@ -367,6 +366,58 @@
       phone: g('ePhone') || null, is_driver: $('eDrv').checked, badge_position: g('eBadge') || null, photo: M._photo || null, history: g('eHist') || null, note: g('eNote') || null };
     const ok = await dbRun(id ? supabase.from('mg_employees').update(row).eq('id', id) : supabase.from('mg_employees').insert(row), 'บันทึกแล้ว');
     if (ok) { closeModal(); await reload('E'); render(); }
+  }
+  // ═════════ พิมพ์ป้ายหลายคน ═════════
+  function bmPeople() {
+    const b = M.bm, q = (b.q || '').trim().toLowerCase();
+    const act = M.emp.filter(e => e.status === 'Active');
+    if (b.who === 'all') return act;
+    if (b.who === 'drv') return act.filter(e => e.is_driver);
+    return M.emp.filter(e => b.sel.has(String(e.id)));
+  }
+  function bmListHTML() {
+    const b = M.bm, q = (b.q || '').trim().toLowerCase();
+    const src = M.emp.filter(e => e.status === 'Active' && (!q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q)));
+    return src.map(e => `<label class="bm-r"><input type="checkbox" class="bmSel" data-id="${e.id}"${b.sel.has(String(e.id)) ? ' checked' : ''}><b>${esc(e.full_name)}</b><span>${esc(e.position || '')}</span></label>`).join('') || '<div class="mg-none" style="padding:16px;text-align:center;color:#64748b">ไม่พบรายชื่อ</div>';
+  }
+  function bmRefresh() {
+    const b = M.bm, n = bmPeople().length, tw = $('bdTwice') && $('bdTwice').checked ? 2 : 1;
+    document.querySelectorAll('#bmType button').forEach(x => x.classList.toggle('on', x.dataset.v === b.type));
+    document.querySelectorAll('#bmWho button').forEach(x => x.classList.toggle('on', x.dataset.v === b.who));
+    const sel = b.who === 'sel';
+    $('bmPick').style.display = sel ? '' : 'none';
+    if (sel) $('bmLst').innerHTML = bmListHTML();
+    const tot = n * tw;
+    $('bmSm').innerHTML = `จะพิมพ์ <b>${tot} ใบ</b> · ${b.type === 'plain' ? 'ป้ายพนักงาน' : 'ป้ายผู้รับผิดชอบ'} · ${Math.ceil(tot / 3) || 0} หน้า A4`;
+    document.querySelectorAll('#mgMdl [data-act="bm-print"]').forEach(x => { x.disabled = !n; x.style.opacity = n ? '' : '.5'; });
+  }
+  function bmOpen() {
+    const nAct = M.emp.filter(e => e.status === 'Active').length, nDrv = M.emp.filter(e => e.status === 'Active' && e.is_driver).length;
+    M.bm = { type: 'plain', who: 'sel', q: '', sel: new Set() };
+    openModal(`<h4>🖨 พิมพ์ป้ายพนักงานหลายคน</h4>
+      <p class="mg-hint" style="margin:0 0 6px">พิมพ์ป้ายแบบเดียวกันให้ทุกคนที่เลือก · กระดาษ A4 หน้าละ 3 ใบ</p>
+      <div class="bm-st"><i>1</i>เลือกแบบป้าย (ใช้แบบเดียวกันทั้งหมด)</div>
+      <div class="mg-bdseg" id="bmType"><button type="button" data-act="bm-type" data-v="plain">ป้ายพนักงาน (ไม่มีหัวข้อ)</button><button type="button" data-act="bm-type" data-v="resp">ป้ายผู้รับผิดชอบ (ติดบนป้ายรถ)</button></div>
+      <div class="bm-st"><i>2</i>เลือกคนที่จะพิมพ์</div>
+      <div class="mg-bdseg" id="bmWho"><button type="button" data-act="bm-who" data-v="all">ทั้งหมด (Active ${nAct} คน)</button><button type="button" data-act="bm-who" data-v="sel">เลือกรายคน</button><button type="button" data-act="bm-who" data-v="drv">พนักงานขับรถ (${nDrv} คน)</button></div>
+      <div id="bmPick"><div class="bm-tb"><input type="text" id="bmQ" placeholder="🔍 ค้นหาชื่อ / รหัส"><u data-act="bm-all">เลือกทั้งหมด</u><u data-act="bm-none">ล้างที่เลือก</u></div><div class="bm-lst" id="bmLst"></div></div>
+      <div class="bm-sm" id="bmSm"></div>
+      <div class="mg-mdl-ft"><label class="mg-chk2"><input type="checkbox" id="bdTwice"> พิมพ์ 2 ชุด (สำรอง)</label>${btn('ปิด', 'close')}<button type="button" class="mg-btn" data-act="bm-print" data-pdf="1">⬇ บันทึก PDF</button><button type="button" class="mg-btn p" data-act="bm-print">🖨 พิมพ์ป้าย</button></div>
+      <p class="mg-hint s">หมายเหตุ: ปุ่ม "บันทึก PDF" เปิดหน้าต่างพิมพ์ของเบราว์เซอร์ ให้เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"</p>`, true);
+    const w = $('mgMdl');
+    w.addEventListener('input', e => { if (e.target.id === 'bmQ') { M.bm.q = e.target.value; $('bmLst').innerHTML = bmListHTML(); } });
+    w.addEventListener('change', e => {
+      const t = e.target;
+      if (t.classList.contains('bmSel')) { t.checked ? M.bm.sel.add(String(t.dataset.id)) : M.bm.sel.delete(String(t.dataset.id)); bmRefresh(); }
+      else if (t.id === 'bdTwice') bmRefresh();
+    });
+    bmRefresh();
+  }
+  function printBadges(list, plain, twice) {
+    const cards = []; list.forEach(e => { cards.push(badgeHTML(e, plain)); if (twice) cards.push(badgeHTML(e, plain)); });
+    let html = '';
+    for (let i = 0; i < cards.length; i += 3) html += `<div class="pg">${cards.slice(i, i + 3).map(c => `<div class="row">${c}</div>`).join('')}</div>`;
+    printDoc(plain ? 'ป้ายพนักงาน' : 'ป้ายผู้รับผิดชอบ', PRINT_BASE + '@page{size:A4 portrait;margin:10mm}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}.row{margin:0 0 8mm;page-break-inside:avoid}' + BADGE_CSS, html);
   }
   const bdScale = (e, plain) => `<div class="mg-scale" style="width:440px;height:${Math.round(280 * 440 / 661)}px"><div style="transform:scale(${440 / 661});transform-origin:0 0;width:661px"><style>${BADGE_CSS}</style>${badgeHTML(e, plain)}</div></div>`;
   function badgeModal(e) {
@@ -658,6 +709,12 @@
       case 'e-nophoto': M._photo = null; $('mgPhoto').innerHTML = '<span>ยังไม่มีรูป</span>'; break;
       case 'e-del': { const e = byId(M.emp, id); if (e && confirm(`ลบพนักงาน "${e.full_name}" ?\n(ถ้าแค่ลาออก แนะนำให้เปลี่ยนสถานะเป็น Inactive แทน)`) && await dbRun(supabase.from('mg_employees').delete().eq('id', e.id), 'ลบแล้ว')) { await reload('E'); render(); } break; }
       case 'e-xl': exportXlsx(M.emp.map(e => ({ 'รหัส': e.emp_code, 'ชื่อ-สกุล': e.full_name, 'ตำแหน่ง': e.position, 'สถานะ': e.status, 'วันที่เริ่มงาน': thai(e.start_date), 'อายุงาน': ymd(e.start_date, 0, e.end_date || null), 'วันที่สิ้นสุดการทำงาน': thai(e.end_date), 'วันเกิด': thai(e.birth_date), 'อายุ': ymd(e.birth_date, 1), 'เบอร์ติดต่อ': e.phone })), 'รายชื่อพนักงาน', 'พนักงาน'); break;
+      case 'bm-open': bmOpen(); break;
+      case 'bm-type': M.bm.type = v; bmRefresh(); break;
+      case 'bm-who': M.bm.who = v; bmRefresh(); break;
+      case 'bm-all': { const q = (M.bm.q || '').trim().toLowerCase(); M.emp.filter(e => e.status === 'Active' && (!q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q))).forEach(e => M.bm.sel.add(String(e.id))); bmRefresh(); break; }
+      case 'bm-none': M.bm.sel.clear(); bmRefresh(); break;
+      case 'bm-print': { const l = bmPeople(); if (l.length) printBadges(l, M.bm.type === 'plain', $('bdTwice') && $('bdTwice').checked); break; }
       case 'e-badge': badgeModal(byId(M.emp, id)); break;
       case 'bd-type': { M.bdT = v; const e = byId(M.emp, +$('bdSeg').dataset.id) || byId(M.emp, $('bdSeg').dataset.id); $('bdPv').innerHTML = bdScale(e, v === 'plain'); document.querySelectorAll('#bdSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); break; }
       case 'e-print': printBadge(byId(M.emp, id), $('bdTwice') && $('bdTwice').checked, M.bdT === 'plain'); break;
