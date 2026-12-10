@@ -34,7 +34,7 @@
     { id: 'O', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>', t: 'รายการสั่งซื้อเพื่อติดตาม', s: 'งานที่ต้องตามต่อ' }
   ];
   const M = { cat: 'E', built: false, emp: [], fk: [], docs: [], ord: [], err: '',
-    eq: '', est: 'Active', oq: '', ost: 'all', odept: '', dq: '', dst: 'all', fq: '',
+    eq: '', est: 'Active', oq: '', ost: 'all', odept: '', dq: '', dst: 'all', fq: '', fst: 'all',
     fkForm: null, docForm: null };
 
   // ───────── ข้อความแจ้ง / หน้าต่างย่อย ─────────
@@ -328,7 +328,7 @@
     openModal(`<h4>${e.id ? 'แก้ไขพนักงาน' : 'เพิ่มพนักงาน'}</h4>
       <div class="mg-g3">
         <div class="mg-photo"><div class="mg-pv" id="mgPhoto">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : '<span>ยังไม่มีรูป</span>'}</div>
-          <label class="mg-btn">📷 เลือกรูป<input type="file" id="mgPhotoIn" accept="image/*" hidden></label><button type="button" class="mg-btn" data-act="e-nophoto">ลบรูป</button></div>
+          <label class="mg-btn">${SVG.cam} เลือกรูป<input type="file" id="mgPhotoIn" accept="image/*" hidden></label><button type="button" class="mg-btn" data-act="e-nophoto">ลบรูป</button></div>
         <div class="mg-g2">
           ${field('รหัสพนักงาน', `<input id="eCode" value="${esc(e.emp_code || '')}">`)}${field('สถานะ', `<select id="eSt"><option${e.status === 'Active' ? ' selected' : ''}>Active</option><option${e.status === 'Inactive' ? ' selected' : ''}>Inactive</option></select>`)}
           <div class="mg-f full" id="eEndBox"${e.status === 'Inactive' ? '' : ' style="display:none"'}><label>วันที่สิ้นสุดการทำงาน <span class="mg-req">* จำเป็นเมื่อเป็น Inactive</span></label><input type="date" id="eEnd" value="${esc(e.end_date || '')}"></div>
@@ -437,7 +437,8 @@
   // ═════════ 2) ทะเบียนรถโฟล์คลิฟท์ ═════════
   function viewFk() {
     const q = M.fq.trim().toLowerCase();
-    const rows = M.fk.filter(f => !q || (f.name + ' ' + (f.lift_lines || []).join(' ')).toLowerCase().includes(q));
+    const fkSt = f => M.fst === 'ds' ? /ดีเซล/.test(f.fuel || '') : M.fst === 'gs' ? /แก๊ส|เบนซิน/.test(f.fuel || '') : M.fst === 'np' ? !f.photo : true;
+    const rows = M.fk.filter(f => fkSt(f) && (!q || (f.name + ' ' + (f.lift_lines || []).join(' ')).toLowerCase().includes(q)));
     const nDs = M.fk.filter(f => /ดีเซล/.test(f.fuel || '')).length, nGs = M.fk.filter(f => /แก๊ส|เบนซิน/.test(f.fuel || '')).length;
     const nNoPh = M.fk.filter(f => !f.photo).length;
     const trs = rows.map(f => `<tr class="mg-row" data-act="f-view" data-id="${f.id}" title="คลิกเพื่อดูรายละเอียด">
@@ -445,9 +446,9 @@
       <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="f-edit" data-id="${f.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="f-del" data-id="${f.id}">🗑</button>` : '<span class="mg-dim">—</span>'}</td></tr>`).join('');
     return head(SVG.fk + ' ทะเบียนรถโฟล์คลิฟท์', 'กรอกรายละเอียดรถ แล้วพิมพ์ป้ายมาตรฐานพิกัดการยกน้ำหนักได้เลย', '') +
       `<div class="mg-k4">${kpi2(SVG.fk, M.fk.length, 'รถทั้งหมด', '#1d56c8', '#e8f0ff', null, 'คัน')}${kpi2(SVG.gas, nDs, 'เชื้อเพลิงดีเซล', '#d9731a', '#fff1e0', null, 'คัน')}${kpi2(SVG.ok, nGs, 'แก๊ส / เบนซิน', '#0b8a5e', '#e2f8ef', null, 'คัน')}${kpi2(SVG.cam, nNoPh, 'ยังไม่มีรูปรถ', '#64748b', '#eef1f6', null, 'คัน')}</div>
-      <div class="mg-bar"><input type="text" class="mg-in" id="mgFq" placeholder="🔍 ค้นหา ชื่อรถ / พิกัด" value="${esc(M.fq)}"><div class="mg-bar-r e">${btn('⬇ ส่งออก Excel', 'f-xl')}${btn('🖨 พิมพ์ป้าย', 'fb-open', { cls: 'bm' })}${admin() ? btn('＋ เพิ่มรถ', 'f-add', { p: 1 }) : ''}</div></div>
+      <div class="mg-bar"><input type="text" class="mg-in" id="mgFq" placeholder="🔍 ค้นหา ชื่อรถ / พิกัด" value="${esc(M.fq)}">${chips(M.fst, [['all', 'ทั้งหมด'], ['ds', 'ดีเซล'], ['gs', 'แก๊ส / เบนซิน'], ['np', 'ยังไม่มีรูปรถ']], 'f-st')}<div class="mg-bar-r e">${btn('⬇ ส่งออก Excel', 'f-xl')}${btn('🖨 พิมพ์ป้าย', 'fb-open', { cls: 'bm' })}${admin() ? btn('＋ เพิ่มรถ', 'f-add', { p: 1 }) : ''}</div></div>
       <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col><col style="width:200px"><col style="width:180px"><col style="width:130px"></colgroup>
-        <thead><tr><th>ชื่อรถ</th><th class="c">ยกได้ไม่เกิน<small>(ตัน)</small></th><th class="c">เชื้อเพลิง</th><th class="c th-o">จัดการ</th></tr></thead>
+        <thead><tr><th>ชื่อรถ</th><th class="c" style="white-space:nowrap">ยกได้ไม่เกิน (ตัน)</th><th class="c">เชื้อเพลิง</th><th class="c th-o">จัดการ</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="4" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.fk.length} คัน · คลิกที่แถวเพื่อดูรายละเอียดและพิมพ์ป้ายรายคัน</div>`;
   }
@@ -538,7 +539,7 @@
       `<div class="mg-split"><div>
         <div class="mg-cd"><h4>รูปภาพรถ</h4><div class="mg-fph">
           <div class="mg-photo"><div class="mg-pv ls" id="fPhoto">${f.photo ? `<img src="${esc(f.photo)}" alt="">` : '<span>ยังไม่มีรูป</span>'}</div>
-            <div class="mg-pr"><label class="mg-btn">📷 เลือกรูปรถ<input type="file" id="fPhotoIn" accept="image/*" hidden></label><button type="button" class="mg-btn" data-act="f-nophoto">ลบรูป</button></div></div>
+            <div class="mg-pr"><label class="mg-btn">${SVG.cam} เลือกรูปรถ<input type="file" id="fPhotoIn" accept="image/*" hidden></label><button type="button" class="mg-btn" data-act="f-nophoto">ลบรูป</button></div></div>
           <div class="mg-fr"><div class="mg-hint" style="margin:0 0 6px"><b>ภาพตอนรับรถ</b> (สูงสุด 4 ภาพ) — ถ่ายตอนรับรถ ไว้เทียบสภาพรถก่อนใช้งาน</div><div class="mg-rl" id="fRec"></div></div></div></div>
         <div class="mg-cd"><h4>ข้อมูลรถ</h4><div class="mg-g2">
           ${field('ชื่อรถ / รหัสรถ (ตัวใหญ่กลางป้าย)', `<input id="fName" value="${esc(f.name || '')}" placeholder="เช่น TOYOTA-24">`)}${field('เลขที่เอกสาร (ตัวเล็กบนป้าย)', `<input id="fDoc" value="${esc(f.doc_no || 'ST-ลก-01')}">`)}
@@ -814,6 +815,7 @@
       case 'cat': M.cat = id; M.fkForm = null; M.docForm = null; render(); break;
       // พนักงาน
       case 'e-st': M.est = v; render(); break;
+      case 'f-st': M.fst = v; render(); break;
       case 'e-view': empView(byId(M.emp, id)); break;
       case 'f-view': fkView(byId(M.fk, id)); break;
       case 'fb-open': fbOpen(); break;
