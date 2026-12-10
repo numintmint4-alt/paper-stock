@@ -163,10 +163,11 @@
   const IC_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
   function badgeHTML(e, plain) {
     const pos = e.badge_position || e.position || '';
+    const posH = esc(pos).replace(/(ม้วนกระดาษ|ลูกกระดาษ)/g, '<span style="white-space:nowrap">$1</span>');
     const ph = e.photo ? `<div class="ph"><img src="${esc(e.photo)}" alt=""></div>` : '<div class="ph no">ยังไม่มีรูป<br>(อัปโหลดในหน้าแก้ไข)</div>';
     return plain
-      ? `<div class="bd plain">${ph}<div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${esc(pos)}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`
-      : `<div class="bd resp">${ph}<div class="rb">${IC_USER}ผู้รับผิดชอบ</div><div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${esc(pos)}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`;
+      ? `<div class="bd plain">${ph}<div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${posH}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`
+      : `<div class="bd resp">${ph}<div class="rb">${IC_USER}ผู้รับผิดชอบ</div><div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${posH}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`;
   }
   function printBadge(e, twice, plain) {
     const one = `<div class="row">${badgeHTML(e, plain)}</div>`;
@@ -368,25 +369,18 @@
     if (ok) { closeModal(); await reload('E'); render(); }
   }
   // ═════════ พิมพ์ป้ายหลายคน ═════════
-  function bmPeople() {
-    const b = M.bm, q = (b.q || '').trim().toLowerCase();
-    const act = M.emp.filter(e => e.status === 'Active');
-    if (b.who === 'all') return act;
-    if (b.who === 'drv') return act.filter(e => e.is_driver);
-    return M.emp.filter(e => b.sel.has(String(e.id)));
-  }
+  const bmSrc = () => M.emp.filter(e => e.status === 'Active' && (M.bm.who !== 'drv' || e.is_driver));
+  const bmPeople = () => M.emp.filter(e => e.status === 'Active' && M.bm.sel.has(String(e.id)));
   function bmListHTML() {
     const b = M.bm, q = (b.q || '').trim().toLowerCase();
-    const src = M.emp.filter(e => e.status === 'Active' && (!q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q)));
+    const src = bmSrc().filter(e => !q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q));
     return src.map(e => `<label class="bm-r"><input type="checkbox" class="bmSel" data-id="${e.id}"${b.sel.has(String(e.id)) ? ' checked' : ''}><b>${esc(e.full_name)}</b><span>${esc(e.position || '')}</span></label>`).join('') || '<div class="mg-none" style="padding:16px;text-align:center;color:#64748b">ไม่พบรายชื่อ</div>';
   }
   function bmRefresh() {
     const b = M.bm, n = bmPeople().length, tw = $('bdTwice') && $('bdTwice').checked ? 2 : 1;
     document.querySelectorAll('#bmType button').forEach(x => x.classList.toggle('on', x.dataset.v === b.type));
     document.querySelectorAll('#bmWho button').forEach(x => x.classList.toggle('on', x.dataset.v === b.who));
-    const sel = b.who === 'sel';
-    $('bmPick').style.display = sel ? '' : 'none';
-    if (sel) $('bmLst').innerHTML = bmListHTML();
+    $('bmLst').innerHTML = bmListHTML();
     const tot = n * tw;
     $('bmSm').innerHTML = `จะพิมพ์ <b>${tot} ใบ</b> · ${b.type === 'plain' ? 'ป้ายพนักงาน' : 'ป้ายผู้รับผิดชอบ'} · ${Math.ceil(tot / 3) || 0} หน้า A4`;
     document.querySelectorAll('#mgMdl [data-act="bm-print"]').forEach(x => { x.disabled = !n; x.style.opacity = n ? '' : '.5'; });
@@ -711,8 +705,8 @@
       case 'e-xl': exportXlsx(M.emp.map(e => ({ 'รหัส': e.emp_code, 'ชื่อ-สกุล': e.full_name, 'ตำแหน่ง': e.position, 'สถานะ': e.status, 'วันที่เริ่มงาน': thai(e.start_date), 'อายุงาน': ymd(e.start_date, 0, e.end_date || null), 'วันที่สิ้นสุดการทำงาน': thai(e.end_date), 'วันเกิด': thai(e.birth_date), 'อายุ': ymd(e.birth_date, 1), 'เบอร์ติดต่อ': e.phone })), 'รายชื่อพนักงาน', 'พนักงาน'); break;
       case 'bm-open': bmOpen(); break;
       case 'bm-type': M.bm.type = v; bmRefresh(); break;
-      case 'bm-who': M.bm.who = v; bmRefresh(); break;
-      case 'bm-all': { const q = (M.bm.q || '').trim().toLowerCase(); M.emp.filter(e => e.status === 'Active' && (!q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q))).forEach(e => M.bm.sel.add(String(e.id))); bmRefresh(); break; }
+      case 'bm-who': M.bm.who = v; M.bm.q = ''; if ($('bmQ')) $('bmQ').value = ''; if (v !== 'sel') M.bm.sel = new Set(bmSrc().map(e => String(e.id))); bmRefresh(); break;
+      case 'bm-all': { const q = (M.bm.q || '').trim().toLowerCase(); bmSrc().filter(e => (!q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q))).forEach(e => M.bm.sel.add(String(e.id))); bmRefresh(); break; }
       case 'bm-none': M.bm.sel.clear(); bmRefresh(); break;
       case 'bm-print': { const l = bmPeople(); if (l.length) printBadges(l, M.bm.type === 'plain', $('bdTwice') && $('bdTwice').checked); break; }
       case 'e-badge': badgeModal(byId(M.emp, id)); break;
