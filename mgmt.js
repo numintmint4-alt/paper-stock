@@ -14,9 +14,9 @@
   const MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   const thaiLong = iso => { const p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 && p[0] ? `${+p[2]} ${MONTHS[+p[1] - 1]} ${+p[0] + 543}` : '-'; };
   const dayDiff = (a, b) => Math.round((new Date(a + 'T00:00:00') - new Date(b + 'T00:00:00')) / 86400000);
-  const ymd = (iso, ageOnly) => {           // อายุงาน / อายุ นับถึงวันนี้
+  const ymd = (iso, ageOnly, toIso) => {           // อายุงาน / อายุ นับถึงวันนี้ (หรือถึงวันที่ toIso)
     if (!iso) return '';
-    const a = new Date(iso + 'T00:00:00'), n = new Date();
+    const a = new Date(iso + 'T00:00:00'), n = toIso ? new Date(toIso + 'T00:00:00') : new Date();
     let y = n.getFullYear() - a.getFullYear(), m = n.getMonth() - a.getMonth();
     if (n.getDate() < a.getDate()) m--;
     if (m < 0) { y--; m += 12; }
@@ -274,7 +274,7 @@
       <div class="mg-bar"><input type="text" class="mg-in" id="mgEq" placeholder="🔍 ค้นหา ชื่อ / รหัส / ตำแหน่ง" value="${esc(M.eq)}">
         ${chips(M.est, [['Active', 'Active'], ['Inactive', 'Inactive'], ['all', 'ทั้งหมด']], 'e-st')}
         <div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'e-xl')}${admin() ? btn('＋ เพิ่มพนักงาน', 'e-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:140px"><col style="width:36px"></colgroup>
+      <div class="mg-tw"><table class="mg-t mg-cp"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:140px"><col style="width:36px"></colgroup>
         <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c">จัดการ</th><th class="c th-o">ป้ายพนักงาน</th><th></th></tr></thead>
         <tbody>${trs || '<tr><td colspan="8" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.emp.length} คน · คลิกที่แถวเพื่อดูรายละเอียด</div>`;
@@ -288,8 +288,9 @@
           <div class="mg-scs"><span class="mg-sc ${e.status === 'Active' ? 'g' : ''}">${esc(e.status)}</span>${e.is_driver ? '<span class="mg-sc o">พนักงานขับรถ</span>' : ''}</div></div>
         <button type="button" class="mg-sx" data-act="close" title="ปิด">${SVG.x}</button></div>
       <div class="mg-sb"><div class="mg-sg">
-        ${it(SVG.cal, 'วันที่เริ่มงาน', e.start_date ? thaiLong(e.start_date) : '<span class="mg-miss">ยังไม่มีข้อมูล</span>', e.start_date ? 'อายุงาน ' + ymd(e.start_date) : '')}
+        ${it(SVG.cal, 'วันที่เริ่มงาน', e.start_date ? thaiLong(e.start_date) : '<span class="mg-miss">ยังไม่มีข้อมูล</span>', e.start_date ? 'อายุงาน ' + ymd(e.start_date, 0, e.end_date || null) : '')}
         ${it(SVG.cake, 'วันเกิด', e.birth_date ? thaiLong(e.birth_date) : '<span class="mg-miss">ยังไม่มีข้อมูล</span>', e.birth_date ? 'อายุ ' + ymd(e.birth_date, 1) : '')}
+        ${e.end_date ? `<div class="mg-sw">${it(SVG.cal, 'วันที่สิ้นสุดการทำงาน', thaiLong(e.end_date), e.start_date ? 'อายุงานรวม ' + ymd(e.start_date, 0, e.end_date) : '')}</div>` : ''}
         ${it(SVG.ph, 'เบอร์ติดต่อ', esc(e.phone || '-'))}
         ${it(SVG.id, 'ตำแหน่งที่แสดงบนป้าย', esc(e.badge_position || e.position || '-'))}</div>
         <div class="mg-sbl"><small>ประวัติพนักงาน</small><div>${e.history ? esc(e.history).replace(/\n/g, '<br>') : '—'}</div></div>
@@ -304,6 +305,7 @@
           <label class="mg-btn">📷 เลือกรูป<input type="file" id="mgPhotoIn" accept="image/*" hidden></label><button type="button" class="mg-btn" data-act="e-nophoto">ลบรูป</button></div>
         <div class="mg-g2">
           ${field('รหัสพนักงาน', `<input id="eCode" value="${esc(e.emp_code || '')}">`)}${field('สถานะ', `<select id="eSt"><option${e.status === 'Active' ? ' selected' : ''}>Active</option><option${e.status === 'Inactive' ? ' selected' : ''}>Inactive</option></select>`)}
+          <div class="mg-f full" id="eEndBox"${e.status === 'Inactive' ? '' : ' style="display:none"'}><label>วันที่สิ้นสุดการทำงาน <span class="mg-req">* จำเป็นเมื่อเป็น Inactive</span></label><input type="date" id="eEnd" value="${esc(e.end_date || '')}"></div>
           ${field('ชื่อ-สกุล', `<input id="eName" value="${esc(e.full_name || '')}">`, 'full')}
           ${field('ตำแหน่ง', `<input id="ePos" value="${esc(e.position || '')}">`, 'full')}
           ${field('วันที่เริ่มงาน', `<input type="date" id="eStart" value="${esc(e.start_date || '')}">`)}${field('วันเกิด', `<input type="date" id="eBirth" value="${esc(e.birth_date || '')}">`)}
@@ -315,6 +317,7 @@
         </div></div>
       <div class="mg-mdl-ft">${btn('ยกเลิก', 'close')}${btn('💾 บันทึก', 'e-save', { p: 1, id: e.id || '' })}</div>`, true);
     M._photo = e.photo || null;
+    $('eSt').onchange = () => { $('eEndBox').style.display = $('eSt').value === 'Inactive' ? '' : 'none'; };
     $('mgPhotoIn').onchange = async ev => {
       const f = ev.target.files[0]; if (!f) return;
       try { M._photo = await shrinkPhoto(f); $('mgPhoto').innerHTML = `<img src="${M._photo}" alt="">`; } catch (x) { toast('อ่านรูปไม่ได้', true); }
@@ -341,7 +344,10 @@
   async function empSave(id) {
     const g = k => $(k).value.trim();
     if (!g('eCode') || !g('eName')) { toast('กรอกรหัสและชื่อ-สกุลก่อน', true); return; }
-    const row = { emp_code: g('eCode'), full_name: g('eName'), position: g('ePos') || null, status: $('eSt').value, start_date: $('eStart').value || null, birth_date: $('eBirth').value || null,
+    const inactive = $('eSt').value === 'Inactive';
+    if (inactive && !$('eEnd').value) { toast('สถานะ Inactive ต้องกรอก "วันที่สิ้นสุดการทำงาน"', true); return; }
+    if (inactive && $('eStart').value && $('eEnd').value < $('eStart').value) { toast('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มงาน', true); return; }
+    const row = { end_date: inactive ? $('eEnd').value : null, emp_code: g('eCode'), full_name: g('eName'), position: g('ePos') || null, status: $('eSt').value, start_date: $('eStart').value || null, birth_date: $('eBirth').value || null,
       phone: g('ePhone') || null, is_driver: $('eDrv').checked, badge_position: g('eBadge') || null, photo: M._photo || null, history: g('eHist') || null, note: g('eNote') || null };
     const ok = await dbRun(id ? supabase.from('mg_employees').update(row).eq('id', id) : supabase.from('mg_employees').insert(row), 'บันทึกแล้ว');
     if (ok) { closeModal(); await reload('E'); render(); }
@@ -632,7 +638,7 @@
       case 'e-save': empSave(id ? +id : null); break;
       case 'e-nophoto': M._photo = null; $('mgPhoto').innerHTML = '<span>ยังไม่มีรูป</span>'; break;
       case 'e-del': { const e = byId(M.emp, id); if (e && confirm(`ลบพนักงาน "${e.full_name}" ?\n(ถ้าแค่ลาออก แนะนำให้เปลี่ยนสถานะเป็น Inactive แทน)`) && await dbRun(supabase.from('mg_employees').delete().eq('id', e.id), 'ลบแล้ว')) { await reload('E'); render(); } break; }
-      case 'e-xl': exportXlsx(M.emp.map(e => ({ 'รหัส': e.emp_code, 'ชื่อ-สกุล': e.full_name, 'ตำแหน่ง': e.position, 'สถานะ': e.status, 'วันที่เริ่มงาน': thai(e.start_date), 'อายุงาน': ymd(e.start_date), 'วันเกิด': thai(e.birth_date), 'อายุ': ymd(e.birth_date, 1), 'เบอร์ติดต่อ': e.phone })), 'รายชื่อพนักงาน', 'พนักงาน'); break;
+      case 'e-xl': exportXlsx(M.emp.map(e => ({ 'รหัส': e.emp_code, 'ชื่อ-สกุล': e.full_name, 'ตำแหน่ง': e.position, 'สถานะ': e.status, 'วันที่เริ่มงาน': thai(e.start_date), 'อายุงาน': ymd(e.start_date, 0, e.end_date || null), 'วันที่สิ้นสุดการทำงาน': thai(e.end_date), 'วันเกิด': thai(e.birth_date), 'อายุ': ymd(e.birth_date, 1), 'เบอร์ติดต่อ': e.phone })), 'รายชื่อพนักงาน', 'พนักงาน'); break;
       case 'e-badge': badgeModal(byId(M.emp, id)); break;
       case 'e-print': printBadge(byId(M.emp, id), $('bdTwice') && $('bdTwice').checked); break;
       // รถ
