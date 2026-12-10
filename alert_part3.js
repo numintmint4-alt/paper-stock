@@ -818,7 +818,7 @@ function renderAlertPODetail(items) {
       const part = dayItems.slice(c * per, (c + 1) * per);
       if (!part.length) continue;
       tables += `<table class="pv-tbl">
-          <colgroup><col style="width:44px"><col style="width:${nCols > 1 ? 200 : 260}px"><col style="width:76px"><col></colgroup>
+          <colgroup><col style="width:44px"><col style="width:${nCols > 1 ? 150 : 190}px"><col style="width:76px"><col></colgroup>
           <thead><tr>
             <th class="pv-c">#</th>
             <th>Gradegram-Size</th>
