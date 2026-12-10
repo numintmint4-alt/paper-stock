@@ -759,7 +759,7 @@ function renderAlertPODetail(items) {
     byDate[d].push(it);
   });
 
-  let totalQty = 0;
+  let totalQty = 0, maxCols = 1;
   const grandQty = items.reduce((t, i) => t + Number(i.quantity || 0), 0);
   const supCls = sup => {
     const k = String(sup || '').trim().toUpperCase();
@@ -787,22 +787,14 @@ function renderAlertPODetail(items) {
       .map(sup => supPill(sup, ' ' + supSummary[sup] + ' ม้วน'))
       .join('');
 
-    html += `
-      <div class="pv-day">
-        <div class="pv-dh"><span>📅 วันที่รับ <b>${fmtDate(dateKey)}</b> · ${dayItems.length} รายการ</span><em>${supList}</em></div>
-        <table class="pv-tbl">
-          <colgroup><col style="width:52px"><col style="width:240px"><col style="width:100px"><col></colgroup>
-          <thead><tr>
-            <th class="pv-c">#</th>
-            <th>Gradegram-Size</th>
-            <th class="pv-c">จำนวน</th>
-            <th>หมายเหตุ</th>
-          </tr></thead>
-          <tbody>`;
+    // แบ่งรายการยาวเป็นหลายตารางวางเคียงกัน (แทนการเลื่อนลง)
+    const PV_MAX_ROWS = 15, PV_MAX_COLS = 3;
+    const nCols = Math.min(PV_MAX_COLS, Math.max(1, Math.ceil(dayItems.length / PV_MAX_ROWS)));
+    maxCols = Math.max(maxCols, nCols);
+    const per = Math.ceil(dayItems.length / nCols);
 
-    dayItems.forEach((it, idx) => {
+    const rowHtml = (it, idx) => {
       totalQty += it.quantity;
-
       const tags = [];
       if (it.customer_roll && it.customer_roll !== 'normal') {
         tags.push(`<span class="pv-tg pv-tg-c">${esc(labelCustomer(it.customer_roll))}</span>`);
@@ -813,20 +805,39 @@ function renderAlertPODetail(items) {
       if (it.note && it.note.trim() !== '') {
         tags.push(`<span class="pv-note">${esc(it.note)}</span>`);
       }
-
-      html += `<tr>
+      return `<tr>
         <td class="pv-c pv-n">${idx + 1}</td>
         <td><b class="pv-g">${esc(it.gradegram_size)}</b></td>
         <td class="pv-q"><span>${it.quantity}</span></td>
         <td>${tags.join(' ')}</td>
       </tr>`;
-    });
+    };
 
-    html += `<tr class="pv-tot"><td colspan="4"><div class="pv-tot-in"><span class="pv-tot-l">รวมวันนี้ <small>${dayItems.length} รายการ</small></span><span class="pv-tot-q"><b>${dayTotal}</b> ม้วน</span></div></td></tr>
-      </tbody></table>
+    let tables = '';
+    for (let c = 0; c < nCols; c++) {
+      const part = dayItems.slice(c * per, (c + 1) * per);
+      if (!part.length) continue;
+      tables += `<table class="pv-tbl">
+          <colgroup><col style="width:44px"><col style="width:${nCols > 1 ? 200 : 260}px"><col style="width:76px"><col></colgroup>
+          <thead><tr>
+            <th class="pv-c">#</th>
+            <th>Gradegram-Size</th>
+            <th class="pv-c">จำนวน</th>
+            <th>หมายเหตุ</th>
+          </tr></thead>
+          <tbody>${part.map((it, i) => rowHtml(it, c * per + i)).join('')}</tbody></table>`;
+    }
+
+    html += `
+      <div class="pv-day">
+        <div class="pv-dh"><span>📅 วันที่รับ <b>${fmtDate(dateKey)}</b> · ${dayItems.length} รายการ</span><em>${supList}</em></div>
+        <div class="pv-grid" style="grid-template-columns:repeat(${nCols},minmax(0,1fr))">${tables}</div>
+        <div class="pv-tot2"><span class="pv-tot-l">รวมวันนี้ <small>${dayItems.length} รายการ</small></span><span class="pv-tot-q"><b>${dayTotal}</b> ม้วน</span></div>
       </div>`;
   });
 
+  const pvModal = document.querySelector('#modalAlertPODetail .modal');
+  if (pvModal) pvModal.classList.toggle('pv-w2', maxCols === 2), pvModal.classList.toggle('pv-w3', maxCols >= 3);
   const tq = $('alertPOTotalQty'); if (tq) tq.textContent = totalQty;
   $('alertPODetailBody').innerHTML = html;
 }
