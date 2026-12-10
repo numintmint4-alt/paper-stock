@@ -647,7 +647,7 @@
   const DOC_CSS = `
   @page{size:A4 portrait;margin:5mm 0 10mm}
   .dc{box-sizing:border-box;width:794px;padding:0 56px 8px;color:#111;font-size:17px;line-height:1.6}
-  .dc .no{text-align:right;font-size:15px;line-height:1.3}.dc h2{text-align:center;margin:2px 0 2px;font-size:28px;line-height:1.3;color:#0b2a66}
+  .dc .no{display:flex;justify-content:space-between;font-size:15px;line-height:1.3}.dc h2{text-align:center;margin:8px 0 10px;font-size:28px;line-height:1.3;color:#0b2a66}
   .dc .sb{text-align:center;font-weight:700;font-size:19px;margin-bottom:8px}.dc .to{margin-bottom:10px;font-size:18px}.dc p{margin:0 0 10px;text-indent:36px;white-space:pre-wrap}
   .dc .att{display:block;margin:12px auto;max-width:100%;max-height:760px;width:auto;height:auto;border:1px solid #c9ced8;page-break-inside:avoid;break-inside:avoid}.dc .att.half{max-height:380px}
   .dc .ak{font-weight:700;margin:10px 0 0;page-break-after:avoid}
@@ -662,7 +662,7 @@
     const sig = (d.sig_style || 'lines') === 'lines'
       ? `<div class="ak">ลงชื่อรับทราบ</div><div class="sl">${rows.map(n => `<div><span></span>${esc(n)}</div>`).join('')}</div>`
       : `<table><thead><tr><th style="width:56px">ที่</th><th>ชื่อ-สกุล</th><th style="width:270px">ลายมือชื่อ</th></tr></thead><tbody>${rows.map((n, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(n)}</td><td></td></tr>`).join('')}</tbody></table>`;
-    return `<div class="dc"><div class="no">เลขที่ ${esc(d.no)} &nbsp;&nbsp; วันที่ ${thaiLong(d.issue_date)}</div>
+    return `<div class="dc"><div class="no"><span>เลขที่ ${esc(d.no)} . แผนกคลังลูกกระดาษ</span><span>วันที่ ${thaiLong(d.issue_date)}</span></div>
       <h2>บันทึกรับทราบ</h2><div class="sb">เรื่อง ${esc(d.subject || '………………………………')}</div>
       ${d.to_text ? `<div class="to"><b>ถึง</b> ${esc(d.to_text)}</div>` : ''}
       ${paras.map(t => `<p>${esc(t)}</p>`).join('')}
@@ -868,7 +868,7 @@
       case 'e-print': printBadge(byId(M.emp, id), $('bdTwice') && $('bdTwice').checked, M.bdT === 'plain'); break;
       // รถ
       case 'f-add': M.fkForm = { name: '', lift_lines: [], photo: null, receive_photos: [] }; render(); break;
-      case 'f-edit': M.fkForm = { ...byId(M.fk, id) }; M.fkForm.receive_photos = [...(M.fkForm.receive_photos || [])]; render(); break;
+      case 'f-edit': closeModal(); M.fkForm = { ...byId(M.fk, id) }; M.fkForm.receive_photos = [...(M.fkForm.receive_photos || [])]; render(); break;
       case 'f-back': M.fkForm = null; render(); break;
       case 'f-save': if (await fkSave()) { render(); } break;
       case 'f-print': printSign(byId(M.fk, id)); break;
@@ -878,7 +878,7 @@
       // เอกสารรับทราบ
       case 'd-st': M.dst = v; render(); break;
       case 'd-add': M.docForm = newDoc(); render(); break;
-      case 'd-edit': { const d = byId(M.docs, id); M.docForm = { ...d, pick: 'custom', sel: null, _keepNames: true, _names: d.employees, _pick0: 'custom' }; const names = d.employees || []; M.docForm.sel = M.emp.filter(e => names.includes(e.full_name)).map(e => e.id); const im = [...(d.attach_images || [])]; M.docForm.attach = im; M.docForm.att_size = d.att_size || 'full'; M.docForm.sig_style = d.sig_style || 'table'; M.docForm.to_text = d.to_text || ''; M.docForm.mode = im.length ? (d.body ? 'both' : 'image') : 'text'; render(); break; }
+      case 'd-edit': { closeModal(); const d = byId(M.docs, id); M.docForm = { ...d, pick: 'custom', sel: null, _keepNames: true, _names: d.employees, _pick0: 'custom' }; const names = d.employees || []; M.docForm.sel = M.emp.filter(e => names.includes(e.full_name)).map(e => e.id); const im = [...(d.attach_images || [])]; M.docForm.attach = im; M.docForm.att_size = d.att_size || 'full'; M.docForm.sig_style = d.sig_style || 'table'; M.docForm.to_text = d.to_text || ''; M.docForm.mode = im.length ? (d.body ? 'both' : 'image') : 'text'; render(); break; }
       case 'd-mode': readDocForm(); M.docForm.mode = v; render(); break;
       case 'd-asz': readDocForm(); M.docForm.att_size = v; render(); break;
       case 'd-sst': readDocForm(); M.docForm.sig_style = v; render(); break;
