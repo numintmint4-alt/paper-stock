@@ -166,7 +166,7 @@
     return c;
   }
   S.mgus = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M21.5 20c0-2.8-1.7-4.8-4-5.6"/>';
-  S.mgfk = '<path d="M3 19h12M5 19V7h5l3 6v6"/><circle cx="6" cy="19.5" r="1.5"/><circle cx="14" cy="19.5" r="1.5"/><path d="M18 4v15M18 9h3"/>';
+  S.mgfk = '<path d="M2 17.5v-5.5a1 1 0 0 1 1-1h5.2l2 3v3.5"/><path d="M4.6 11V6.2h3.4l1.2 4.8"/><circle cx="5.2" cy="18.2" r="1.9"/><circle cx="10.4" cy="18.2" r="1.9"/><path d="M13.2 3.2v16.6"/><path d="M13.2 6.2h3.4M13.2 18.6h3.4"/><path d="M16.6 6.2a5.2 5.2 0 0 1 4.4 2.3M16.6 18.6a5.2 5.2 0 0 0 4.4-2.3"/><circle cx="19" cy="12.4" r="3.3"/><circle cx="19" cy="12.4" r="0.8"/>';
   S.mgdoc = '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>';
   S.mgcart = '<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2.5l2 11h10l2-8H7"/>';
   S.layers = '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>';
