@@ -205,3 +205,6 @@ html body #tab-mgmt .mg-bar-r .mg-btn.bm{border-color:#f1b36a!important;color:#b
 html body .mg-bdseg button{padding:9px 20px!important;font-size:15px!important}
 html body #tab-mgmt .mg-bar-r.e .mg-btn{padding:0 16px!important;font-size:14px!important;height:38px!important;min-width:132px;box-sizing:border-box;justify-content:center;white-space:nowrap}
 .bm-lst{max-height:250px}
+/* ขยายหน้าต่างป๊อปอัพ 25% */
+.mg-mdl-box{zoom:1.25;max-height:calc(92vh / 1.25);width:min(480px,calc(96vw / 1.25))}
+.mg-mdl-box.wide{width:min(760px,calc(96vw / 1.25))}
