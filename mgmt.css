@@ -251,3 +251,10 @@ html body #tab-mgmt .mg-bar-r.e select.mg-in{height:38px;font-size:14px}
 .mg-lb{position:fixed;inset:0;background:rgba(5,15,40,.88);z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:zoom-out}
 .mg-lb img{max-width:92vw;max-height:86vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .mg-lb span{color:#cfe0f7;font-size:13px}
+
+
+/* ฟอร์มเอกสารรับทราบ: รายละเอียด/ภาพแนบ */
+html body #tab-mgmt .mg-f textarea.big,html body #tab-mgmt textarea#dBody{min-height:240px;line-height:1.7;font-size:15px;resize:vertical}
+#tab-mgmt .mg-lbl2{font-size:13px;color:#64748b;margin:12px 0 6px}#tab-mgmt .mg-lbl2 small{color:#94a3b8}
+#tab-mgmt .mg-rp.da{width:150px;height:200px;background:#fff}#tab-mgmt .mg-rp.da img{object-fit:cover;object-position:top}#tab-mgmt .mg-rp.add.da{background:#f5f8ff;color:#1d56c8}
+#tab-mgmt .mg-cd .mg-chips{margin:2px 0 10px}
