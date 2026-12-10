@@ -185,3 +185,7 @@ html body #tab-mgmt .mg-cp .mg-pb{padding:2px 10px!important;font-size:12.5px}
 #tab-mgmt .mg-t thead th{top:var(--tb-h,62px)}
 @media(max-width:1400px){#tab-mgmt .mg-tw{overflow:auto;max-height:calc(100vh - 150px)}#tab-mgmt .mg-t thead th{top:0}}
 #tab-mgmt .mg-t.mg-cp td.c{text-overflow:clip}
+
+html body .mg-bdseg{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+html body .mg-bdseg button{padding:7px 16px!important;border-radius:99px!important;border:1px solid #cfe0f7!important;background:#fff!important;color:#0f3b94!important;font-weight:700;font-size:13.5px;box-shadow:none!important;transform:none!important;cursor:pointer}
+html body .mg-bdseg button.on{background:#1d56c8!important;color:#fff!important;border-color:#1d56c8!important}
