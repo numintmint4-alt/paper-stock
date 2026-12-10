@@ -203,5 +203,5 @@ html body #tab-mgmt .mg-bar-r .mg-btn.bm{border-color:#f1b36a!important;color:#b
 .bm-sm b{color:#b8610a}
 
 html body .mg-bdseg button{padding:9px 20px!important;font-size:15px!important}
-html body #tab-mgmt .mg-bar-r.e .mg-btn{padding:0 20px!important;font-size:15px!important;height:42px!important;min-width:158px;box-sizing:border-box;justify-content:center;white-space:nowrap}
+html body #tab-mgmt .mg-bar-r.e .mg-btn{padding:0 16px!important;font-size:14px!important;height:38px!important;min-width:132px;box-sizing:border-box;justify-content:center;white-space:nowrap}
 .bm-lst{max-height:250px}
