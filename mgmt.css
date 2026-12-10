@@ -208,3 +208,24 @@ html body #tab-mgmt .mg-bar-r.e .mg-btn{padding:0 16px!important;font-size:14px!
 /* ขยายหน้าต่างป๊อปอัพ 25% */
 .mg-mdl-box{zoom:1.25;max-height:calc(92vh / 1.25);width:min(480px,calc(96vw / 1.25))}
 .mg-mdl-box.wide{width:min(760px,calc(96vw / 1.25))}
+
+/* หน้าต่างพิมพ์ป้ายพนักงาน: ลดขนาดฟอนต์/ฟิลเตอร์ */
+html body #mgMdl #bmType button, html body #mgMdl #bmWho button{padding:6px 14px!important;font-size:12.5px!important}
+#mgMdl .bm-st{font-size:12.5px;margin:12px 0 6px}
+#mgMdl .bm-st i{width:19px;height:19px;font-size:11px}
+#mgMdl .bm-tb input{font-size:12px;padding:6px 10px}
+#mgMdl .bm-tb u{font-size:12px}
+#mgMdl .bm-r{font-size:12.5px;padding:5px 12px}
+#mgMdl .bm-r span{font-size:12px}
+#mgMdl .bm-sm{font-size:12.5px;padding:8px 12px}
+
+/* คำอธิบายใต้ชื่อหน้าในแบนเนอร์ */
+.page-banner .bn-desc{margin:0 0 10px;color:#e6f2ff;font-size:14.5px;font-weight:500;line-height:1.5;text-shadow:0 1px 2px rgba(0,20,80,.35);max-width:900px}
+
+/* หน้ารถโฟล์คลิฟท์ / เอกสาร / สั่งซื้อ: สไตล์เดียวกับรายชื่อพนักงาน */
+.mg-sph.ic{width:84px;height:84px;border-radius:18px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);color:#fff}
+.mg-sph.ic .mg-svg{width:44px;height:44px}
+.mg-sc.r{background:#fdeaea;color:#b42323;border-color:#f3b3b3}
+#tab-mgmt .mg-cp td.lift{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}
+#tab-mgmt .mg-cp td.rm{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #tab-mgmt .mg-bar-r.e select.mg-in{height:38px;font-size:14px}
