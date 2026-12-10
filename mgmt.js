@@ -29,7 +29,7 @@
 
   const CATS = [
     { id: 'E', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>', t: 'รายชื่อพนักงาน', s: 'ข้อมูลบุคลากรคลัง' },
-    { id: 'F', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V8h6l2 4v6M3 14h8"/><circle cx="6" cy="18.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M16 3v16M16 19h5M16 8h4"/></svg>', t: 'ทะเบียนรถโฟล์คลิฟท์', s: 'ป้ายมาตรฐานพิกัดการยก' },
+    { id: 'F', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17.5v-5.5a1 1 0 0 1 1-1h5.2l2 3v3.5"/><path d="M4.6 11V6.2h3.4l1.2 4.8"/><circle cx="5.2" cy="18.2" r="1.9"/><circle cx="10.4" cy="18.2" r="1.9"/><path d="M13.2 3.2v16.6"/><path d="M13.2 6.2h3.4M13.2 18.6h3.4"/><path d="M16.6 6.2a5.2 5.2 0 0 1 4.4 2.3M16.6 18.6a5.2 5.2 0 0 0 4.4-2.3"/><circle cx="19" cy="12.4" r="3.3"/><circle cx="19" cy="12.4" r="0.8"/></svg>', t: 'ทะเบียนรถโฟล์คลิฟท์', s: 'ป้ายมาตรฐานพิกัดการยก' },
     { id: 'D', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>', t: 'เอกสารรับทราบระเบียบ', s: 'ใบเซ็นรับทราบ + PDF' },
     { id: 'O', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>', t: 'รายการสั่งซื้อเพื่อติดตาม', s: 'งานที่ต้องตามต่อ' }
   ];
@@ -251,7 +251,7 @@
   const SVG = {
     us: SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
     ok: SV('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
-    fk: SV('<path d="M2.5 17.5v-7a1 1 0 0 1 1-1H8l2.5 3.5v4.5"/><path d="M5 9.5V5.2h3.2"/><path d="M10.5 17.5H9M2.5 17.5H4"/><circle cx="6.5" cy="18" r="2"/><circle cx="13.3" cy="18" r="2"/><path d="M17 3.5v14.5M17 18h5M17 8.5h3.5"/>'),
+    fk: SV('<path d="M2 17.5v-5.5a1 1 0 0 1 1-1h5.2l2 3v3.5"/><path d="M4.6 11V6.2h3.4l1.2 4.8"/><circle cx="5.2" cy="18.2" r="1.9"/><circle cx="10.4" cy="18.2" r="1.9"/><path d="M13.2 3.2v16.6"/><path d="M13.2 6.2h3.4M13.2 18.6h3.4"/><path d="M16.6 6.2a5.2 5.2 0 0 1 4.4 2.3M16.6 18.6a5.2 5.2 0 0 0 4.4-2.3"/><circle cx="19" cy="12.4" r="3.3"/><circle cx="19" cy="12.4" r="0.8"/>'),
     pa: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5v5M14.5 9.5v5"/>'),
     cal: SV('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>'),
     cake: SV('<path d="M4 20h16v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1.5 3 1.5 4 0s3-1.5 4 0 3 1.5 4 0 3-1.5 4 0M12 12V8M12 5.5v.5"/>'),
