@@ -654,8 +654,8 @@
   .dc .sl{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 14px}.dc .sl div{text-align:center;font-size:14px;line-height:1.35;page-break-inside:avoid;break-inside:avoid}.dc .sl span{display:block;border-bottom:1px dotted #444;height:32px;margin-bottom:2px}
   .dc table{width:100%;border-collapse:collapse;margin-top:8px;font-size:17px}.dc th{background:#eaf0fb;border:1px solid #556;padding:6px;color:#0b2a66}
   .dc td{border:1px solid #556;padding:0 10px;height:36px}.dc tr{page-break-inside:avoid}.dc thead{display:table-header-group}
-  .dc .sgs{display:flex;justify-content:space-around;gap:20px;margin-top:40px;page-break-inside:avoid;flex-wrap:wrap}
-  .dc .sgs div{text-align:center;min-width:240px;font-size:16px;line-height:1.5;margin-bottom:20px}.dc .sgs span{display:block;border-bottom:1px dotted #444;height:46px;margin:0 14px 6px}`;
+  .dc .sgs{display:flex;justify-content:space-around;gap:16px;margin-top:10px;page-break-inside:avoid;flex-wrap:wrap}
+  .dc .sgs div{text-align:center;min-width:240px;font-size:15px;line-height:1.35;margin-bottom:0}.dc .sgs span{display:block;border-bottom:1px dotted #444;height:34px;margin:0 14px 3px}`;
   function docInner(d) {
     const rows = d.employees || [], imgs = d.attach || d.attach_images || [], hasBody = !!(d.body && d.body.trim());
     const paras = hasBody ? d.body.split(/\n+/).filter(x => x.trim()) : ['ข้าพเจ้าตามรายชื่อด้านล่างนี้ ได้รับทราบและเข้าใจเรื่องดังกล่าวแล้ว และจะปฏิบัติตามอย่างเคร่งครัด'];
