@@ -34,7 +34,7 @@
     { id: 'O', ico: '<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>', t: 'รายการสั่งซื้อเพื่อติดตาม', s: 'งานที่ต้องตามต่อ' }
   ];
   const M = { cat: 'E', built: false, emp: [], fk: [], docs: [], ord: [], err: '',
-    eq: '', est: 'all', oq: '', ost: 'all', odept: '', dq: '', dst: 'all', fq: '',
+    eq: '', est: 'Active', oq: '', ost: 'all', odept: '', dq: '', dst: 'all', fq: '',
     fkForm: null, docForm: null };
 
   // ───────── ข้อความแจ้ง / หน้าต่างย่อย ─────────
@@ -43,10 +43,10 @@
     t.className = 'mg-toast' + (bad ? ' bad' : ''); t.textContent = msg; t.style.display = 'block';
     clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, bad ? 6000 : 2600);
   }
-  function openModal(html, wide) {
+  function openModal(html, wide, cls) {
     closeModal();
     const w = document.createElement('div'); w.id = 'mgMdl'; w.className = 'mg-mdl';
-    w.innerHTML = `<div class="mg-mdl-box${wide ? ' wide' : ''}">${html}</div>`;
+    w.innerHTML = `<div class="mg-mdl-box${wide ? ' wide' : ''}${cls ? ' ' + cls : ''}">${html}</div>`;
     w.addEventListener('mousedown', e => { if (e.target === w) closeModal(); });
     w.addEventListener('click', onClick);
     document.body.appendChild(w);
@@ -226,6 +226,20 @@
 
   // ───────── ส่วนประกอบร่วม ─────────
   const kpi = (n, l, c) => `<div class="mg-kc" style="--c:${c}"><b>${n}</b><small>${l}</small></div>`;
+  const SV = p => `<svg class="mg-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const SVG = {
+    us: SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
+    ok: SV('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
+    fk: SV('<path d="M3 18V8h6l2 4v6M3 14h8"/><circle cx="6" cy="18.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M16 3v16M16 19h5M16 8h4"/>'),
+    pa: SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5v5M14.5 9.5v5"/>'),
+    cal: SV('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>'),
+    cake: SV('<path d="M4 20h16v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1.5 3 1.5 4 0s3-1.5 4 0 3 1.5 4 0 3-1.5 4 0M12 12V8M12 5.5v.5"/>'),
+    ph: SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
+    id: SV('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 14h3"/>'),
+    cv: SV('<path d="M9 6l6 6-6 6"/>'),
+    x: SV('<path d="M6 6l12 12M18 6L6 18"/>')
+  };
+  const kpi2 = (ico, n, l, c, bg, bar) => `<div class="mg-k2" style="--c:${c};--bg:${bg}"><div class="mg-k2i">${ico}</div><div><div class="mg-k2n">${n}<small>คน</small></div><div class="mg-k2l">${l}</div>${bar != null ? `<div class="mg-k2b"><i style="width:${bar}%"></i></div>` : ''}</div></div>`;
   const chips = (cur, list, act) => `<div class="mg-chips">${list.map(x => `<button type="button" class="${cur === x[0] ? 'on' : ''}" data-act="${act}" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
   const head = (t, s, btns) => `<div class="mg-hd"><h3>${t}</h3><small>${s}</small><div class="mg-hd-r">${btns || ''}</div></div>`;
   const btn = (txt, act, o) => `<button type="button" class="mg-btn${o && o.p ? ' p' : ''}${o && o.cls ? ' ' + o.cls : ''}" data-act="${act}"${o && o.id != null ? ` data-id="${o.id}"` : ''}>${txt}</button>`;
@@ -244,25 +258,43 @@
     const rows = M.emp.filter(e => (M.est === 'all' || e.status === M.est) && (!q || (e.full_name + ' ' + e.emp_code + ' ' + (e.position || '')).toLowerCase().includes(q)));
     const act = M.emp.filter(e => e.status === 'Active').length;
     const dr = M.emp.filter(e => e.is_driver && e.status === 'Active').length;
-    const trs = rows.map(e => `<tr>
+    const ini = e => (String(e.full_name || '').replace(/^(นางสาว|น\.ส\.|นาย|นาง|ว่าที่ร้อยตรี)\s*/, '').trim().charAt(0) || '?');
+    const trs = rows.map(e => `<tr class="mg-row" data-act="e-view" data-id="${e.id}" title="คลิกเพื่อดูรายละเอียด">
       <td class="c">${esc(e.emp_code)}</td>
-      <td><b>${esc(e.full_name)}</b></td>
+      <td><span class="mg-av">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : esc(ini(e))}</span><b>${esc(e.full_name)}</b></td>
       <td>${esc(e.position || '-')}</td>
-      <td class="c">${e.start_date ? thai(e.start_date) + `<small>${ymd(e.start_date)}</small>` : '-'}</td>
-      <td class="c">${e.birth_date ? thai(e.birth_date) + `<small>${ymd(e.birth_date, 1)}</small>` : '<span class="mg-miss">ยังไม่มีข้อมูล</span>'}</td>
-      <td class="c">${esc(e.phone || '-')}</td>
+      <td class="c nw">${esc(e.phone || '-')}</td>
       <td class="c">${ch(e.status === 'Active' ? 'ok' : 'gr', esc(e.status))}</td>
       <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="e-edit" data-id="${e.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="e-del" data-id="${e.id}">🗑</button>` : '<span class="mg-dim">—</span>'}</td>
-      <td class="c nw">${e.is_driver ? `<button type="button" class="mg-pb" data-act="e-badge" data-id="${e.id}">🖨 พิมพ์ป้าย</button>` : '<span class="mg-dim">—</span>'}</td></tr>`).join('');
+      <td class="c nw">${e.is_driver ? `<button type="button" class="mg-pb" data-act="e-badge" data-id="${e.id}">🖨 พิมพ์ป้าย</button>` : '<span class="mg-dim">—</span>'}</td>
+      <td class="c mg-cv">${SVG.cv}</td></tr>`).join('');
+    const pct = M.emp.length ? Math.round(act * 100 / M.emp.length) : 0;
     return head('👥 รายชื่อพนักงาน', 'พนักงานแผนกคลังลูกกระดาษ', '') +
-      `<div class="mg-k">${kpi(M.emp.length, 'พนักงานทั้งหมด', '#0f3b94')}${kpi(act, 'Active', '#0b7a55')}${kpi(dr, 'พนักงานขับรถ (พิมพ์ป้ายได้)', '#a85a00')}${kpi(M.emp.length - act, 'Inactive', '#64748b')}</div>
+      `<div class="mg-k4">${kpi2(SVG.us, M.emp.length, 'พนักงานทั้งหมด', '#1d56c8', '#e8f0ff')}${kpi2(SVG.ok, act, `Active · ${pct}%`, '#0b8a5e', '#e2f8ef', pct)}${kpi2(SVG.fk, dr, 'พนักงานขับรถ (พิมพ์ป้ายได้)', '#d9731a', '#fff1e0')}${kpi2(SVG.pa, M.emp.length - act, 'Inactive', '#64748b', '#eef1f6')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgEq" placeholder="🔍 ค้นหา ชื่อ / รหัส / ตำแหน่ง" value="${esc(M.eq)}">
-        ${chips(M.est, [['all', 'ทั้งหมด'], ['Active', 'Active'], ['Inactive', 'Inactive']], 'e-st')}
+        ${chips(M.est, [['Active', 'Active'], ['Inactive', 'Inactive'], ['all', 'ทั้งหมด']], 'e-st')}
         <div class="mg-bar-r">${btn('⬇ ส่งออก Excel', 'e-xl')}${admin() ? btn('＋ เพิ่มพนักงาน', 'e-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t"><colgroup><col style="width:92px"><col style="width:210px"><col><col style="width:140px"><col style="width:140px"><col style="width:130px"><col style="width:100px"><col style="width:96px"><col style="width:130px"></colgroup>
-        <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">วันที่เริ่มงาน<small>(อายุงาน)</small></th><th class="c">วันเกิด<small>(อายุ)</small></th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c">จัดการ</th><th class="c th-o">ป้ายพนักงาน</th></tr></thead>
-        <tbody>${trs || '<tr><td colspan="9" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
-      <div class="mg-ft">แสดง ${rows.length} จาก ${M.emp.length} คน · อายุงานและอายุคำนวณให้อัตโนมัติจากวันที่ในช่อง</div>`;
+      <div class="mg-tw"><table class="mg-t"><colgroup><col style="width:100px"><col style="width:280px"><col><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:140px"><col style="width:36px"></colgroup>
+        <thead><tr><th class="c">รหัส</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th class="c">เบอร์ติดต่อ</th><th class="c">สถานะ</th><th class="c">จัดการ</th><th class="c th-o">ป้ายพนักงาน</th><th></th></tr></thead>
+        <tbody>${trs || '<tr><td colspan="8" class="mg-none">ไม่พบข้อมูล</td></tr>'}</tbody></table></div>
+      <div class="mg-ft">แสดง ${rows.length} จาก ${M.emp.length} คน · คลิกที่แถวเพื่อดูรายละเอียด</div>`;
+  }
+  function empView(e) {
+    if (!e) return;
+    const it = (ico, l, v, extra) => `<div class="mg-si"><div class="mg-sic">${ico}</div><div><small>${l}</small><b>${v}</b>${extra ? `<em>${extra}</em>` : ''}</div></div>`;
+    const ini = String(e.full_name || '').replace(/^(นางสาว|น\.ส\.|นาย|นาง|ว่าที่ร้อยตรี)\s*/, '').trim().charAt(0) || '?';
+    openModal(`<div class="mg-sh"><div class="mg-sph">${e.photo ? `<img src="${esc(e.photo)}" alt="">` : '<span>ยังไม่มีรูป</span>'}</div>
+        <div><div class="mg-st">ข้อมูลพนักงาน · รหัส ${esc(e.emp_code)}</div><h2>${esc(e.full_name)}</h2><div class="mg-sps">${esc(e.position || '-')}</div>
+          <div class="mg-scs"><span class="mg-sc ${e.status === 'Active' ? 'g' : ''}">${esc(e.status)}</span>${e.is_driver ? '<span class="mg-sc o">พนักงานขับรถ</span>' : ''}</div></div>
+        <button type="button" class="mg-sx" data-act="close" title="ปิด">${SVG.x}</button></div>
+      <div class="mg-sb"><div class="mg-sg">
+        ${it(SVG.cal, 'วันที่เริ่มงาน', e.start_date ? thaiLong(e.start_date) : '<span class="mg-miss">ยังไม่มีข้อมูล</span>', e.start_date ? 'อายุงาน ' + ymd(e.start_date) : '')}
+        ${it(SVG.cake, 'วันเกิด', e.birth_date ? thaiLong(e.birth_date) : '<span class="mg-miss">ยังไม่มีข้อมูล</span>', e.birth_date ? 'อายุ ' + ymd(e.birth_date, 1) : '')}
+        ${it(SVG.ph, 'เบอร์ติดต่อ', esc(e.phone || '-'))}
+        ${it(SVG.id, 'ตำแหน่งที่แสดงบนป้าย', esc(e.badge_position || e.position || '-'))}</div>
+        <div class="mg-sbl"><small>ประวัติพนักงาน</small><div>${e.history ? esc(e.history).replace(/\n/g, '<br>') : '—'}</div></div>
+        <div class="mg-sbl"><small>โน้ต</small><div>${e.note ? esc(e.note).replace(/\n/g, '<br>') : '—'}</div></div></div>
+      <div class="mg-sf"><span class="mg-sn">ดูข้อมูลอย่างเดียว</span>${btn('ปิด', 'close')}${admin() ? btn('✎ แก้ไข', 'e-edit', { p: 1, id: e.id }) : ''}${e.is_driver ? btn('🖨 พิมพ์ป้ายพนักงาน', 'e-badge', { cls: 'o', id: e.id }) : ''}</div>`, true, 'nop');
   }
   function empForm(e) {
     e = e || { status: 'Active' };
@@ -594,6 +626,7 @@
       case 'cat': M.cat = id; M.fkForm = null; M.docForm = null; render(); break;
       // พนักงาน
       case 'e-st': M.est = v; render(); break;
+      case 'e-view': empView(byId(M.emp, id)); break;
       case 'e-add': empForm(); break;
       case 'e-edit': empForm(byId(M.emp, id)); break;
       case 'e-save': empSave(id ? +id : null); break;
