@@ -67,6 +67,7 @@
     document.querySelectorAll('[data-site-sub]').forEach(el => { el.textContent = CFG.siteSub; });
     document.querySelectorAll('[data-app-version]').forEach(el => { el.textContent = CFG.version; });
     const lg = document.querySelectorAll('[data-logo]'); lg.forEach(el => { el.innerHTML = LOGO; });
+    const lgl = document.querySelector('.login-card [data-logo]'); if (lgl) lgl.innerHTML = '<img class="lg-img" src="img/login-logo.png" alt="RollPaper Control">';
     const sbl = document.querySelector('.sb-brand [data-logo]'); if (sbl) sbl.innerHTML = '<img class="sd-logo" src="img/logo-sd-white.png" alt="S&D">';
 
     const nav = document.getElementById('sbNav');
