@@ -763,9 +763,8 @@
       <td class="c nw">${admin() ? (o.delivered_date ? `<button type="button" class="mg-pb" data-act="o-undo" data-id="${o.id}">↩ ยกเลิกรับ</button>` : `<button type="button" class="mg-pb g" data-act="o-got" data-id="${o.id}">✔ รับของ</button>`) + `<button type="button" class="mg-ib" title="แก้ไข" data-act="o-edit" data-id="${o.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="o-del" data-id="${o.id}">🗑</button>` : '—'}</td></tr>`; }).join('');
     return head(SVG.cart + ' รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', '') +
       `<div class="mg-k4">${kpi2(SVG.cart, M.ord.length, 'รายการทั้งหมด', '#1d56c8', '#e8f0ff', null, 'รายการ')}${kpi2(SVG.clk, M.ord.length - nOk - nBd, 'รอส่ง', '#d9731a', '#fff1e0', null, 'รายการ')}${kpi2(SVG.warn, nBd, 'เลยกำหนด', '#c62828', '#fdeaea', null, 'รายการ')}${kpi2(SVG.ok, nOk, 'นำส่งแล้ว', '#0b8a5e', '#e2f8ef', null, 'รายการ')}</div>
-      ${admin() ? `<div class="mg-bar mg-quick"><input id="qPr" class="mg-in s" placeholder="เลขที่ PR"><input id="qItem" class="mg-in l" placeholder="รายการสินค้า"><input id="qQty" class="mg-in xs" placeholder="จำนวน" inputmode="decimal"><input id="qUnit" class="mg-in xs" placeholder="หน่วย"><input id="qDue" type="date" class="mg-in s" title="กำหนดส่ง"><input id="qRm" class="mg-in m" placeholder="หมายเหตุ">${btn('＋ เพิ่มรายการ', 'o-quick', { p: 1 })}</div>` : ''}
       <div class="mg-bar"><input type="text" class="mg-in" id="mgOq" placeholder="🔍 ค้นหา PR / รายการ / รหัส / หมายเหตุ" value="${esc(M.oq)}">${chips(M.ost, [['all', 'ทั้งหมด'], ['wait', 'รอส่ง'], ['bd', 'เลยกำหนด'], ['ok', 'นำส่งแล้ว']], 'o-st')}
-        <div class="mg-bar-r e"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>${btn('⬇ ส่งออก Excel', 'o-xl')}${admin() ? btn('＋ กรอกแบบละเอียด', 'o-add') : ''}</div></div>
+        <div class="mg-bar-r e"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>${btn('⬇ ส่งออก Excel', 'o-xl')}${admin() ? btn('＋ เพิ่มรายการสั่งซื้อ', 'o-add', { p: 1 }) : ''}</div></div>
       <div class="mg-tw"><table class="mg-t mg-cp" style="min-width:1160px"><colgroup><col style="width:104px"><col><col style="width:96px"><col style="width:124px"><col style="width:104px"><col style="width:104px"><col style="width:160px"><col style="width:160px"><col style="width:172px"></colgroup>
         <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th>หน่วยงาน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c th-o">จัดการ</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="9" class="mg-none">ยังไม่มีรายการ — พิมพ์ในแถบด้านบนแล้วกด "＋ เพิ่มรายการ"</td></tr>'}</tbody></table></div>
@@ -791,7 +790,7 @@
       ${field('วันที่สั่งซื้อ', `<input id="oOrd" type="date" value="${esc(o.order_date || (o.id ? '' : isoToday()))}">`)}${field('กำหนดส่ง', `<input id="oDue" type="date" value="${esc(o.due_date || '')}">`)}
       ${field('วันที่นำส่งแล้ว (เว้นว่าง = ยังไม่ส่ง)', `<input id="oDel" type="date" value="${esc(o.delivered_date || '')}">`, 'full')}
       ${field('หมายเหตุ', `<textarea id="oRm" rows="2">${esc(o.remark || '')}</textarea>`, 'full')}</div>
-      <div class="mg-mdl-ft">${btn('ยกเลิก', 'close')}${btn('💾 บันทึก', 'o-save', { p: 1, id: o.id || '' })}</div>`, true);
+      <div class="mg-mdl-ft">${btn('ยกเลิก', 'close')}${btn('💾 บันทึก', 'o-save', { p: 1, id: o.id || '' })}</div>`, true, 'ord');
   }
   async function ordSave(id) {
     const g = k => $(k).value.trim();
