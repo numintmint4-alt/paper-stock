@@ -178,7 +178,7 @@
   .bd .d{font-size:18px;font-weight:600;color:#4a5b7c;line-height:1.5;margin-top:4px}
   .bd .rb{position:absolute;right:0;top:26px;background:#0b2a66;color:#fff;font-size:21px;font-weight:800;padding:6px 26px 6px 34px;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);display:flex;align-items:center;gap:8px}
   .bd .rb svg{width:20px;height:20px}
-  .bd.resp .t{top:40px}`;
+  .bd.resp .t{top:22px}`;
   const IC_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
   // ชื่อยาว → ลดขนาดตัวอักษรให้อยู่บรรทัดเดียว (พื้นที่ชื่อกว้างประมาณ 385px, ตัวใหญ่สุด 40px)
   let _nmCtx;
