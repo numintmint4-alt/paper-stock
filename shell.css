@@ -161,6 +161,7 @@ input, select, textarea { color: var(--text); }
 .login-wrap.hidden { display: none !important; }
 .login-card { background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); color: var(--text); border-radius: 22px; padding: 38px 36px 32px; text-align: center; }
 .login-card .lg-logo .logo-svg { width: 64px; height: 64px; filter: drop-shadow(0 8px 16px rgba(30,110,255,.4)); }
+.login-card .lg-logo .lg-img { width: 190px; height: auto; display: block; margin: 0 auto 4px; }
 .login-card h1 { margin: 10px 0 2px; font-size: 26px; color: var(--text); }
 .login-card .lg-sub { margin: 0 0 18px; color: var(--text-muted); font-size: 13.5px; }
 .login-card label { text-align: left; }
