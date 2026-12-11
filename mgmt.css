@@ -278,6 +278,7 @@ html body #mgMdl .ord .mg-ir .n{text-align:center;color:#64748b;font-size:13px}
 html body #mgMdl .ord .mg-ir input{min-width:0;width:100%}
 html body #mgMdl .ord .mg-x{width:26px!important;height:26px!important;min-width:0!important;padding:0!important;border-radius:50%!important;background:#fde8ec!important;color:#e11d48!important;border:0!important;font-size:12px!important;cursor:pointer}
 html body #mgMdl .ord .mg-itadd{width:100%;height:34px;border:1.5px dashed #9db8ea!important;background:#fff!important;color:#1d56c8!important;border-radius:9px!important;font-size:13.5px!important;cursor:pointer;margin-top:2px}
-html body #tab-mgmt .mg-t td.pr{vertical-align:middle;background:#f5f8ff;border-right:1px solid #d8e3f5}
-html body #tab-mgmt .mg-t td.pr small{display:block;font-weight:400;font-size:11.5px;color:#64748b}
-html body #tab-mgmt .mg-t tr.gt>td{border-top:2px solid #cfdcf5}
+html body #tab-mgmt .mg-t td.pr small{display:block;font-weight:400;font-size:12px;color:#8896b0;margin-top:1px}
+html body #tab-mgmt .mg-t.mo tbody tr:nth-child(even) td{background:#fff}
+html body #tab-mgmt .mg-t.mo tbody tr.ev td{background:#f8fbff}
+html body #tab-mgmt .mg-t.mo tbody tr:hover td{background:#eef5ff}
