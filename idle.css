@@ -1,0 +1,25 @@
+/* ติดตามม้วนกระดาษไม่เคลื่อนไหว */
+#tab-idle .idle-info { align-self: center; color: #64748b; font-size: 13px; }
+#tab-idle .idle-msg { text-align: center; color: #94a3b8; padding: 30px; }
+#tab-idle .idle-tabs { margin: 14px 0 0; }
+#tab-idle .idle-n { opacity: .8; font-weight: 600; margin-left: 2px; }
+#tab-idle .idle-k { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+#tab-idle .idle-kc { position: relative; border: 1px solid #dbe7f8; border-radius: 16px; padding: 14px 16px 12px 22px; background: #fff; box-shadow: 0 4px 14px -8px rgba(30,70,140,.35); overflow: hidden; height: 98px; box-sizing: border-box; }
+#tab-idle .idle-kc:before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+#tab-idle .idle-kc b { display: block; font-size: 30px; font-weight: 800; color: var(--c); line-height: 1.1; }
+#tab-idle .idle-kc b small { font-size: 14px; color: #64748b; margin-left: 4px; font-weight: 700; }
+#tab-idle .idle-kc span { font-size: 13.5px; color: #475569; font-weight: 600; }
+#tab-idle .idle-sec { margin: 20px 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 800; color: #0b2a66; font-size: 16px; }
+#tab-idle .idle-sec em { font-style: normal; background: #fff3e2; color: #c2600a; border: 1px solid #ffd9a8; border-radius: 20px; padding: 2px 12px; font-size: 13px; }
+#tab-idle .idle-sec small { color: #64748b; font-weight: 600; font-size: 13px; }
+#tab-idle .idle-d { display: inline-block; min-width: 54px; text-align: center; border-radius: 20px; padding: 2px 10px; font-weight: 800; font-size: 13px; }
+#tab-idle .idle-d.r { background: #fde8e8; color: #c62828; }
+#tab-idle .idle-d.o { background: #fff1de; color: #c2600a; }
+#tab-idle .idle-more { padding: 9px; text-align: center; color: #1d6bea; font-weight: 700; font-size: 13.5px; background: #f4f8ff; border-radius: 0 0 10px 10px; cursor: pointer; }
+#tab-idle .idle-more:hover { background: #e6f0ff; }
+#tab-idle .data-table td, #tab-idle .data-table th { text-align: center; }
+html body #tab-idle .idle-sum th.idle-ttl { background: #cfeaff !important; color: #0b2a66 !important; }
+html body #tab-idle .idle-sum td.gp { background: #f4f8ff !important; font-weight: 800 !important; }
+html body #tab-idle .idle-sum td.red { color: #c62828 !important; font-weight: 800 !important; }
+html body #tab-idle .idle-sum tr.idle-tot td { background: #f4f8ff !important; font-weight: 800 !important; }
+@media (max-width: 1100px) { #tab-idle .idle-k { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
