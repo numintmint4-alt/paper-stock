@@ -90,6 +90,8 @@
     if (useR) rcv.forEach(r => { const m = parseInt(String(r.rec_date).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(r.rec_date).slice(0, 4) == yr) hasData[m - 1] = true; });
     else pos.forEach(p => { const m = parseInt(String(p.d).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(p.d).slice(0, 4) == yr) hasData[m - 1] = true; });
     (usage.monthly || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m >= 1 && m <= 12) hasData[m - 1] = true; });
+    // เดือนที่มี PO (Saved/Sent) แล้ว ให้นับเป็นเดือนที่มีข้อมูลด้วย (เดือนปัจจุบันที่สั่งซื้อแล้วแต่ยังไม่มีรับเข้า/ใช้ ก็ต้องเห็นราคา)
+    pos.forEach(p => { const st = String(p.st || '').toLowerCase(); if (st !== 'saved' && st !== 'sent') return; const m = parseInt(String(p.d).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(p.d).slice(0, 4) == yr) hasData[m - 1] = true; });
     let last = hasData.lastIndexOf(true); if (last < 0) last = 0;
     const months = S.months.size ? [...S.months].sort((a, b) => a - b) : Array.from({ length: last + 1 }, (_, i) => i + 1);
     const idx = {}; months.forEach((m, i) => idx[m] = i);
@@ -306,6 +308,7 @@
     const rows = Object.entries(C.priceG).sort((a, b) => b[1].tot - a[1].tot).slice(0, 10);
     if (!rows.length) return `<div class="db-empty">${C.headerOnly ? 'ต้องรันไฟล์ dashboard.sql ก่อน จึงจะเห็นราคาแยกเกรด' : 'ยังไม่มีข้อมูลราคาในช่วงที่เลือก'}</div>`;
     const cols = []; for (let i = 0; i < n; i++) if (rows.some(([, o]) => o.byM[i])) cols.push(i);
+    if (n && !S.months.size && !cols.includes(n - 1)) cols.push(n - 1);   // เดือนล่าสุดแสดงเสมอ (ถ้ายังไม่มีราคาแสดง –)
     const lastCol = cols[cols.length - 1];
     let h = `<table class="db-pt"><thead><tr><th></th>${cols.map(i => `<th>${TH_M[C.months[i] - 1]}</th>`).join('')}<th>แนวโน้ม</th><th>เทียบเดือนแรก</th></tr></thead><tbody>`;
     rows.forEach(([g, o]) => {
