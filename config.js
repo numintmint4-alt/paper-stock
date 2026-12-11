@@ -32,6 +32,7 @@ window.APP_CONFIG = {
       { tab: 'usage-pivot',    title: 'รายงานการใช้ม้วนกระดาษตามผลผลิต',         icon: 'chart' },
       { tab: 'usage-issue',   title: 'รายงานการเบิกใช้ม้วนกระดาษ',              icon: 'inbox' },
       { tab: 'fifo',           title: 'ติดตาม FIFO ม้วนกระดาษ',                  icon: 'boxes' },
+      { tab: 'idle',           title: 'ติดตามม้วนกระดาษไม่เคลื่อนไหว',          icon: 'file' },
       { tab: 'reservations',   title: 'ตารางรายการจองม้วนกระดาษ',                icon: 'calcheck' }
     ]},
     { id: 'set', title: 'ตั้งค่า', icon: 'gear', img: 'img/fsc.jpg', items: [
