@@ -266,3 +266,18 @@ html body #mgMdl .ord label,html body #mgMdl .ord .mg-f>span,html body #mgMdl .o
 html body #mgMdl .ord input,html body #mgMdl .ord select{font-size:13.5px!important;padding:0 10px!important;height:34px!important;min-height:0!important}
 html body #mgMdl .ord textarea{font-size:13.5px!important;padding:6px 10px!important;min-height:0!important}
 html body #mgMdl .ord .mg-btn{font-size:13.5px!important;height:34px!important;padding:0 16px!important}
+
+/* รายการสั่งซื้อ: 1 PR หลายรายการสินค้า */
+html body #mgMdl .ord .mg-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+html body #mgMdl .ord .mg-itbox{margin-top:12px;border:1px solid #d8e3f5;border-radius:12px;background:#f7faff;padding:10px 12px}
+html body #mgMdl .ord .mg-itbox h5{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;color:#0b2a66}
+html body #mgMdl .ord .mg-itbox h5 small{color:#64748b;font-weight:400;font-size:12px}
+html body #mgMdl .ord .mg-ir{display:grid;grid-template-columns:24px 120px 1fr 84px 110px 28px;gap:8px;align-items:center;margin-bottom:6px}
+html body #mgMdl .ord .mg-ir.hd{font-size:11.5px;color:#64748b;margin-bottom:2px}
+html body #mgMdl .ord .mg-ir .n{text-align:center;color:#64748b;font-size:13px}
+html body #mgMdl .ord .mg-ir input{min-width:0;width:100%}
+html body #mgMdl .ord .mg-x{width:26px!important;height:26px!important;min-width:0!important;padding:0!important;border-radius:50%!important;background:#fde8ec!important;color:#e11d48!important;border:0!important;font-size:12px!important;cursor:pointer}
+html body #mgMdl .ord .mg-itadd{width:100%;height:34px;border:1.5px dashed #9db8ea!important;background:#fff!important;color:#1d56c8!important;border-radius:9px!important;font-size:13.5px!important;cursor:pointer;margin-top:2px}
+html body #tab-mgmt .mg-t td.pr{vertical-align:top;background:#f5f8ff;border-right:1px solid #d8e3f5}
+html body #tab-mgmt .mg-t td.pr small{display:block;font-weight:400;font-size:11.5px;color:#64748b}
+html body #tab-mgmt .mg-t tr.gt>td{border-top:2px solid #cfdcf5}
