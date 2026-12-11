@@ -2169,8 +2169,9 @@ async function confirmCartQty(resId, gradegram, size, supplier, quality) {
 
   closeModal('modalCartQty');
 
-  // 2. เติมข้อมูลลงฟอร์มด้านล่าง (พร้อมจำ resId) — 1 แถวต่อ 1 แถวจอง
-  parts.forEach(p => fillOrderForm(gradegram, size, p.qty, supplier, quality, p.id));
+  // 2. เติมข้อมูลลงฟอร์มด้านล่าง (พร้อมจำ resId) 
+  // แสดงเป็นแถวเดียว (รวมจำนวน) แต่จำว่าแบ่งมาจากยอดจองแถวไหนบ้าง ไว้ตัดตอนบันทึก
+  fillOrderForm(gradegram, size, qty, supplier, quality, parts[0].id, parts);
 
   // 3. รีเฟรชเฉพาะกล่องยอดจอง (เพื่อให้ยอดลดลงแค่บนหน้าจอ)
   await refreshReservationBox(gradegram, size);
@@ -2180,7 +2181,7 @@ async function confirmCartQty(resId, gradegram, size, supplier, quality) {
 //  FILL ORDER FORM
 // ═══════════════════════════════════════════════════════════════
 
-function fillOrderForm(gradegram, size, qty, supplier, quality, resId) {
+function fillOrderForm(gradegram, size, qty, supplier, quality, resId, resParts) {
   let form = document.getElementById('matrixOrderForm');
   if (!form) {
     const prompt = document.getElementById('matrixOrderPrompt');
@@ -2205,7 +2206,8 @@ function fillOrderForm(gradegram, size, qty, supplier, quality, resId) {
       customer_roll: 'normal',
       quality_b: quality === 'B' ? 'nc' : 'normal',
       note: '',
-      res_id: resId || ''
+      res_id: resId || '',
+      res_parts: resParts || []
     };
 
     const wrapper = document.createElement('div');
