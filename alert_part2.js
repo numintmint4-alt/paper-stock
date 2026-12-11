@@ -389,6 +389,19 @@ function renderMatrixOrderForm(gradegram, size, items) {
   if (!items || !items.length) {
     items = [{ qty: '', sup: '', customer_roll: 'normal', quality_b: 'normal', note: '' }];
   }
+  // รวมรายการที่มาจากยอดจองหลายแถว (Sup/ลูกค้า/คุณภาพ/หมายเหตุเหมือนกัน) ให้แสดงเป็นแถวเดียว
+  const _merged = [];
+  items.forEach(it => {
+    const k = it.res_id ? [it.sup, it.customer_roll, it.quality_b, it.note].join('|') : null;
+    const prev = _merged[_merged.length - 1];
+    if (k && prev && prev._k === k) {
+      prev.qty = String((Number(prev.qty) || 0) + (Number(it.qty) || 0));
+      prev.res_parts.push({ id: it.res_id, qty: Number(it.qty) || 0 });
+    } else {
+      _merged.push({ ...it, _k: k, res_parts: it.res_id ? [{ id: it.res_id, qty: Number(it.qty) || 0 }] : [] });
+    }
+  });
+  items = _merged;
   const rowsHtml = items.map((it, idx) => renderMatrixOrderRow(idx, it)).join('');
   return `
     <div class="matrix-order-form" id="matrixOrderForm"
@@ -431,7 +444,7 @@ function renderMatrixOrderRow(idx, it) {
     : '';
 
   return `
-    <div class="matrix-order-row" data-row-idx="${idx}" data-res-id="${esc(String(it.res_id || ''))}">
+    <div class="matrix-order-row" data-row-idx="${idx}" data-res-id="${esc(String(it.res_id || ''))}"${it.res_parts && it.res_parts.length > 1 ? ` data-res-parts="${esc(JSON.stringify(it.res_parts))}"` : ''}>
       <div class="matrix-order-row-head">
         <span class="row-label"><span class="row-num">รายการที่ ${idx + 1}</span>${resTag}</span>
         <button type="button" class="row-remove-btn" onclick="removeMatrixOrderRow(this)" title="ลบรายการนี้">✕</button>
@@ -504,6 +517,8 @@ async function removeMatrixOrderRow(btn) {
   const gradegram = form?.dataset.gradegram || '';
   const size = Number(form?.dataset.size);
   const resId = row.dataset.resId || '';
+  let resIds = [resId];
+  try { const ps = JSON.parse(row.dataset.resParts || '[]'); if (ps.length > 1) resIds = ps.map(p => p.id); } catch (e) {}
 
   // 1. ลบแถว
   row.remove();
@@ -521,21 +536,23 @@ async function removeMatrixOrderRow(btn) {
   // 4. แถวจาก Stock กลาง → จบแค่นี้
   if (!resId) return;
 
-  // 5. แถวจากยอดจอง → คืนยอด
-  const draftIdx = _draftPendingItems.findIndex(d => String(d.resId) === String(resId));
-  if (draftIdx >= 0) {
-    // กรณีที่ 1: draft ยังไม่ save → แค่ลบออกจาก memory
-    _draftPendingItems.splice(draftIdx, 1);
-  } else {
-    // กรณีที่ 2: draft save แล้ว → คืนสถานะยอดจอง + ลบออกจาก items ที่บันทึกไว้
-    await _restoreReservations([resId]);
+  // 5. แถวจากยอดจอง → คืนยอด (แถวเดียวอาจมาจากยอดจองหลายแถว)
+  for (const rid of resIds) {
+    const draftIdx = _draftPendingItems.findIndex(d => String(d.resId) === String(rid));
+    if (draftIdx >= 0) {
+      // กรณีที่ 1: draft ยังไม่ save → แค่ลบออกจาก memory
+      _draftPendingItems.splice(draftIdx, 1);
+    } else {
+      // กรณีที่ 2: draft save แล้ว → คืนสถานะยอดจอง + ลบออกจาก items ที่บันทึกไว้
+      await _restoreReservations([rid]);
 
-    const saved = getAlertItems(gradegram, size);
-    const i = saved.findIndex(it => String(it.res_id) === String(resId));
-    if (i >= 0) {
-      saved.splice(i, 1);
-      await saveAlertItems(gradegram, size, saved);
-      applyAlertFiltersAndRender();
+      const saved = getAlertItems(gradegram, size);
+      const i = saved.findIndex(it => String(it.res_id) === String(rid));
+      if (i >= 0) {
+        saved.splice(i, 1);
+        await saveAlertItems(gradegram, size, saved);
+        applyAlertFiltersAndRender();
+      }
     }
   }
 
@@ -635,6 +652,14 @@ async function saveMatrixOrder(gradegram, size) {
       quality_b: qual,
       note
     };
+    let parts = [];
+    try { parts = JSON.parse(row.dataset.resParts || '[]'); } catch (e) { parts = []; }
+    const sumParts = parts.reduce((t, p) => t + (Number(p.qty) || 0), 0);
+    if (parts.length > 1 && sumParts === Number(qty)) {
+      // แถวเดียวที่มาจากยอดจองหลายแถว → แยกบันทึกทีละแถวจอง (ยอดจองจะได้ถูกตัดถูกแถว)
+      parts.forEach(p => items.push({ ...item, qty: String(Number(p.qty)), res_id: p.id }));
+      continue;
+    }
     if (row.dataset.resId) item.res_id = row.dataset.resId;
 
     items.push(item);
