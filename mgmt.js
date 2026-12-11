@@ -208,17 +208,19 @@
       ]);
       const bad = [a, b, c, d].find(x => x.error);
       if (bad) throw bad.error;
-      M.emp = a.data || []; M.fk = b.data || []; M.docs = c.data || []; M.ord = d.data || [];
+      M.emp = a.data || []; M.fk = fkSort(b.data || []); M.docs = c.data || []; M.ord = d.data || [];
     } catch (e) {
       M.err = /relation|does not exist|schema cache/i.test(e.message || '') ? 'ยังไม่ได้สร้างตาราง — ให้รันไฟล์ management.sql ใน Supabase SQL Editor ก่อน' : ('โหลดข้อมูลไม่สำเร็จ: ' + (e.message || e));
     }
   }
+  // เรียงรถตามชื่อ (A-Z แล้วเรียงเลขท้ายตามค่าตัวเลข เช่น 24 มาก่อน 2541)
+  const fkSort = a => a.slice().sort((x, y) => String(x.name || '').localeCompare(String(y.name || ''), 'en', { numeric: true, sensitivity: 'base' }));
   async function reload(cat) {
     const T = { E: ['mg_employees', 'emp', 'emp_code'], F: ['mg_forklifts', 'fk', 'sort_order'], D: ['mg_ack_docs', 'docs', 'doc_year'], O: ['mg_orders', 'ord', 'id'] }[cat];
     const q = supabase.from(T[0]).select('*');
     const { data, error } = cat === 'D' ? await q.order('doc_year', { ascending: false }).order('doc_seq', { ascending: false }) : cat === 'O' ? await q.order('id', { ascending: false }) : await q.order(T[2]);
     if (error) { toast('โหลดไม่สำเร็จ: ' + error.message, true); return; }
-    M[T[1]] = data || [];
+    M[T[1]] = cat === 'F' ? fkSort(data || []) : (data || []);
   }
   async function dbRun(p, okMsg) {
     const { error } = await p;
@@ -787,7 +789,7 @@
       `<div class="mg-k4">${kpi2(SVG.cart, M.ord.length, 'รายการทั้งหมด', '#1d56c8', '#e8f0ff', null, 'รายการ')}${kpi2(SVG.clk, M.ord.length - nOk - nBd, 'รอส่ง', '#d9731a', '#fff1e0', null, 'รายการ')}${kpi2(SVG.warn, nBd, 'เลยกำหนด', '#c62828', '#fdeaea', null, 'รายการ')}${kpi2(SVG.ok, nOk, 'นำส่งแล้ว', '#0b8a5e', '#e2f8ef', null, 'รายการ')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgOq" placeholder="🔍 ค้นหา PR / รายการ / รหัส / หมายเหตุ" value="${esc(M.oq)}">${chips(M.ost, [['all', 'ทั้งหมด'], ['wait', 'รอส่ง'], ['bd', 'เลยกำหนด'], ['ok', 'นำส่งแล้ว']], 'o-st')}
         <div class="mg-bar-r e"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>${btn('⬇ ส่งออก Excel', 'o-xl')}${admin() ? btn('＋ เพิ่มรายการสั่งซื้อ', 'o-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t mg-cp" style="min-width:960px"><colgroup><col style="width:104px"><col><col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:170px"><col style="width:200px"><col style="width:100px"></colgroup>
+      <div class="mg-tw"><table class="mg-t mg-cp" style="min-width:960px"><colgroup><col style="width:104px"><col><col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:145px"><col style="width:200px"><col style="width:100px"></colgroup>
         <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c th-o">จัดการ</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="8" class="mg-none">ยังไม่มีรายการ — กด "＋ เพิ่มรายการสั่งซื้อ" ด้านบน</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.ord.length} รายการ · คลิกที่แถวเพื่อดูรายละเอียด · เมื่อของมาถึงให้กด "✔ รับของ" ในหน้าต่างรายละเอียด ระบบจะใส่วันที่ให้</div>`;
