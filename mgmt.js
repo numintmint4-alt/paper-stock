@@ -82,58 +82,68 @@
   const IC_ROLL = '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="9" rx="9" ry="3.6"/><path d="M7 9v13c0 2 4 3.6 9 3.6s9-1.6 9-3.6V9"/><ellipse cx="16" cy="9" rx="3" ry="1.2"/></svg>';
   const IC_CK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const SIGN_CSS = `
-.sg2{box-sizing:border-box;width:555px;height:785px;background:linear-gradient(180deg,#001341 0%,#00206b 55%,#0a2f8f 100%);border-radius:26px;padding:12px;position:relative;font-family:inherit;overflow:hidden}
+.sg2{box-sizing:border-box;width:555px;height:785px;background:linear-gradient(180deg,#001341 0%,#00206b 55%,#0a2f8f 100%);border-radius:26px;padding:12px 12px 30px;position:relative;font-family:inherit;overflow:hidden}
 .sg2 *{box-sizing:border-box}
 .sg2 .in{height:100%;background:#e8742c;border-radius:16px 26px 16px 60px;position:relative;box-shadow:0 0 0 2px #fff}
 .sg2 .cd{position:absolute;left:5px;top:8px;right:6px;bottom:5px;background:#fafafa;border-radius:12px 94px 12px 54px}
-.sg2 .t1{position:absolute;left:0;right:0;top:16px;text-align:center;font-size:32px;font-weight:800;color:#00164f;line-height:1.15}
-.sg2 .t2{position:absolute;left:0;right:0;top:68px;text-align:center;font-size:43px;font-weight:900;color:#00164f;line-height:1.25}
-.sg2 .ln{position:absolute;left:32px;right:30px;top:136px;height:3px;background:#e8742c}
+.sg2 .t1{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:32px;font-weight:800;color:#00164f;line-height:1.15}
+.sg2 .t2{position:absolute;left:0;right:0;top:54px;text-align:center;font-size:43px;font-weight:900;color:#00164f;line-height:1.25}
+.sg2 .ln{position:absolute;left:32px;right:30px;top:116px;height:3px;background:#e8742c}
 .sg2 .ln i{position:absolute;top:1px;width:26px;height:15px;transform:skewX(-35deg);background:linear-gradient(90deg,#b8480c,#f08030)}
-.sg2 .slot{position:absolute;left:30px;right:30px;top:142px;height:196px;border-radius:18px}
+.sg2 .slot{position:absolute;left:30px;right:30px;top:140px;height:196px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.sg2 .slot b{font-size:22px;font-weight:700;color:#a3aec2;letter-spacing:1px}.sg2 .slot small{font-size:13px;color:#b4bdcd}
 .sg2 .slot.dash{border:1.5px dashed #b8c4da}
-.sg2 .tab{position:absolute;top:376px;height:30px;width:64px;z-index:2}
+.sg2 .tab{position:absolute;top:372px;height:30px;width:64px;z-index:2}
 .sg2 .tab.l{left:-8px;background:linear-gradient(90deg,#e8651a,#ff8a3a 55%,rgba(255,200,150,.2))}
 .sg2 .tab.r{right:-8px;background:linear-gradient(270deg,#e8651a,#ff8a3a 55%,rgba(255,200,150,.2))}
-.sg2 .pill{position:absolute;left:28px;right:28px;top:350px;height:84px;border-radius:24px;background:linear-gradient(90deg,#00103a,#00296e 30%,#00266b 65%,#00103a);color:#fff;text-align:center;font-weight:900;letter-spacing:4px;line-height:84px;box-shadow:0 5px 12px rgba(0,16,58,.35);white-space:nowrap;overflow:hidden;z-index:3}
-.sg2 .dh{position:absolute;left:18px;top:444px;display:flex;align-items:center;z-index:3}
-.sg2 .dh b{background:linear-gradient(90deg,#0f6a1f,#0a4e14 60%,#06360b);color:#fff;border-radius:0 30px 30px 0;padding:6px 34px 6px 28px;margin-left:-16px;font-size:22px;font-weight:800;box-shadow:0 2px 4px rgba(0,0,0,.18)}
-.sg2 .dh .ic{position:relative;width:62px;height:62px;border-radius:50%;background:linear-gradient(180deg,#1e8a2c,#094412);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.28);z-index:2}
-.sg2 .dh .ic:before{content:'';position:absolute;inset:-9px;border:2px solid #1a6b26;border-radius:50%;z-index:-1;clip-path:polygon(0 0,70% 0,70% 100%,0 100%)}
-.sg2 .db{position:absolute;left:30px;top:486px;width:268px;border:2px solid #0e5a17;border-radius:20px;padding:24px 12px 8px;background:#fff}
-.sg2 .db div{font-size:16.5px;font-weight:800;color:#145a1c;border-bottom:1.5px dotted #4b7a50;padding:2px 0 2px 31px;position:relative;line-height:1.3}
-.sg2 .db div:last-child{border:0}
-.sg2 .db div i{position:absolute;left:0;top:3px;width:22px;height:22px;border-radius:50%;background:linear-gradient(#26702e,#0e4a15);display:flex;align-items:center;justify-content:center}
-.sg2 .fk{position:absolute;right:14px;top:452px;width:172px;mix-blend-mode:multiply}
-.sg2 .lf{position:absolute;left:36px;right:30px;top:634px;height:112px;border:2px solid #e8742c;border-radius:26px;background:linear-gradient(90deg,#fffaf5 30%,#fbdfc3);padding:6px 16px 0 84px}
-.sg2 .lf .ic{position:absolute;left:12px;top:10px;width:58px;height:58px;border-radius:50%;background:linear-gradient(180deg,#f27a2e,#b24a14);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.28);z-index:2}
-.sg2 .lf .ic:before{content:'';position:absolute;inset:-9px;border:2px solid #e8742c;border-radius:50%;z-index:-1;clip-path:polygon(0 0,75% 0,75% 60%,0 100%)}
-.sg2 .lf .bgw{position:absolute;inset:0;border-radius:24px;overflow:hidden}
-.sg2 .lf small{display:block;font-size:11px;color:#222;letter-spacing:1px;margin:-1px 0 0 2px;position:relative;z-index:2}
-.sg2 .lf h6{margin:0;color:#c04f15;font-size:18px;font-weight:900;position:relative;z-index:2}
-.sg2 .lf p{margin:0;color:#c04f15;font-size:16.5px;font-style:italic;font-weight:900;line-height:1.15;position:relative;z-index:2}
-.sg2 .lf .bgw img{position:absolute;right:0;bottom:0;height:100%;opacity:.7;mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
-.sg2 .dem{position:absolute;left:266px;top:448px;font-style:italic;font-size:13px;color:#145a1c;font-weight:700;letter-spacing:1px;z-index:3}
-.sg2 .chev{position:absolute;left:16px;bottom:1px;z-index:3}`;
+.sg2 .pill{position:absolute;left:28px;right:28px;top:346px;height:84px;border-radius:24px;background:linear-gradient(90deg,#00103a,#00296e 30%,#00266b 65%,#00103a);color:#fff;text-align:center;font-weight:900;letter-spacing:4px;line-height:84px;box-shadow:0 5px 12px rgba(0,16,58,.35);white-space:nowrap;overflow:hidden;z-index:3}
+.sg2 .low{position:absolute;left:30px;right:24px;top:446px;bottom:18px;display:flex;flex-direction:column;gap:12px}
+.sg2 .gr{position:relative;height:142px;flex:none}
+.sg2 .gtab,.sg2 .otab{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 16px 0 10px;color:#fff;border-radius:12px 12px 0 0;font-size:15px;font-weight:800;position:relative;z-index:2;line-height:1}
+.sg2 .gtab{background:linear-gradient(90deg,#127024,#0a4e14)}.sg2 .otab{background:linear-gradient(90deg,#f08030,#c04f15)}
+.sg2 .gtab svg,.sg2 .otab svg{width:18px;height:18px;flex:none}
+.sg2 .gbox{width:292px;border:2px solid #0e5a17;border-radius:0 16px 16px 16px;padding:7px 12px 7px;background:#fff;margin-top:-1px;position:relative;z-index:1}
+.sg2 .gbox div{display:flex;align-items:center;gap:8px;padding:2.5px 0;font-size:14.5px;font-weight:600;color:#3d6b44;line-height:1.3}
+.sg2 .gbox div i{flex:none;width:20px;height:20px;border-radius:50%;background:#e7f4e9;border:1.3px solid #2c8a3a;display:flex;align-items:center;justify-content:center}
+.sg2 .gbox div span{flex:1}.sg2 .gbox div b{font-size:16px;font-weight:900;color:#0e5a17;white-space:nowrap}
+.sg2 .dem{position:absolute;left:206px;top:0;font-style:italic;font-size:11px;color:#2c6e35;font-weight:700;letter-spacing:.5px;line-height:28px;z-index:3}
+.sg2 .fk{position:absolute;right:-6px;top:10px;width:176px;mix-blend-mode:multiply}
+.sg2 .or{position:relative;flex:none}.sg2 .or .dem{left:auto;right:0;color:#b4561a}
+.sg2 .obox{border:2px solid #e8742c;border-radius:0 16px 16px 16px;background:linear-gradient(90deg,#fffaf5 40%,#fdebd8);padding:7px 10px;margin-top:-1px;position:relative;z-index:1}
+.sg2 .cds{display:grid;gap:8px}
+.sg2 .cx{background:#fff;border:1.3px solid #f2c9a4;border-radius:12px;text-align:center;padding:4px 2px 4px;position:relative}
+.sg2 .cx small{display:block;font-size:12px;font-weight:800;color:#a85a00;letter-spacing:.3px;padding-left:16px}
+.sg2 .cx b{display:block;font-size:31px;line-height:1.05;color:#c04f15;font-weight:900}.sg2 .cx span{font-size:12.5px;font-weight:800;color:#c04f15}
+.sg2 .cx svg{position:absolute;left:7px;top:7px;color:#ee9a5a}
+.sg2 .obox p{margin:0;color:#c04f15;font-size:16px;font-style:italic;font-weight:900;line-height:1.2}
+.sg2 .chev{position:absolute;left:26px;bottom:7px;z-index:3}`;
+  const IC_CLIP2 = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="17.5" rx="2.2"/><path d="M9 4V2.8h6V4"/><path d="M8.2 10.6l1.5 1.5 2.6-2.8M14.5 11h2M8.2 16h8"/></svg>';
+  const RLP = '<ellipse cx="12" cy="6.8" rx="7.2" ry="3"/><path d="M4.8 6.8v10.4c0 1.7 3.2 3 7.2 3s7.2-1.3 7.2-3V6.8"/><ellipse cx="12" cy="6.8" rx="2.4" ry="1"/>';
+  const IC_ROLL2 = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${RLP}</svg>`;
+  const IC_CK2 = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#1c7a2b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>';
+  function liftCards(lines) {
+    const ps = lines.map(l => { const m = String(l).match(/^(.*?)\s*=\s*(\d+)\s*(.*)$/); return m ? { s: m[1], n: m[2], u: m[3] || 'ม้วน' } : null; });
+    if (!lines.length || ps.some(x => !x) || ps.length > 4) return `<p>${lines.map(esc).join('<br>')}</p>`;
+    return `<div class="cds" style="grid-template-columns:repeat(${ps.length},1fr)">${ps.map((p, i) => { const w = 14 + Math.round(i * 10 / Math.max(1, ps.length - 1)); return `<div class="cx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:${w}px;height:${w}px">${RLP}</svg><small>${esc(p.s)}</small><b>${esc(p.n)}</b><span>${esc(p.u)}</span></div>`; }).join('')}</div>`;
+  }
   function signHTML(f, o) {
     o = o || {};
     const lines = Array.isArray(f.lift_lines) ? f.lift_lines : [];
     const nm = String(f.name || '').trim() || 'ชื่อรถ';
     const fs = nm.length > 12 ? Math.max(34, Math.floor(58 * 12 / nm.length)) : 58;
+    const has = v => v != null && v !== '';
     const det = [
-      f.weight_tail != null && f.weight_tail !== '' ? `น้ำหนักเหล็กท้ายรถ ${f.weight_tail} ตัน` : '',
-      f.mast_height != null && f.mast_height !== '' ? `เสายกสูง ${f.mast_height} เมตร` : '',
-      f.max_lift != null && f.max_lift !== '' ? `ยกน้ำหนักได้ไม่เกิน ${f.max_lift} ตัน` : '',
-      f.fuel ? `เชื้อเพลิง ${f.fuel}` : ''].filter(Boolean);
+      has(f.weight_tail) ? ['น้ำหนักเหล็กท้ายรถ', `${f.weight_tail} ตัน`] : null,
+      has(f.mast_height) ? ['เสายกสูง', `${f.mast_height} เมตร`] : null,
+      has(f.max_lift) ? ['ยกน้ำหนักได้ไม่เกิน', `${f.max_lift} ตัน`] : null,
+      f.fuel ? ['เชื้อเพลิง', f.fuel] : null].filter(Boolean);
     return `<div class="sg2"><div class="in"><div class="cd"></div>
       <div class="t1">มาตรฐานพิกัด</div><div class="t2">การยกน้ำหนักรถหนีบ</div><div class="ln"><i style="right:72px"></i><i style="right:36px"></i><i style="right:0"></i></div>
-      <div class="slot${o.dash === false ? '' : ' dash'}"></div>
+      <div class="slot${o.dash === false ? '' : ' dash'}">${o.dash === false ? '' : '<b>พื้นที่ติดป้ายผู้รับผิดชอบ</b><small>ติดป้ายผู้รับผิดชอบรถคันนี้ตรงนี้</small>'}</div>
       <div class="tab l"></div><div class="tab r"></div>
       <div class="pill" style="font-size:${fs}px">${esc(nm)}</div>
-      <div class="dh"><span class="ic">${IC_CLIP}</span><b>รายละเอียด :</b></div>
-      <div class="dem">${esc(f.doc_no || '')}</div><div class="db">${det.map(x => `<div><i>${IC_CK}</i>${esc(x)}</div>`).join('')}</div>
-      <img class="fk" src="${IMG_FK}" alt="">
-      <div class="lf"><span class="ic">${IC_ROLL}</span><h6>${esc(f.lift_title || '')}</h6><small>${esc(f.doc_no || '')}</small><p>${lines.map(esc).join('<br>')}</p><div class="bgw"><img src="${IMG_RL}" alt=""></div></div>
+      <div class="low"><div class="gr"><div class="gtab">${IC_CLIP2}รายละเอียด</div><span class="dem">${esc(f.doc_no || '')}</span><div class="gbox">${det.map(([a, b]) => `<div><i>${IC_CK2}</i><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div><img class="fk" src="${IMG_FK}" alt=""></div>
+      <div class="or"><div class="otab">${IC_ROLL2}${esc((f.lift_title || '').replace(/\s*:\s*$/, ''))}</div><span class="dem">${esc(f.doc_no || '')}</span><div class="obox">${liftCards(lines)}</div></div></div>
       </div><svg class="chev" width="44" height="19" viewBox="0 0 52 22" fill="none" stroke="url(#cg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8f9cc4"/></linearGradient></defs><path d="M4 3l9 8-9 8M20 3l9 8-9 8M36 3l9 8-9 8"/></svg></div>`;
   }
   function printSign(f) {
