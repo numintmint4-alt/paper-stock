@@ -753,22 +753,25 @@
     const rows = M.ord.filter(o => (M.ost === 'all' || ordSt(o)[2] === M.ost || (M.ost === 'wait' && ordSt(o)[2] === 'bd')) && (!M.odept || o.dept === M.odept) &&
       (!q || [o.pr_no, o.item_name, o.item_code, o.remark, o.contact].join(' ').toLowerCase().includes(q)));
     const nOk = M.ord.filter(o => o.delivered_date).length, nBd = M.ord.filter(o => ordSt(o)[2] === 'bd').length;
-    const trs = rows.map(o => { const s = ordSt(o); return `<tr class="mg-row" data-act="o-view" data-id="${o.id}" title="คลิกเพื่อดูรายละเอียด">
-      <td class="c"><b>${esc(o.pr_no || '-')}</b></td>
+    const grp = [], gmap = new Map();
+    rows.forEach(o => { const k = o.pr_no ? 'p:' + o.pr_no : 'i:' + o.id; if (!gmap.has(k)) { gmap.set(k, []); grp.push(gmap.get(k)); } gmap.get(k).push(o); });
+    const ok = x => x.created_at || x.id; grp.forEach(g => g.sort((a, b) => (ok(a) > ok(b) ? 1 : ok(a) < ok(b) ? -1 : 0)));
+    const trs = grp.map(g => g.map((o, gi) => { const s = ordSt(o); return `<tr class="mg-row${gi === 0 ? ' gt' : ''}" data-act="o-view" data-id="${o.id}" title="คลิกเพื่อดูรายละเอียด">
+      ${gi === 0 ? `<td class="c pr" rowspan="${g.length}"><b>${esc(o.pr_no || '-')}</b>${g.length > 1 ? `<small>${g.length} รายการ</small>` : ''}</td>` : ''}
       <td>${esc(o.item_name)}</td>
       <td class="c">${o.qty != null ? Number(o.qty).toLocaleString('en-US') : '-'} ${esc(o.unit || '')}</td>
-      <td>${esc(o.dept || '-')}</td><td class="c">${thai(o.order_date)}</td><td class="c">${thai(o.due_date)}</td>
+      <td class="c">${thai(o.order_date)}</td><td class="c">${thai(o.due_date)}</td>
       <td class="c">${ch(s[0], s[1])}</td>
       <td class="rm">${esc(o.remark || '')}</td>
-      <td class="c nw">${admin() ? (o.delivered_date ? `<button type="button" class="mg-pb" data-act="o-undo" data-id="${o.id}">↩ ยกเลิกรับ</button>` : `<button type="button" class="mg-pb g" data-act="o-got" data-id="${o.id}">✔ รับของ</button>`) + `<button type="button" class="mg-ib" title="แก้ไข" data-act="o-edit" data-id="${o.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="o-del" data-id="${o.id}">🗑</button>` : '—'}</td></tr>`; }).join('');
+      <td class="c nw">${admin() ? `<button type="button" class="mg-ib" title="แก้ไข" data-act="o-edit" data-id="${o.id}">✎</button><button type="button" class="mg-ib d" title="ลบ" data-act="o-del" data-id="${o.id}">🗑</button>` : '—'}</td></tr>`; }).join('')).join('');
     return head(SVG.cart + ' รายการสั่งซื้อเพื่อติดตาม', 'บันทึกของที่สั่งทั่วไป ใครสั่ง กำหนดส่งเมื่อไร ถึงหรือยัง', '') +
       `<div class="mg-k4">${kpi2(SVG.cart, M.ord.length, 'รายการทั้งหมด', '#1d56c8', '#e8f0ff', null, 'รายการ')}${kpi2(SVG.clk, M.ord.length - nOk - nBd, 'รอส่ง', '#d9731a', '#fff1e0', null, 'รายการ')}${kpi2(SVG.warn, nBd, 'เลยกำหนด', '#c62828', '#fdeaea', null, 'รายการ')}${kpi2(SVG.ok, nOk, 'นำส่งแล้ว', '#0b8a5e', '#e2f8ef', null, 'รายการ')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgOq" placeholder="🔍 ค้นหา PR / รายการ / รหัส / หมายเหตุ" value="${esc(M.oq)}">${chips(M.ost, [['all', 'ทั้งหมด'], ['wait', 'รอส่ง'], ['bd', 'เลยกำหนด'], ['ok', 'นำส่งแล้ว']], 'o-st')}
         <div class="mg-bar-r e"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>${btn('⬇ ส่งออก Excel', 'o-xl')}${admin() ? btn('＋ เพิ่มรายการสั่งซื้อ', 'o-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t mg-cp" style="min-width:1160px"><colgroup><col style="width:104px"><col><col style="width:96px"><col style="width:124px"><col style="width:104px"><col style="width:104px"><col style="width:160px"><col style="width:160px"><col style="width:172px"></colgroup>
-        <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th>หน่วยงาน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c th-o">จัดการ</th></tr></thead>
-        <tbody>${trs || '<tr><td colspan="9" class="mg-none">ยังไม่มีรายการ — พิมพ์ในแถบด้านบนแล้วกด "＋ เพิ่มรายการ"</td></tr>'}</tbody></table></div>
-      <div class="mg-ft">แสดง ${rows.length} จาก ${M.ord.length} รายการ · คลิกที่แถวเพื่อดูรายละเอียด · กด "✔ รับของ" เมื่อของมาถึง ระบบจะใส่วันที่ให้</div>`;
+      <div class="mg-tw"><table class="mg-t mg-cp" style="min-width:960px"><colgroup><col style="width:104px"><col><col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:170px"><col style="width:200px"><col style="width:100px"></colgroup>
+        <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c th-o">จัดการ</th></tr></thead>
+        <tbody>${trs || '<tr><td colspan="8" class="mg-none">ยังไม่มีรายการ — กด "＋ เพิ่มรายการสั่งซื้อ" ด้านบน</td></tr>'}</tbody></table></div>
+      <div class="mg-ft">แสดง ${rows.length} จาก ${M.ord.length} รายการ · คลิกที่แถวเพื่อดูรายละเอียด · เมื่อของมาถึงให้กด "✔ รับของ" ในหน้าต่างรายละเอียด ระบบจะใส่วันที่ให้</div>`;
   }
   function ordView(o) {
     if (!o) return;
@@ -780,24 +783,37 @@
        <div class="mg-sbl"><small>หมายเหตุ</small><div>${o.remark ? esc(o.remark).replace(/\n/g, '<br>') : '—'}</div></div>`,
       `${btn('ปิด', 'close')}${admin() ? (o.delivered_date ? btn('↩ ยกเลิกรับ', 'o-undo', { id: o.id }) : btn('✔ รับของ', 'o-got', { id: o.id })) + btn('✎ แก้ไข', 'o-edit', { p: 1, id: o.id }) : ''}`), true, 'nop');
   }
+  function ordItemRow(it, n, many) {
+    it = it || {};
+    return `<div class="mg-ir" data-ir><span class="n">${n}</span><input class="iCode" value="${esc(it.item_code || '')}" placeholder="รหัส"><input class="iName" value="${esc(it.item_name || '')}" placeholder="ชื่อรายการสินค้า"><input class="iQty" type="number" step="any" value="${it.qty ?? ''}" placeholder="0"><input class="iUnit" value="${esc(it.unit || '')}" placeholder="แผ่น / ถัง / อัน">${many ? '<button type="button" class="mg-x" title="ลบรายการนี้" data-act="o-itdel">✕</button>' : '<span></span>'}</div>`;
+  }
+  function ordItemsRefresh() {
+    const rs = [...document.querySelectorAll('#mgMdl [data-ir]')], many = rs.length > 1;
+    rs.forEach((r, i) => { r.querySelector('.n').textContent = i + 1; const x = r.querySelector('.mg-x'); if (x) x.style.visibility = many ? '' : 'hidden'; });
+    const c = $('oCnt'), b = $('oSaveBtn'); if (c) c.textContent = rs.length + ' รายการ · เพิ่มได้สูงสุด 10'; if (b && b.dataset.id === '') b.lastChild.textContent = ' บันทึก ' + rs.length + ' รายการ';
+    const a = $('oItAdd'); if (a) a.style.display = rs.length >= 10 ? 'none' : '';
+  }
   function ordForm(o) {
-    o = o || {};
-    openModal(`<h4>${o.id ? 'แก้ไขรายการสั่งซื้อ' : 'เพิ่มรายการสั่งซื้อ'}</h4><div class="mg-g2">
-      ${field('เลขที่ PR', `<input id="oPr" value="${esc(o.pr_no || '')}">`)}${field('รหัสสินค้า', `<input id="oCode" value="${esc(o.item_code || '')}">`)}
-      ${field('รายการสินค้า', `<input id="oItem" value="${esc(o.item_name || '')}">`, 'full')}
-      ${field('จำนวน', `<input id="oQty" type="number" step="any" value="${o.qty ?? ''}">`)}${field('หน่วยนับ', `<input id="oUnit" value="${esc(o.unit || '')}" placeholder="เช่น แผ่น / ถัง / อัน">`)}
-      ${field('หน่วยงาน', `<input id="oDept" list="oDeptL" value="${esc(o.dept || 'คลังลูกกระดาษ')}"><datalist id="oDeptL">${[...new Set(['คลังลูกกระดาษ', 'วางแผนและผลิตแผ่น', ...M.ord.map(x => x.dept).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}${field('ผู้ติดต่อ', `<input id="oCon" value="${esc(o.contact || '')}">`)}
-      ${field('วันที่สั่งซื้อ', `<input id="oOrd" type="date" value="${esc(o.order_date || (o.id ? '' : isoToday()))}">`)}${field('กำหนดส่ง', `<input id="oDue" type="date" value="${esc(o.due_date || '')}">`)}
-      ${field('วันที่นำส่งแล้ว (เว้นว่าง = ยังไม่ส่ง)', `<input id="oDel" type="date" value="${esc(o.delivered_date || '')}">`, 'full')}
-      ${field('หมายเหตุ', `<textarea id="oRm" rows="2">${esc(o.remark || '')}</textarea>`, 'full')}</div>
-      <div class="mg-mdl-ft">${btn('ยกเลิก', 'close')}${btn('💾 บันทึก', 'o-save', { p: 1, id: o.id || '' })}</div>`, true, 'ord');
+    o = o || {}; const edit = !!o.id;
+    openModal(`<h4>${edit ? 'แก้ไขรายการสั่งซื้อ' : 'เพิ่มรายการสั่งซื้อ'}</h4>
+      <div class="mg-g3">${field('เลขที่ PR', `<input id="oPr" value="${esc(o.pr_no || '')}">`)}${field('วันที่สั่งซื้อ', `<input id="oOrd" type="date" value="${esc(o.order_date || (edit ? '' : isoToday()))}">`)}${field('กำหนดส่ง', `<input id="oDue" type="date" value="${esc(o.due_date || '')}">`)}
+      ${field('หน่วยงาน', `<input id="oDept" list="oDeptL" value="${esc(o.dept || 'คลังลูกกระดาษ')}"><datalist id="oDeptL">${[...new Set(['คลังลูกกระดาษ', 'วางแผน', 'ผลิต', ...M.ord.map(x => x.dept).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}${field('ผู้ติดต่อ', `<input id="oCon" value="${esc(o.contact || '')}">`)}${field(edit ? 'หมายเหตุ' : 'หมายเหตุ (ใช้กับทุกรายการ)', `<input id="oRm" value="${esc(o.remark || '')}">`)}</div>
+      ${edit ? field('วันที่นำส่งแล้ว (เว้นว่าง = ยังไม่ส่ง)', `<input id="oDel" type="date" value="${esc(o.delivered_date || '')}">`) : ''}
+      <div class="mg-itbox"><h5>${edit ? 'รายการสินค้า' : 'รายการสินค้าใน PR นี้'} <small id="oCnt">${edit ? '' : '1 รายการ · เพิ่มได้สูงสุด 10'}</small></h5>
+        <div class="mg-ir hd"><span></span><span>รหัสสินค้า</span><span>รายการสินค้า</span><span>จำนวน</span><span>หน่วยนับ</span><span></span></div>
+        <div id="oItems">${ordItemRow(o, 1, false)}</div>
+        ${edit ? '' : `<button type="button" class="mg-itadd" id="oItAdd" data-act="o-itadd">＋ เพิ่มรายการสินค้า</button>`}</div>
+      <div class="mg-mdl-ft">${btn('ยกเลิก', 'close')}${btn('💾 ' + (edit ? 'บันทึก' : 'บันทึก 1 รายการ'), 'o-save', { p: 1, id: o.id || '' }).replace('<button', '<button id="oSaveBtn"')}</div>`, true, 'ord');
   }
   async function ordSave(id) {
     const g = k => $(k).value.trim();
-    if (!g('oItem')) { toast('กรอกรายการสินค้าก่อน', true); return; }
-    const row = { pr_no: g('oPr') || null, item_code: g('oCode') || null, item_name: g('oItem'), qty: num(g('oQty')), unit: g('oUnit') || null, dept: g('oDept') || null, contact: g('oCon') || null,
-      order_date: $('oOrd').value || null, due_date: $('oDue').value || null, delivered_date: $('oDel').value || null, remark: g('oRm') || null };
-    if (await dbRun(id ? supabase.from('mg_orders').update(row).eq('id', id) : supabase.from('mg_orders').insert(row), 'บันทึกแล้ว')) { closeModal(); await reload('O'); render(); }
+    const items = [...document.querySelectorAll('#mgMdl [data-ir]')].map(r => ({ item_code: r.querySelector('.iCode').value.trim() || null, item_name: r.querySelector('.iName').value.trim(), qty: num(r.querySelector('.iQty').value), unit: r.querySelector('.iUnit').value.trim() || null })).filter(x => x.item_name);
+    if (!items.length) { toast('กรอกรายการสินค้าก่อน', true); return; }
+    const base = { pr_no: g('oPr') || null, dept: g('oDept') || null, contact: g('oCon') || null, order_date: $('oOrd').value || null, due_date: $('oDue').value || null, remark: g('oRm') || null };
+    let q;
+    if (id) q = supabase.from('mg_orders').update({ ...base, ...items[0], delivered_date: $('oDel').value || null }).eq('id', id);
+    else q = supabase.from('mg_orders').insert(items.map(it => ({ ...base, ...it })));
+    if (await dbRun(q, id ? 'บันทึกแล้ว' : `บันทึก ${items.length} รายการแล้ว`)) { closeModal(); await reload('O'); render(); }
   }
   async function ordQuick() {
     const g = k => $(k).value.trim();
@@ -897,9 +913,10 @@
       case 'o-add': ordForm(); break;
       case 'o-edit': ordForm(byId(M.ord, id)); break;
       case 'o-save': ordSave(id ? +id : null); break;
-      case 'o-quick': ordQuick(); break;
-      case 'o-got': if (await dbRun(supabase.from('mg_orders').update({ delivered_date: isoToday() }).eq('id', id), 'บันทึกรับของแล้ว')) { await reload('O'); render(); } break;
-      case 'o-undo': if (await dbRun(supabase.from('mg_orders').update({ delivered_date: null }).eq('id', id), 'ยกเลิกการรับของแล้ว')) { await reload('O'); render(); } break;
+      case 'o-itadd': { const box = $('oItems'); if (box && box.children.length < 10) { box.insertAdjacentHTML('beforeend', ordItemRow(null, box.children.length + 1, true)); ordItemsRefresh(); box.lastElementChild.querySelector('.iCode').focus(); } break; }
+      case 'o-itdel': { const row = b.closest('[data-ir]'); if (row && $('oItems').children.length > 1) { row.remove(); ordItemsRefresh(); } break; }
+      case 'o-got': closeModal(); if (await dbRun(supabase.from('mg_orders').update({ delivered_date: isoToday() }).eq('id', id), 'บันทึกรับของแล้ว')) { await reload('O'); render(); } break;
+      case 'o-undo': closeModal(); if (await dbRun(supabase.from('mg_orders').update({ delivered_date: null }).eq('id', id), 'ยกเลิกการรับของแล้ว')) { await reload('O'); render(); } break;
       case 'o-del': { const o = byId(M.ord, id); if (o && confirm(`ลบรายการ "${o.item_name}" ?`) && await dbRun(supabase.from('mg_orders').delete().eq('id', o.id), 'ลบแล้ว')) { await reload('O'); render(); } break; }
       case 'o-xl': exportXlsx(M.ord.map(o => ({ 'เลขที่ PR': o.pr_no, 'รหัสสินค้า': o.item_code, 'รายการสินค้า': o.item_name, 'จำนวน': o.qty, 'หน่วย': o.unit, 'หน่วยงาน': o.dept, 'วันที่สั่งซื้อ': thai(o.order_date), 'กำหนดส่ง': thai(o.due_date), 'สถานะ': ordSt(o)[1], 'วันที่นำส่ง': thai(o.delivered_date), 'ผู้ติดต่อ': o.contact, 'หมายเหตุ': o.remark })), 'รายการสั่งซื้อติดตาม', 'สั่งซื้อ'); break;
       case 'close': closeModal(); break;
