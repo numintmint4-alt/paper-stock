@@ -171,8 +171,8 @@
   .bd .ph img{width:100%;height:100%;object-fit:cover;object-position:top}
   .bd .ph.no{display:flex;align-items:center;justify-content:center;color:#7a8aa6;font-size:18px;text-align:center}
   .bd .t{position:absolute;left:252px;right:24px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
-  .bd .k{font-size:23px;font-weight:800;color:#e07a10;line-height:1.3}
-  .bd .n{font-size:40px;font-weight:800;line-height:1.15}
+  .bd .k{font-size:23px;font-weight:800;color:#e07a10;line-height:1.3;margin-bottom:12px}
+  .bd .n{font-size:40px;font-weight:800;line-height:1.3}
   .bd .ln{width:64px;height:4px;background:#f08a1c;border-radius:4px;margin:12px 0}
   .bd .pos{font-size:22px;font-weight:700;line-height:1.3}
   .bd .d{font-size:18px;font-weight:600;color:#4a5b7c;line-height:1.5;margin-top:4px}
