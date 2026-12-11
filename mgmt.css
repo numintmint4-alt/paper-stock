@@ -258,3 +258,11 @@ html body #tab-mgmt .mg-f textarea.big,html body #tab-mgmt textarea#dBody{min-he
 #tab-mgmt .mg-lbl2{font-size:13px;color:#64748b;margin:12px 0 6px}#tab-mgmt .mg-lbl2 small{color:#94a3b8}
 #tab-mgmt .mg-rp.da{width:150px;height:200px;background:#fff}#tab-mgmt .mg-rp.da img{object-fit:cover;object-position:top}#tab-mgmt .mg-rp.add.da{background:#f5f8ff;color:#1d56c8}
 #tab-mgmt .mg-cd .mg-chips{margin:2px 0 10px}
+
+/* หน้าต่างเพิ่ม/แก้ไขรายการสั่งซื้อ: ลดขนาดตัวอักษรและช่องกรอก */
+html body #mgMdl .mg-mdl-box.ord{zoom:1.05;max-height:calc(92vh / 1.05)}
+html body #mgMdl .ord h4{font-size:18px!important;margin-bottom:10px!important}
+html body #mgMdl .ord label,html body #mgMdl .ord .mg-f>span,html body #mgMdl .ord .mg-f small{font-size:12px!important}
+html body #mgMdl .ord input,html body #mgMdl .ord select{font-size:13.5px!important;padding:0 10px!important;height:34px!important;min-height:0!important}
+html body #mgMdl .ord textarea{font-size:13.5px!important;padding:6px 10px!important;min-height:0!important}
+html body #mgMdl .ord .mg-btn{font-size:13.5px!important;height:34px!important;padding:0 16px!important}
