@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="tables.css">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="fifo.css">
+<link rel="stylesheet" href="idle.css">
 <link rel="stylesheet" href="rollin.css">
 <link rel="stylesheet" href="supshare.css">
 <link rel="stylesheet" href="mgmt.css">
@@ -407,6 +408,21 @@
         </div>
 
         <div id="fifoBody"></div>
+      </div>
+    </div>
+
+    <div id="tab-idle" class="hidden">
+      <div class="card">
+        <div class="filters no-print">
+          <label>📅 ณ เดือน
+            <select id="idleMonth"></select>
+          </label>
+          <span id="idleInfo" class="idle-info"></span>
+          <button class="primary" onclick="loadIdle()">🔍 ค้นหา</button>
+          <button onclick="idlePrint()">🖨 พิมพ์หนังสือเสนอ</button>
+          <button onclick="idleExcel()">⬇ ส่งออก Excel</button>
+        </div>
+        <div id="idleBody"></div>
       </div>
     </div>
 
@@ -1375,6 +1391,7 @@
 <script src="usage-issue.js"></script>
 <script src="dashboard.js"></script>
 <script src="fifo.js"></script>
+<script src="idle.js"></script>
 <script src="rollin.js"></script>
 <script src="supshare.js"></script>
 <script src="mgmt.js"></script>
