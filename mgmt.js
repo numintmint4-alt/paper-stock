@@ -180,13 +180,24 @@
   .bd .rb svg{width:20px;height:20px}
   .bd.resp .t{top:40px}`;
   const IC_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+  // ชื่อยาว → ลดขนาดตัวอักษรให้อยู่บรรทัดเดียว (พื้นที่ชื่อกว้างประมาณ 385px, ตัวใหญ่สุด 40px)
+  let _nmCtx;
+  function nameStyle(name) {
+    try {
+      _nmCtx = _nmCtx || document.createElement('canvas').getContext('2d');
+      _nmCtx.font = '800 40px "Noto Sans Thai","Sarabun",sans-serif';
+      const w = _nmCtx.measureText(String(name || '')).width * 1.04, avail = 385;
+      const px = w > avail ? Math.max(20, Math.floor(40 * avail / w)) : 40;
+      return ` style="font-size:${px}px;white-space:nowrap"`;
+    } catch (err) { return ''; }
+  }
   function badgeHTML(e, plain) {
     const pos = e.badge_position || e.position || '';
     const posH = esc(pos).replace(/(ม้วนกระดาษ|ลูกกระดาษ)/g, '<span style="white-space:nowrap">$1</span>');
     const ph = e.photo ? `<div class="ph"><img src="${esc(e.photo)}" alt=""></div>` : '<div class="ph no">ยังไม่มีรูป<br>(อัปโหลดในหน้าแก้ไข)</div>';
     return plain
-      ? `<div class="bd plain">${ph}<div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${posH}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`
-      : `<div class="bd resp">${ph}<div class="rb">${IC_USER}ผู้รับผิดชอบ</div><div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n">${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${posH}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`;
+      ? `<div class="bd plain">${ph}<div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n"${nameStyle(e.full_name)}>${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${posH}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`
+      : `<div class="bd resp">${ph}<div class="rb">${IC_USER}ผู้รับผิดชอบ</div><div class="t"><div class="k">แผนกคลังลูกกระดาษ</div><div class="n"${nameStyle(e.full_name)}>${esc(e.full_name)}</div><div class="ln"></div><div class="pos">ตำแหน่ง ${posH}</div><div class="d">ฝ่ายวางแผนและผลิตแผ่น</div></div></div>`;
   }
   function printBadge(e, twice, plain) {
     const one = `<div class="row">${badgeHTML(e, plain)}</div>`;
