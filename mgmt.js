@@ -777,8 +777,8 @@
     const grp = [], gmap = new Map();
     rows.forEach(o => { const k = o.pr_no ? 'p:' + o.pr_no : 'i:' + o.id; if (!gmap.has(k)) { gmap.set(k, []); grp.push(gmap.get(k)); } gmap.get(k).push(o); });
     const ok = x => x.created_at || x.id; grp.forEach(g => g.sort((a, b) => (ok(a) > ok(b) ? 1 : ok(a) < ok(b) ? -1 : 0)));
-    const trs = grp.map(g => g.map((o, gi) => { const s = ordSt(o); return `<tr class="mg-row${gi === 0 ? ' gt' : ''}" data-act="o-view" data-id="${o.id}" title="คลิกเพื่อดูรายละเอียด">
-      ${gi === 0 ? `<td class="c pr" rowspan="${g.length}"><b>${esc(o.pr_no || '-')}</b>${g.length > 1 ? `<small>${g.length} รายการ</small>` : ''}</td>` : ''}
+    const trs = grp.map((g, gx) => g.map((o, gi) => { const s = ordSt(o); return `<tr class="mg-row${gx % 2 ? ' ev' : ''}" data-act="o-view" data-id="${o.id}" title="คลิกเพื่อดูรายละเอียด">
+      ${gi === 0 ? `<td class="c pr" rowspan="${g.length}">${esc(o.pr_no || '-')}${g.length > 1 ? `<small>${g.length} รายการ</small>` : ''}</td>` : ''}
       <td>${esc(o.item_name)}</td>
       <td class="c">${o.qty != null ? Number(o.qty).toLocaleString('en-US') : '-'} ${esc(o.unit || '')}</td>
       <td class="c">${thai(o.order_date)}</td><td class="c">${thai(o.due_date)}</td>
@@ -789,7 +789,7 @@
       `<div class="mg-k4">${kpi2(SVG.cart, M.ord.length, 'รายการทั้งหมด', '#1d56c8', '#e8f0ff', null, 'รายการ')}${kpi2(SVG.clk, M.ord.length - nOk - nBd, 'รอส่ง', '#d9731a', '#fff1e0', null, 'รายการ')}${kpi2(SVG.warn, nBd, 'เลยกำหนด', '#c62828', '#fdeaea', null, 'รายการ')}${kpi2(SVG.ok, nOk, 'นำส่งแล้ว', '#0b8a5e', '#e2f8ef', null, 'รายการ')}</div>
       <div class="mg-bar"><input type="text" class="mg-in" id="mgOq" placeholder="🔍 ค้นหา PR / รายการ / รหัส / หมายเหตุ" value="${esc(M.oq)}">${chips(M.ost, [['all', 'ทั้งหมด'], ['wait', 'รอส่ง'], ['bd', 'เลยกำหนด'], ['ok', 'นำส่งแล้ว']], 'o-st')}
         <div class="mg-bar-r e"><select id="mgOd" class="mg-in"><option value="">หน่วยงาน: ทั้งหมด</option>${depts.map(x => `<option${M.odept === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>${btn('⬇ ส่งออก Excel', 'o-xl')}${admin() ? btn('＋ เพิ่มรายการสั่งซื้อ', 'o-add', { p: 1 }) : ''}</div></div>
-      <div class="mg-tw"><table class="mg-t mg-cp" style="min-width:960px"><colgroup><col style="width:104px"><col><col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:145px"><col style="width:200px"><col style="width:100px"></colgroup>
+      <div class="mg-tw"><table class="mg-t mg-cp mo" style="min-width:960px"><colgroup><col style="width:104px"><col><col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:145px"><col style="width:200px"><col style="width:100px"></colgroup>
         <thead><tr><th class="c">เลขที่ PR</th><th>รายการสินค้า</th><th class="c">จำนวน</th><th class="c">วันที่สั่งซื้อ</th><th class="c">กำหนดส่ง</th><th class="c">สถานะ</th><th>หมายเหตุ</th><th class="c th-o">จัดการ</th></tr></thead>
         <tbody>${trs || '<tr><td colspan="8" class="mg-none">ยังไม่มีรายการ — กด "＋ เพิ่มรายการสั่งซื้อ" ด้านบน</td></tr>'}</tbody></table></div>
       <div class="mg-ft">แสดง ${rows.length} จาก ${M.ord.length} รายการ · คลิกที่แถวเพื่อดูรายละเอียด · เมื่อของมาถึงให้กด "✔ รับของ" ในหน้าต่างรายละเอียด ระบบจะใส่วันที่ให้</div>`;
