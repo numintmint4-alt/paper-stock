@@ -2047,6 +2047,11 @@ function buildReservationHtml(list) {
 
     const firstItem = g.items.find(r => (Number(r._net_qty ?? r.quantity) || 0) > 0) || g.items[0];
     const safeId = firstItem.id;
+    // เก็บแถวจองทั้งกลุ่มไว้ใช้ตอนใส่ตะกร้า (กลุ่มเดียวอาจมีหลายแถวจอง)
+    window._resGroupRows = window._resGroupRows || {};
+    window._resGroupRows[String(safeId)] = g.items
+      .map(r => ({ id: r.id, net: Number(r._net_qty ?? r.quantity) || 0 }))
+      .filter(x => x.net > 0);
 
     html += `
       <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
@@ -2146,13 +2151,26 @@ async function confirmCartQty(resId, gradegram, size, supplier, quality) {
   const qty = Number(document.getElementById('cartQtyInput').value);
   if (!qty || qty <= 0) return alert('กรุณาระบุจำนวนมากกว่า 0');
 
+  // แบ่งจำนวนที่สั่งไปหักทีละแถวจองในกลุ่ม (กลุ่มเดียวอาจมีหลายแถวจอง) ไม่งั้นยอดจะลดไม่ครบ
+  const rows = (window._resGroupRows && window._resGroupRows[String(resId)]) || [{ id: resId, net: qty }];
+  const total = rows.reduce((t, r) => t + r.net, 0);
+  if (qty > total) return alert('จำนวนที่สั่งมากกว่ายอดจองคงเหลือ (' + total + ' ม้วน)');
+  const parts = [];
+  let remain = qty;
+  for (const r of rows) {
+    if (remain <= 0) break;
+    const take = Math.min(r.net, remain);
+    parts.push({ id: r.id, qty: take });
+    remain -= take;
+  }
+
   // 1. บันทึก Draft ลง Memory ฝั่ง Client เท่านั้น (Database ยังเป็น reserved)
-  _draftPendingItems.push({ resId, gradegram, size, qty, supplier, quality });
+  parts.forEach(p => _draftPendingItems.push({ resId: p.id, gradegram, size, qty: p.qty, supplier, quality }));
 
   closeModal('modalCartQty');
 
-  // 2. เติมข้อมูลลงฟอร์มด้านล่าง (พร้อมจำ resId)
-  fillOrderForm(gradegram, size, qty, supplier, quality, resId);
+  // 2. เติมข้อมูลลงฟอร์มด้านล่าง (พร้อมจำ resId) — 1 แถวต่อ 1 แถวจอง
+  parts.forEach(p => fillOrderForm(gradegram, size, p.qty, supplier, quality, p.id));
 
   // 3. รีเฟรชเฉพาะกล่องยอดจอง (เพื่อให้ยอดลดลงแค่บนหน้าจอ)
   await refreshReservationBox(gradegram, size);
