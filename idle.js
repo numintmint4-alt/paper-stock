@@ -228,14 +228,14 @@
     const nb = s => s;   // ตัวเลข+หน่วยไม่ให้ตัดบรรทัด ใช้ <span class="nw">
     let h = `<div class="pg"><div class="dt">วันที่ ${thLong(todayTs)}</div>
       <div class="ln">เรียน : ท่านกรรมการผู้จัดการ ท่านรองกรรมการผู้จัดการ ท่านผู้อำนวยการฝ่ายปฏิบัติการ</div>
-      <div class="ln nw">เรื่อง : สรุปผลการติดตามกระดาษ ${K.name} ที่ไม่เคลื่อนไหวในคลังม้วนกระดาษ ณ วันที่ ${asof}</div>
+      <div class="ln nw">เรื่อง : สรุปผลการติดตามกระดาษ <span class="ul">${K.name}</span> ที่ไม่เคลื่อนไหวในคลังม้วนกระดาษ ณ วันที่ ${asof}</div>
       <table class="st"><tr><td colspan="6" class="hd nw">ตารางผลการติดตามกระดาษ${K.name} ที่ไม่เคลื่อนไหว ณ วันที่ ${asof}</td></tr>
       <tr><th>ปี</th><th>ช่วงเดือน</th><th>ประเภท</th><th>ต้นงวด</th><th>${K.usedHead}</th><th>คงเหลือ</th></tr>`;
     KD.groups.forEach(g => g.cats.forEach((c, i) => {
-      h += '<tr>' + (i === 0 ? `<td rowspan="${g.cats.length}" class="b">${g.y + 543}</td><td rowspan="${g.cats.length}" class="b">${HALF[g.h]}</td>` : '') +
+      h += '<tr>' + (i === 0 ? `<td rowspan="${g.cats.length}" class="b gp">${g.y + 543}</td><td rowspan="${g.cats.length}" class="b gp">${HALF[g.h]}</td>` : '') +
         `<td class="b">${c.def.tbl}</td><td class="r">${c.begin}</td><td class="b">${c.used}</td><td class="r">${c.end}</td></tr>`;
     }));
-    h += `<tr><td colspan="3" class="b">รวม</td><td class="b">${KD.begin}</td><td class="b">${KD.used}</td><td class="b">${KD.end}</td></tr></table>
+    h += `<tr class="tt"><td colspan="3" class="b">รวม</td><td class="b">${KD.begin}</td><td class="b">${KD.used}</td><td class="b">${KD.end}</td></tr></table>
       <p class="ind">โดยเป็นการรายงานข้อมูลยอดคงเหลือ ณ วันที่ ${asof} และมีผลการดำเนินการภายในเดือน<br>มีรายละเอียดดังต่อไปนี้</p>`;
     KD.groups.forEach((g, gi) => {
       h += K.secStyle === 'full'
@@ -268,12 +268,19 @@
     return h;
   }
 
-  const PRINT_CSS = `@page{size:A4 portrait;margin:14mm 12mm}*{box-sizing:border-box}body{margin:0;font-family:'Sarabun','Noto Sans Thai','Tahoma',sans-serif;font-size:13.5px;line-height:1.6;color:#000}
-    .pg{page-break-after:always}.dt{text-align:right}.ln{margin:2px 0}.nw{white-space:nowrap}.b{font-weight:700}.r{color:#d00;font-weight:700}
-    table.st{border-collapse:collapse;margin:12px auto;width:100%;text-align:center}table.st td,table.st th{border:1px solid #000;padding:2px 8px;font-size:13.5px}table.st .hd{background:#cfeaff;font-weight:700;font-size:13px}
-    .ind{text-indent:36px;margin:8px 0 0}.sec{margin:14px 0 3px}.i1{padding-left:26px}.i2{padding-left:48px;margin-bottom:2px}.cl{text-align:right;margin-top:46px;padding-right:46px}
-    .at{margin-bottom:10px}.sub{margin:6px 0 3px 12px}table.dt2{border-collapse:collapse;width:100%;font-size:10.5px;text-align:center;margin-bottom:10px}
-    table.dt2 th,table.dt2 td{border:1px solid #000;padding:1px 3px;line-height:1.35}table.dt2 thead{display:table-header-group}table.dt2 tr{page-break-inside:avoid}table.dt2 td.l{text-align:left}`;
+  const PRINT_CSS = `@page{size:A4 portrait;margin:22mm 20mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{margin:0;font-family:'Sarabun','Noto Sans Thai','Tahoma',sans-serif;font-size:14px;line-height:1.55;color:#111}
+    .pg{page-break-after:always}.dt{text-align:right;margin-bottom:6px}.ln{margin:3px 0}.nw{white-space:nowrap}.b{font-weight:700}.r{color:#d00;font-weight:700}
+    .ul{text-decoration:underline;text-underline-offset:3px;font-weight:700}
+    table.st{border-collapse:collapse;margin:14px auto 10px;width:88%;text-align:center}
+    table.st td,table.st th{border:1px solid #2b4a86;padding:1px 6px;font-size:12.5px;line-height:1.45}
+    table.st .hd{background:#d9ebff;color:#0b2a66;font-weight:700;font-size:12.5px}
+    table.st th{background:#1d56c8;color:#fff;font-weight:700}
+    table.st td.gp{background:#f2f7ff}table.st tr.tt td{background:#eaf1fd;font-weight:700}
+    .ind{text-indent:36px;margin:8px 0 0}.sec{margin:12px 0 2px}.i1{padding-left:24px}.i2{padding-left:46px;margin-bottom:2px}.cl{text-align:right;margin-top:40px;padding-right:40px}
+    .at{margin-bottom:8px}.sub{margin:6px 0 3px 8px}table.dt2{border-collapse:collapse;width:100%;font-size:10px;text-align:center;margin-bottom:10px}
+    table.dt2 th,table.dt2 td{border:1px solid #555;padding:1px 3px;line-height:1.35}table.dt2 th{background:#1d56c8;color:#fff;border-color:#1d56c8}
+    table.dt2 thead{display:table-header-group}table.dt2 tr{page-break-inside:avoid}table.dt2 tbody tr:nth-child(even) td{background:#f4f8ff}table.dt2 td.l{text-align:left}`;
 
   function printDoc(title, body) {
     const old = document.getElementById('idlePrintFrame'); if (old) old.remove();
@@ -281,8 +288,13 @@
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
     document.body.appendChild(f);
     const d = f.contentWindow.document;
-    d.open(); d.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body>${body}</body></html>`); d.close();
-    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); }, 350);
+    d.open(); d.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet"><style>${PRINT_CSS}</style></head><body>${body}</body></html>`); d.close();
+    let done = false;
+    const go = () => { if (done) return; done = true; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { console.error(e); } };
+    const w = f.contentWindow, lk = d.querySelector('link');
+    const ready = () => { try { Promise.all([w.document.fonts.load('400 14px Sarabun'), w.document.fonts.load('700 14px Sarabun')]).then(() => setTimeout(go, 200), go); } catch (e) { go(); } };
+    if (lk && lk.sheet) ready(); else if (lk) { lk.onload = ready; lk.onerror = go; } else go();
+    setTimeout(go, 3500);   // กันกรณีโหลดฟอนต์ไม่ได้ (ออฟไลน์)
   }
 
   window.idlePrint = function () {
