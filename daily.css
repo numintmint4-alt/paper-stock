@@ -84,3 +84,21 @@ html body #tab-daily .dl-wrap .data-table tr.tot td{background:#eaf1fd !importan
 .dl-ov .dl-add{display:flex;align-items:center;gap:12px;margin-top:12px;color:#64748b;font-size:13px}
 .dl-ov .dl-chk{display:flex;gap:10px;align-items:center;padding:8px 4px;font-weight:600}
 .dl-ov th{background:linear-gradient(90deg,#0f3b94,#1d6bea);color:#fff}
+
+/* รอบ 3: ตารางสลับ (วันที่เป็นหัวคอลัมน์) */
+#tab-daily .dl-wrap{max-height:calc(100vh - 430px)}
+#tab-daily .dl-mt{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0}
+#tab-daily .dl-mt th,#tab-daily .dl-mt td{white-space:nowrap;border-right:1px solid #dbe5f5;border-bottom:1px solid #dbe5f5}
+#tab-daily .dl-mt th.dl-dh{min-width:66px;padding:6px 6px;text-align:center}
+#tab-daily .dl-mt th.dl-s{position:sticky;top:0;z-index:6}
+#tab-daily .dl-mt td.dl-s{position:sticky;z-index:2}
+#tab-daily .dl-mt td.dl-g{background:#e4e9f2 !important;font-weight:800;color:#0f3b94;vertical-align:middle}
+#tab-daily .dl-mt td.dl-it{background:#f4f8ff !important;font-weight:700;text-align:center}
+#tab-daily .dl-mt td.dl-tt{background:#fff3e2 !important;font-weight:800;color:#c2600a;text-align:center}
+html body #tab-daily .dl-mt th.dl-s.o{background:linear-gradient(90deg,#b8610a,#d97a00) !important}
+#tab-daily .dl-ib{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:4px;padding:0 !important;min-width:0 !important;min-height:0 !important;border:0 !important;border-radius:4px;background:rgba(255,255,255,.10) !important;color:rgba(255,255,255,.62) !important;cursor:pointer;box-shadow:none !important;vertical-align:middle;transition:background .15s,color .15s}
+#tab-daily .dl-ib svg{width:10px;height:10px;stroke-width:1.5}
+#tab-daily .dl-ib:hover{background:rgba(255,255,255,.28) !important;color:#fff !important}
+#tab-daily .dl-ib.add{background:rgba(255,255,255,.10) !important;color:rgba(255,255,255,.62) !important}
+#tab-daily .dl-mt th.dl-dh{min-width:58px}
+.dl-ov .data-table td input[type=checkbox]{width:18px;height:18px}
