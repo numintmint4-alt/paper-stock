@@ -102,3 +102,29 @@ html body #tab-daily .dl-mt th.dl-s.o{background:linear-gradient(90deg,#b8610a,#
 #tab-daily .dl-ib.add{background:rgba(255,255,255,.10) !important;color:rgba(255,255,255,.62) !important}
 #tab-daily .dl-mt th.dl-dh{min-width:58px}
 .dl-ov .data-table td input[type=checkbox]{width:18px;height:18px}
+
+/* รอบ 4: หน้าต่างกรอกแบบฟอร์ม */
+.dl-ov .dl-mb{padding:18px 22px}
+.dl-ov .dl-fg{grid-template-columns:1fr 1fr;gap:14px}
+.dl-ov .dl-fl>span,.dl-ov .dl-g2 label>span,.dl-ov .dl-w>span,.dl-ov .dl-por label>span{display:block;font-size:13px;color:#64748b;margin-bottom:5px;font-weight:400}
+.dl-ov .dl-in{width:100%;height:44px;border:1.5px solid #cfdcf0;border-radius:12px;padding:0 14px;font-size:15px;color:#0b2a66;background:#fff;box-sizing:border-box;font-family:inherit}
+.dl-ov .dl-in:focus{outline:0;border-color:#1d6bea;box-shadow:0 0 0 3px rgba(29,107,234,.15)}
+.dl-ov select.dl-sel{-webkit-appearance:none;appearance:none;padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d56c8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;cursor:pointer}
+.dl-ov .dl-g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dl-ov .dl-g2 label,.dl-ov .dl-w,.dl-ov .dl-por label{display:block;margin:0}
+.dl-ov .dl-w{margin-top:14px}
+.dl-ov .dl-tc{border:1.5px solid #dbe5f5;border-radius:14px;padding:14px;margin-bottom:12px;background:#f8fbff}
+.dl-ov .dl-th{display:flex;align-items:center;margin-bottom:10px}
+.dl-ov .dl-tn{background:#1d6bea;color:#fff;border-radius:20px;padding:2px 12px;font-size:12.5px;font-weight:800}
+.dl-ov .dl-x{width:34px;height:34px;min-width:0;padding:0;border:0;background:transparent;color:#c0392b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+.dl-ov .dl-x:hover{background:#fdecea}
+.dl-ov .dl-por{display:grid;gap:12px;align-items:end;margin-bottom:10px}
+.dl-ov .dl-por.c2{grid-template-columns:1fr 1fr 34px}
+.dl-ov .dl-por.c3{grid-template-columns:1fr 1fr 1fr 34px}
+.dl-ov .dl-por .dl-x{margin-bottom:5px}
+.dl-ov .dl-er{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;align-items:center;margin-bottom:10px}
+.dl-ov .dl-erh{font-size:13px;color:#64748b;margin-bottom:6px}
+.dl-ov .dl-en{display:flex;flex-direction:column;line-height:1.25;color:#0b2a66}
+.dl-ov .dl-en small{color:#8a99b3;font-size:12px}
+.dl-ov #dlHours{max-height:52vh;overflow:auto;padding-right:4px}
+.dl-ov .dl-in,.dl-ov select.dl-sel{text-align:left;text-align-last:left}
