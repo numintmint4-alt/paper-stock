@@ -789,22 +789,17 @@
           <label>เกรด <select id="uiGrade"><option value="">ทุกเกรด</option></select></label>
           <label>ไซส์ <select id="uiSize"><option value="">ทุกไซส์</option></select></label>
           <button type="button" id="uiReload">🔄 โหลดใหม่</button>
+          <span style="flex:1"></span>
+          <button type="button" class="primary admin-only" title="Import ไฟล์ Usage Records — บันทึกทุกคอลัมน์ลง usage_records_raw และเฉพาะแถวที่ผ่านลง usage_records (ถ้าวันที่ในไฟล์มีข้อมูลแล้ว ระบบจะไม่นำเข้า ต้องลบวันนั้นก่อน)" onclick="document.getElementById('fileUsage').click()">📥 นำเข้า Excel</button>
+          <input type="file" id="fileUsage" accept=".xlsx,.xls" class="hidden" onchange="importUsage(event)">
+          <button type="button" onclick="openLatestBatch()">🔎 ตรวจสอบชุดล่าสุด</button>
+          <button type="button" class="danger admin-only" onclick="openDeleteDay()">🗑 ลบตามวัน</button>
         </div>
+        <div id="importUsageMsg"></div>
+        <div id="usageProgress" class="hidden"></div>
 
         <div id="uiBody"></div>
 
-        <details id="uiImportBox" class="ui-import no-print">
-          <summary>📥 นำเข้าข้อมูลเบิกใช้ / ลบตามเดือน / ตรวจสอบชุดล่าสุด</summary>
-          <p class="hint">Import ไฟล์ Usage Records — ระบบจะบันทึกทุกคอลัมน์ลงตาราง <b>usage_records_raw</b> และบันทึกเฉพาะแถวที่ผ่านลง <b>usage_records</b></p>
-          <div class="filters">
-            <button class="primary admin-only" onclick="document.getElementById('fileUsage').click()">📥 Import Excel</button>
-            <input type="file" id="fileUsage" accept=".xlsx,.xls" class="hidden" onchange="importUsage(event)">
-            <button class="danger admin-only" onclick="openDeleteMonth()">🗑 ลบตามเดือน</button>
-          </div>
-          <div id="importUsageMsg"></div>
-          <div id="usageProgress" class="hidden"></div>
-          <div id="latestBatch"></div>
-        </details>
       </div>
     </div>
 
@@ -1205,6 +1200,35 @@
     <div class="form-actions">
       <button onclick="closeModal('modalPM')">ยกเลิก</button>
       <button class="primary" onclick="savePMForm()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalLatestBatch">
+  <div class="modal" style="max-width:1100px;width:96vw">
+    <h3>🔎 ตรวจสอบชุดที่นำเข้าล่าสุด</h3>
+    <div id="latestBatch"></div>
+    <div class="form-actions"><button onclick="closeModal('modalLatestBatch')">ปิด</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalDeleteDay">
+  <div class="modal" style="max-width:560px">
+    <h3>🗑 ลบ Usage ตามวัน</h3>
+    <div class="msg err" style="margin:12px 0">
+      ⚠️ <b>คำเตือน:</b> การลบจะลบทั้ง <b>usage_records</b> และ <b>usage_records_raw</b> ของวันที่เลือก<br>
+      → <b>ไม่สามารถกู้คืนได้</b> · แนะนำให้ <b>Export Excel ก่อนลบ</b><br>
+      → ใช้เมื่อต้องนำเข้าวันนั้นใหม่ (วันที่มีข้อมูลแล้วจะนำเข้าซ้ำไม่ได้)
+    </div>
+    <div id="deleteDayMsg"></div>
+    <div class="form-grid" style="grid-template-columns:1fr 1fr">
+      <label>ตั้งแต่วันที่ <input type="date" id="delDayFrom"></label>
+      <label>ถึงวันที่ <input type="date" id="delDayTo"></label>
+    </div>
+    <div class="form-actions">
+      <button onclick="closeModal('modalDeleteDay')">ยกเลิก</button>
+      <button onclick="exportDayBeforeDelete()">📤 Export ก่อนลบ</button>
+      <button class="danger" onclick="confirmDeleteDay()">ลบวันที่เลือก</button>
     </div>
   </div>
 </div>
