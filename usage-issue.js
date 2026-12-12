@@ -9,8 +9,6 @@ let uiInited = false;
 async function initUsageIssueTab() {
   if (!uiInited) {
     uiInited = true;
-    const det = $('uiImportBox');
-    if (det) det.addEventListener('toggle', () => { if (det.open) renderLatestBatch(); });
     ['uiFrom', 'uiTo', 'uiGroup', 'uiGrade', 'uiSize'].forEach(id =>
       $(id).addEventListener('change', renderUsageIssue));
     $('uiReload').addEventListener('click', renderUsageIssue);
