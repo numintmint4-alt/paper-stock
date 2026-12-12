@@ -251,14 +251,16 @@
     return h + '<div class="cl">จึงเรียนมาเพื่อพิจารณา</div></div>';
   }
 
-  function attachHTML(kk) {
+  function attachHTML(kk, pick) {
     const K = KINDS[kk], KD = S.data.kinds[kk];
     let h = '';
     KD.groups.forEach((g, gi) => {
+      if (pick && !g.cats.some((c, ci) => pick.has(gi + '-' + ci))) return;
       h += K.secStyle === 'full'
         ? `<div class="at"><p class="b sec">${gi + 1} ) ม้วนกระดาษของปี ${g.y + 543} (${HALF[g.h]}) มีม้วนกระดาษคงค้างอยู่ในสต็อค ดังนี้</p>`
         : `<div class="at"><p class="b sec">กลุ่มที่ ${gi + 1} ปี ${g.y + 543} (${HALF[g.h]})</p>`;
       g.cats.forEach((c, ci) => {
+        if (pick && !pick.has(gi + '-' + ci)) return;
         h += `<p class="sub">${gi + 1}.${ci + 1} ${c.def.sub} มีม้วนกระดาษที่ไม่เคลื่อนไหวคงเหลือในคลังอยู่ที่ ${c.end} ม้วน</p>
           <table class="dt2"><thead><tr><th>ลำดับ</th><th>เกรด</th><th>หน้า</th><th>ผู้ขาย</th><th>เบอร์ม้วน</th><th>ไดมิเตอร์</th><th>กิโลกรัม</th><th>เมตร</th><th>supplier_doc_no</th><th>วันที่รับเข้า</th><th>ระยะเวลา</th><th>คุณภาพ</th></tr></thead><tbody>` +
           c.rolls.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.grade || r._g)}</td><td>${esc(r.width)}</td><td>${esc(r.supplier)}</td><td class="l">${esc(r.sn)}</td><td>${r.dimeter != null && r.dimeter !== '' ? Number(r.dimeter) : ''}</td><td>${Number(r.kgs) || 0}</td><td>${Number(r.meter) || 0}</td><td class="l">${esc(r.supplier_doc_no)}</td><td>${enDMY(r._ts)}</td><td>${r._days}</td><td>${esc(r.qlt)}</td></tr>`).join('') + '</tbody></table>';
@@ -297,22 +299,60 @@
     setTimeout(go, 3500);   // กันกรณีโหลดฟอนต์ไม่ได้ (ออฟไลน์)
   }
 
-  window.idlePrint = function () {
+  // ---------- หน้าต่างเลือกกลุ่มที่จะใส่ในเอกสารแนบ ----------
+  S.pick = {};
+  const allIds = kk => { const a = []; S.data.kinds[kk].groups.forEach((g, gi) => g.cats.forEach((c, ci) => a.push(gi + '-' + ci))); return a; };
+  const pickOf = kk => (S.pick[kk] && S.pick[kk].day === S.curDate + '|' + S.sel.y + S.sel.m ? S.pick[kk].set : null) || new Set(allIds(kk));
+
+  window.idleAsk = function (mode) {
     if (!S.data) { alert('กรุณากดค้นหาก่อน'); return; }
-    const kk = S.kind, KD = S.data.kinds[kk];
-    if (!KD.groups.length) { alert('ไม่มีรายการให้พิมพ์'); return; }
-    printDoc(`ติดตาม${KINDS[kk].name}ไม่เคลื่อนไหว ${thLong(S.refTs)}`, letterHTML(kk) + '<div class="atw">' + attachHTML(kk) + '</div>');
+    const kk = S.kind, K = KINDS[kk], KD = S.data.kinds[kk];
+    if (!KD.groups.length) { alert('ไม่มีรายการ'); return; }
+    window.idleClosePick();
+    const cur = pickOf(kk);
+    const o = document.createElement('div'); o.id = 'idlePick'; o.className = 'idle-ov';
+    let rows = '';
+    KD.groups.forEach((g, gi) => g.cats.forEach((c, ci) => {
+      const id = gi + '-' + ci, oldest = c.rolls.length ? c.rolls.reduce((m, r) => Math.max(m, r._days), 0) : 0;
+      rows += `<label class="idle-pr"><input type="checkbox" value="${id}" data-n="${c.end}"${cur.has(id) ? ' checked' : ''}><span class="bx"></span><b>${g.y + 543} ${g.h === 1 ? 'ม.ค.–มิ.ย.' : 'ก.ค.–ธ.ค.'} · ${c.def.tbl}</b><em>${c.end} ม้วน</em><span class="old">นานสุด ${oldest} วัน</span></label>`;
+    }));
+    o.innerHTML = `<div class="idle-md"><div class="idle-mh">เลือกกลุ่มที่จะใส่ในเอกสารแนบ<button type="button" class="x" onclick="idleClosePick()">ปิด</button></div>
+      <div class="idle-mb"><div class="idle-mt"><span>${K.name} · ณ วันที่ ${thLong(S.refTs)} (หนังสือเสนอยังสรุปครบทุกกลุ่ม)</span><button type="button" onclick="idlePickAll(true)">เลือกทั้งหมด</button><button type="button" class="g" onclick="idlePickAll(false)">ล้าง</button></div>
+      <div class="idle-pl">${rows}</div>
+      <div class="idle-mf"><span id="idlePickCnt"></span><button type="button" class="${mode === 'excel' ? 'p' : ''}" onclick="idlePickGo('excel')">⬇ Excel</button><button type="button" class="${mode === 'excel' ? '' : 'p'}" onclick="idlePickGo('print')">🖨 พิมพ์หนังสือ + เอกสารแนบ</button></div></div></div>`;
+    o.addEventListener('click', e => { if (e.target === o) window.idleClosePick(); });
+    o.addEventListener('change', updCnt);
+    document.body.appendChild(o); updCnt();
+  };
+  function updCnt() {
+    const bx = [...document.querySelectorAll('#idlePick input[type=checkbox]')], on = bx.filter(x => x.checked);
+    const e = $('idlePickCnt'); if (e) e.textContent = `เลือกแล้ว ${on.length} กลุ่ม · ${on.reduce((a, x) => a + (+x.dataset.n || 0), 0)} ม้วน`;
+  }
+  window.idleClosePick = function () { const o = $('idlePick'); if (o) o.remove(); };
+  window.idlePickAll = function (v) { document.querySelectorAll('#idlePick input[type=checkbox]').forEach(x => { x.checked = v; }); updCnt(); };
+  window.idlePickGo = function (what) {
+    const set = new Set([...document.querySelectorAll('#idlePick input[type=checkbox]:checked')].map(x => x.value));
+    if (!set.size) { alert('กรุณาเลือกอย่างน้อย 1 กลุ่ม'); return; }
+    S.pick[S.kind] = { day: S.curDate + '|' + S.sel.y + S.sel.m, set };
+    window.idleClosePick();
+    if (what === 'excel') doExcel(S.kind, set); else doPrint(S.kind, set);
   };
 
+  function doPrint(kk, pick) {
+    printDoc(`ติดตาม${KINDS[kk].name}ไม่เคลื่อนไหว ${thLong(S.refTs)}`, letterHTML(kk) + '<div class="atw">' + attachHTML(kk, pick) + '</div>');
+  }
+  window.idlePrint = function () { window.idleAsk('print'); };
+
   // ---------- ส่งออก Excel ----------
-  window.idleExcel = function () {
-    if (!S.data) { alert('กรุณากดค้นหาก่อน'); return; }
+  window.idleExcel = function () { window.idleAsk('excel'); };
+  function doExcel(kk, pick) {
     if (typeof XLSX === 'undefined') { alert('ไม่พบไลบรารี Excel'); return; }
-    const kk = S.kind, K = KINDS[kk], KD = S.data.kinds[kk];
+    const K = KINDS[kk], KD = S.data.kinds[kk];
     const sum = [['ปี', 'ช่วงเดือน', 'ประเภท', 'ต้นงวด', K.usedHead, 'คงเหลือ']];
     const det = [['กลุ่ม', 'ประเภท', 'ลำดับ', 'เกรด', 'หน้า', 'ผู้ขาย', 'เบอร์ม้วน', 'ไดมิเตอร์', 'กิโลกรัม', 'เมตร', 'supplier_doc_no', 'วันที่รับเข้า', 'ระยะเวลา (วัน)', 'คุณภาพ', 'Customer']];
-    KD.groups.forEach(g => g.cats.forEach(c => {
+    KD.groups.forEach((g, gi) => g.cats.forEach((c, ci) => {
       sum.push([g.y + 543, HALF[g.h], c.def.tbl, c.begin, c.used, c.end]);
+      if (pick && !pick.has(gi + '-' + ci)) return;
       c.rolls.forEach((r, i) => det.push([grpHead(g), c.def.tbl, i + 1, r.grade || r._g, Number(r.width) || '', r.supplier || '', r.sn, Number(r.dimeter) || '', Number(r.kgs) || 0, Number(r.meter) || 0, r.supplier_doc_no || '', isoOf(r._ts), r._days, r.qlt || '', r._cust ? r.customer : '']));
     }));
     sum.push(['รวม', '', '', KD.begin, KD.used, KD.end]);
@@ -320,7 +360,7 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'สรุป');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'รายการม้วน');
     XLSX.writeFile(wb, `ม้วนไม่เคลื่อนไหว_${K.name}_${isoOf(S.refTs)}.xlsx`);
-  };
+  }
 
   // เปิดให้ทดสอบ
   window.__idle = { compute, parseBuy, cutoffHalf, KINDS, letterHTML, attachHTML, S: () => S, setState: (o) => Object.assign(S, o) };
