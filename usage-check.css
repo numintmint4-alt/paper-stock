@@ -1,0 +1,30 @@
+/* ตรวจสอบน้ำหนักเบิกใช้ในผลิต */
+#modalUsageCheck .modal{max-width:1240px;width:96vw;max-height:94vh;overflow:auto;padding:0;border-radius:20px}
+.uc-hd{background:linear-gradient(90deg,#0f3b94,#1d6bea);color:#fff;padding:14px 22px;font-size:18px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.uc-hd button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:20px;padding:4px 18px;font-size:14px;cursor:pointer}
+.uc-bar{display:flex;gap:10px;align-items:center;padding:12px 22px 0;flex-wrap:wrap}
+.uc-bar button{min-width:96px;height:38px}
+.uc-st{display:flex;gap:6px;padding:12px 22px 0}
+.uc-t{padding:8px 24px;border-radius:12px 12px 0 0;background:#eef3fb;color:#4b5f86;font-weight:700;border:1px solid #d5e0f3;border-bottom:none;cursor:pointer}
+.uc-t.on{background:#1d6bea;color:#fff;border-color:#1d6bea}
+.uc-t.f.on{background:#14935a;border-color:#14935a}
+.uc-ch{display:flex;gap:8px;padding:12px 0 0;border-top:2px solid #1d6bea;margin:0 22px;flex-wrap:wrap}
+.uc-c{border:1px solid #bcd3f7;background:#fff;color:#1d56c8;border-radius:20px;padding:5px 16px;font-weight:700;cursor:pointer}
+.uc-c.on{background:#1d56c8;color:#fff}
+.uc-k{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding:14px 22px 6px}
+.uc-kc{border:1px solid #d5e0f3;border-radius:14px;padding:10px 14px;background:linear-gradient(#fff,#f4f8ff)}
+.uc-kc small{color:#6a7ba0;font-weight:700}
+.uc-kc b{display:block;font-size:24px;color:#0f3b94}
+.uc-kc.o b{color:#e8700a}.uc-kc.g b{color:#14935a}
+.uc-w{padding:6px 22px 18px}
+.uc-w table{border-collapse:collapse;width:100%;text-align:center}
+.uc-w th{background:linear-gradient(#1d6bea,#0f3b94);color:#fff;padding:9px 8px;font-weight:700;border:1px solid #0f3b94}
+.uc-w th.o{background:linear-gradient(#ff9a3c,#e8700a);border-color:#e8700a}
+.uc-w td{padding:6px 8px;border:1px solid #dbe5f5}
+.uc-w td.n{text-align:right}
+.uc-w td.rm{color:#e8700a;font-weight:800;background:#fff6ec}
+.uc-w td.sz{background:#e4e9f2;font-weight:800;font-size:18px;color:#0f3b94}
+.uc-ok{background:#d8f3e3;color:#11743f;border-radius:6px;padding:2px 10px;font-weight:700}
+.uc-rt{background:#fde0e6;color:#c0254a;border-radius:6px;padding:2px 10px;font-weight:700}
+.uc-w tr.tot td{background:#fff3b0;font-weight:800}
+.uc-empty{padding:40px;text-align:center;color:#6a7ba0}
