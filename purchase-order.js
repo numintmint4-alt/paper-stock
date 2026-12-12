@@ -2122,6 +2122,23 @@ async function cancelPOItem(itemId) {
   }
 }
 
+// รวมบรรทัดที่เหมือนกันทุกอย่าง (เกรด/ไซส์/ม้วนลูกค้า/คุณภาพ/หมายเหตุ/ราคา/สถานะ) เพื่อ "แสดงผล" เท่านั้น
+// ข้อมูลใน DB ยังแยกบรรทัดตามใบจอง (reservation_id) เหมือนเดิม เพื่อให้ตัดยอดจองถูกต้อง
+function poMergeView(items) {
+  const seen = new Map(), out = [];
+  (items || []).forEach(it => {
+    const key = [it.pc_code, it.gradegram, Number(it.size), it.customer_roll || 'normal', it.quality_b || 'normal', it.note || '', Number(it.price || 0), it.status || '', it.cancel_note || ''].join('|');
+    if (seen.has(key)) {
+      const b = seen.get(key);
+      b.quantity = (Number(b.quantity) || 0) + (Number(it.quantity) || 0);
+      if (b.kg_total != null || it.kg_total != null) b.kg_total = (Number(b.kg_total) || 0) + (Number(it.kg_total) || 0);
+      return;
+    }
+    const c = Object.assign({}, it); seen.set(key, c); out.push(c);
+  });
+  return out;
+}
+
 async function openPODetail(poId) {
   $('poDetailTitle').textContent = '📄 รายละเอียด PO';
   $('poDetailBody').innerHTML = '<p style="text-align:center;color:#94a3b8;padding:20px">กำลังโหลด...</p>';
@@ -2132,7 +2149,8 @@ async function openPODetail(poId) {
     if (error) throw error;
 
     const header = data.header || {};
-    const items = data.items || [];
+    const rawItems = data.items || [];
+    const items = poMergeView(rawItems);
     const logs = data.logs || [];
 
     $('poDetailTitle').innerHTML = `📄 ${esc(header.po_no)} · ${esc(header.sup_code)}`;
@@ -2147,7 +2165,7 @@ async function openPODetail(poId) {
       <b>${esc(header.po_no)}</b> · ${statusBadge}<br>
       วันที่ออก: <b>${fmtDateTH(header.po_date)}</b> · วันที่รับ: <b>${fmtDateTH(header.ref_receive)}</b> · Sup: <b>${esc(header.sup_code)}</b><br>
       อ้างอิง: Stock Level <b>${header.ref_snapshot || '-'}</b> · Stock <b>${header.ref_stock || '-'}</b> · Receive <b>${header.ref_receive || '-'}</b><br>
-      รวม: <b>${header.total_items || 0}</b> รายการ · <b>${Number(header.total_kg || 0).toLocaleString()}</b> kg
+      รวม: <b>${items.length}</b> รายการ · <b>${Number(header.total_kg || 0).toLocaleString()}</b> kg
     </div>`;
 
     html += '<h4>📦 รายการ</h4>';
@@ -2264,7 +2282,7 @@ async function openDeletedPODetail(poId) {
     if (error) throw error;
 
     const header = data.header || {};
-    const items = data.items || [];
+    const items = poMergeView(data.items || []);
     const logs = data.logs || [];
 
     $('poDetailTitle').innerHTML = `📄 ${esc(header.po_no)} · ${esc(header.sup_code)} <span style="color:#dc2626;font-weight:400;font-size:14px">(ถูกลบ)</span>`;
@@ -2596,7 +2614,7 @@ async function runExportPOExcel() {
     posWithItems.forEach((p) => {
       const startRow = currentRowIndex;
 
-      p.items.forEach((it, itemIdx) => {
+      poMergeView(p.items).forEach((it, itemIdx) => {
         grandTotalQty += Number(it.quantity) || 0;
         grandTotalKg += Number(it.kg_total) || 0;
 
