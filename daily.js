@@ -245,32 +245,33 @@ async function dlOpenEntry(day, editing) {
     if (sec.hint) body += `<div class="dl-hint">${esc(sec.hint)}</div>`;
     if (sec.po) {
       const po = dlPoOn(day);
-      body += ['recv', 'pending', 'closed'].map(k => `<div class="dl-gh">${DL_KIND[k]} <button type="button" class="dl-mini" data-addpo="${k}">${dlSvg('plus', 13)}เพิ่ม</button></div><table class="data-table dl-pot" data-kind="${k}"><thead><tr><th>PO</th><th>SUP</th>${k === 'recv' ? '' : '<th>จำนวน</th>'}<th></th></tr></thead><tbody>${po.filter(p => p.kind === k).map(p => dlPoRow(k, p)).join('')}</tbody></table>`).join('');
+      body += ['recv', 'pending', 'closed'].map(k => `<div class="dl-gh">${DL_KIND[k]} <button type="button" class="dl-mini" data-addpo="${k}">${dlSvg('plus', 13)}เพิ่ม</button></div><div class="dl-pot" data-kind="${k}">${po.filter(p => p.kind === k).map(p => dlPoRow(k, p)).join('')}</div>`).join('');
     }
   } else if (sec.kind === 'trips') {
-    const rows = dlTripsOn(day); body = `<table class="data-table"><thead><tr><th>#</th><th>ผู้รับ</th><th>จำนวนคัน</th><th>มัด</th><th>น้ำหนัก (กก.)</th><th>ประเภทรถ</th><th></th></tr></thead><tbody id="dlTrips">${(rows.length ? rows : [{}]).map(dlTripRow).join('')}</tbody></table>
-      <div class="dl-add"><button type="button" data-addtrip>${dlSvg('plus')}เพิ่มเที่ยว</button><span>วันเดียวมีหลายเที่ยวได้</span></div><datalist id="dlTruckList">${DL_TRUCKS.map(t => `<option value="${t}">`).join('')}</datalist>`;
+    const rows = dlTripsOn(day); body = `<div id="dlTrips">${(rows.length ? rows : [{}]).map(dlTripRow).join('')}</div>
+      <div class="dl-add"><button type="button" data-addtrip>${dlSvg('plus')}เพิ่มเที่ยว</button><span>วันเดียวมีหลายเที่ยวได้</span></div>`;
   } else {
     await dlLoadEmps();
     const emps = DL.emps.filter(e => e.status === 'Active' || dlGet('hours', day, String(e.id), 'work') || dlGet('hours', day, String(e.id), 'ot'));
     const v = (e, s) => { const r = dlGet('hours', day, String(e.id), s); return r && r.value_num != null ? r.value_num : ''; };
     body = `<div class="dl-sub2"><input class="dl-q" id="dlQ" placeholder="ค้นหาชื่อ / รหัส"><span class="dl-sp"></span><button type="button" data-all8>${dlSvg('user')}ทุกคน 8 ชม.</button></div>
-      <table class="data-table"><thead><tr><th>#</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>ทำงาน (ชม.)</th><th class="o">OT (ชม.)</th></tr></thead><tbody id="dlHours">${emps.map((e, i) => `<tr data-e="${e.id}" data-q="${esc((e.full_name + ' ' + e.emp_code).toLowerCase())}"><td>${i + 1}</td><td>${esc(e.emp_code)}</td><td class="l"><b>${esc(e.full_name)}</b></td><td><input class="dl-in" data-s="work" inputmode="decimal" value="${v(e, 'work')}"></td><td><input class="dl-in" data-s="ot" inputmode="decimal" value="${v(e, 'ot')}"></td></tr>`).join('')}</tbody></table>`;
+      <div class="dl-er dl-erh"><span>พนักงาน</span><span>ทำงาน (ชม.)</span><span>OT (ชม.)</span></div>
+      <div id="dlHours">${emps.map(e => `<div class="dl-er" data-e="${e.id}" data-name="${esc(e.full_name)}" data-q="${esc((e.full_name + ' ' + e.emp_code).toLowerCase())}"><div class="dl-en"><b>${esc(e.full_name)}</b><small>${esc(e.emp_code)}</small></div><input class="dl-in" data-s="work" inputmode="decimal" value="${v(e, 'work')}"><input class="dl-in" data-s="ot" inputmode="decimal" value="${v(e, 'ot')}"></div>`).join('')}</div>`;
   }
-  const wide = sec.kind === 'grid' && sec.fields.length > 8 ? 980 : sec.kind === 'grid' ? 760 : 860;
+  const wide = sec.kind === 'grid' && sec.fields.length > 8 ? 760 : 580;
   const ov = dlOverlay(`<div class="dl-mh">${editing ? 'แก้ไขข้อมูล' : 'กรอกข้อมูล'} · ${esc(sec.t)} · ${dlThDate(day)}</div><div class="dl-mb">${body}<div id="dlErr" class="dl-perr" style="text-align:left"></div></div>
     <div class="dl-mf">${editing && dlCanModify() ? `<button type="button" class="dl-del" data-del>${dlSvg('trash')}ลบข้อมูลวันนี้</button>` : ''}<span class="dl-sp"></span><button type="button" data-x>ยกเลิก</button><button type="button" class="primary" data-save>${dlSvg('save')}บันทึก</button></div>`, wide);
   const err = m => { ov.querySelector('#dlErr').textContent = m; };
-  ov.addEventListener('input', e => { if (e.target.id === 'dlQ') { const q = e.target.value.trim().toLowerCase(); ov.querySelectorAll('#dlHours tr').forEach(tr => { tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'; }); } });
+  ov.addEventListener('input', e => { if (e.target.id === 'dlQ') { const q = e.target.value.trim().toLowerCase(); ov.querySelectorAll('#dlHours .dl-er').forEach(tr => { tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'; }); } });
   ov.addEventListener('click', async e => {
     if (e.target === ov) return;                       // คลิกพื้นหลังไม่ปิด (กันกรอกค้างหาย)
     const t = e.target.closest('button'); if (!t) return;
     if (t.hasAttribute('data-x')) ov.remove();
-    else if (t.dataset.addtrip !== undefined) { const tb = ov.querySelector('#dlTrips'); tb.insertAdjacentHTML('beforeend', dlTripRow({}, tb.rows.length)); }
-    else if (t.dataset.deltrip !== undefined) { const tb = ov.querySelector('#dlTrips'), tr = t.closest('tr'); if (tb.rows.length === 1) tr.querySelectorAll('input,select').forEach(i => { i.value = ''; }); else { tr.remove(); [...tb.rows].forEach((r, i) => { r.cells[0].textContent = i + 1; }); } }
-    else if (t.dataset.addpo) { const tb = ov.querySelector(`.dl-pot[data-kind="${t.dataset.addpo}"] tbody`); tb.insertAdjacentHTML('beforeend', dlPoRow(t.dataset.addpo, {})); }
-    else if (t.dataset.delpo !== undefined) t.closest('tr').remove();
-    else if (t.dataset.all8 !== undefined) ov.querySelectorAll('#dlHours tr').forEach(tr => { if (tr.style.display === 'none') return; const w = tr.querySelector('[data-s="work"]'); if (w && !w.value.trim()) w.value = '8'; });
+    else if (t.dataset.addtrip !== undefined) { const tb = ov.querySelector('#dlTrips'); tb.insertAdjacentHTML('beforeend', dlTripRow({}, tb.children.length)); }
+    else if (t.dataset.deltrip !== undefined) { const tb = ov.querySelector('#dlTrips'), tr = t.closest('.dl-tc'); if (tb.children.length === 1) tr.querySelectorAll('input,select').forEach(i => { i.value = ''; }); else { tr.remove(); [...tb.children].forEach((r, i) => { r.querySelector('.dl-tn').textContent = 'เที่ยวที่ ' + (i + 1); }); } }
+    else if (t.dataset.addpo) { const tb = ov.querySelector(`.dl-pot[data-kind="${t.dataset.addpo}"]`); tb.insertAdjacentHTML('beforeend', dlPoRow(t.dataset.addpo, {})); }
+    else if (t.dataset.delpo !== undefined) t.closest('.dl-por').remove();
+    else if (t.dataset.all8 !== undefined) ov.querySelectorAll('#dlHours .dl-er').forEach(tr => { if (tr.style.display === 'none') return; const w = tr.querySelector('[data-s="work"]'); if (w && !w.value.trim()) w.value = '8'; });
     else if (t.dataset.save !== undefined) {
       let pay; try { pay = dlCollect(ov, sec); } catch (x) { err(x.message); return; }
       if (pay.empty) { err('ยังไม่ได้กรอกข้อมูล'); return; }
@@ -289,15 +290,16 @@ async function dlOpenEntry(day, editing) {
     }
   });
 }
+const dlSelHtml = (f, list, cur) => `<select class="dl-in dl-sel" data-f="${f}"><option value="">เลือก</option>${(cur && !list.includes(cur) ? [...list, cur] : list).map(x => `<option${cur === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
 function dlTripRow(t, i) {
   const n = i == null ? 0 : i;
-  return `<tr><td>${n + 1}</td><td><select class="dl-in" data-f="buyer"><option value="">เลือก</option>${DL_BUYERS.map(b => `<option${t.buyer === b ? ' selected' : ''}>${b}</option>`).join('')}</select></td>
-    <td><input class="dl-in" data-f="trips" inputmode="numeric" value="${t.trips ?? ''}"></td><td><input class="dl-in" data-f="bundles" inputmode="numeric" value="${t.bundles ?? ''}"></td>
-    <td><input class="dl-in" data-f="weight_kg" inputmode="decimal" value="${t.weight_kg ?? ''}"></td><td><input class="dl-in" data-f="truck" list="dlTruckList" value="${esc(t.truck || '')}"></td>
-    <td><button type="button" class="dl-x" data-deltrip title="ลบแถว">${dlSvg('trash', 17)}</button></td></tr>`;
+  return `<div class="dl-tc"><div class="dl-th"><span class="dl-tn">เที่ยวที่ ${n + 1}</span><span class="dl-sp"></span><button type="button" class="dl-x" data-deltrip title="ลบเที่ยวนี้">${dlSvg('trash', 18)}</button></div>
+    <div class="dl-g2"><label><span>ผู้รับ</span>${dlSelHtml('buyer', DL_BUYERS, t.buyer)}</label><label><span>ประเภทรถ</span>${dlSelHtml('truck', DL_TRUCKS, t.truck)}</label>
+    <label><span>จำนวนคัน</span><input class="dl-in" data-f="trips" inputmode="numeric" value="${t.trips ?? ''}"></label><label><span>มัด</span><input class="dl-in" data-f="bundles" inputmode="numeric" value="${t.bundles ?? ''}"></label></div>
+    <label class="dl-w"><span>น้ำหนัก (กก.)</span><input class="dl-in" data-f="weight_kg" inputmode="decimal" value="${t.weight_kg ?? ''}"></label></div>`;
 }
 function dlPoRow(kind, p) {
-  return `<tr><td><input class="dl-in" data-f="po_no" value="${esc(p.po_no || '')}"></td><td><select class="dl-in" data-f="sup"><option value="">เลือก</option>${DL_SUPS.map(s => `<option${p.sup === s ? ' selected' : ''}>${s}</option>`).join('')}</select></td>${kind === 'recv' ? '' : `<td><input class="dl-in" data-f="qty" inputmode="decimal" value="${p.qty ?? ''}"></td>`}<td><button type="button" class="dl-x" data-delpo title="ลบแถว">${dlSvg('trash', 17)}</button></td></tr>`;
+  return `<div class="dl-por ${kind === 'recv' ? 'c2' : 'c3'}"><label><span>PO</span><input class="dl-in" data-f="po_no" value="${esc(p.po_no || '')}"></label><label><span>SUP</span>${dlSelHtml('sup', DL_SUPS, p.sup)}</label>${kind === 'recv' ? '' : `<label><span>จำนวน</span><input class="dl-in" data-f="qty" inputmode="decimal" value="${p.qty ?? ''}"></label>`}<button type="button" class="dl-x" data-delpo title="ลบรายการ">${dlSvg('trash', 18)}</button></div>`;
 }
 // รวบรวมค่าจากหน้าต่างกรอก
 function dlCollect(ov, sec) {
@@ -310,14 +312,14 @@ function dlCollect(ov, sec) {
       else if (f.type === 'text') log.push({ item: f.k, sub: '', num: null, text: raw.trim() || null });
       else log.push({ item: f.k, sub: '', num: chkNum(raw, f.g ? `${f.g} ${f.l}` : f.l), text: null });
     });
-    if (sec.po) ov.querySelectorAll('.dl-pot').forEach(tb => [...tb.tBodies[0].rows].forEach(tr => {
+    if (sec.po) ov.querySelectorAll('.dl-pot').forEach(tb => [...tb.children].forEach(tr => {
       const g = f => { const el = tr.querySelector(`[data-f="${f}"]`); return el ? el.value.trim() : ''; };
       if (g('po_no') || g('sup') || g('qty')) po.push({ kind: tb.dataset.kind, po_no: g('po_no'), sup: g('sup'), qty: g('qty') === '' ? null : chkNum(g('qty'), 'จำนวน PO') });
     }));
     return { log: log.filter(x => x.num != null || x.text), trips: [], po, empty: !log.some(x => x.num != null || x.text) && !po.length };
   }
   if (sec.kind === 'trips') {
-    [...ov.querySelector('#dlTrips').rows].forEach(tr => {
+    [...ov.querySelector('#dlTrips').children].forEach(tr => {
       const g = f => tr.querySelector(`[data-f="${f}"]`).value.trim();
       const r = { buyer: g('buyer'), trips: chkNum(g('trips'), 'จำนวนคัน') || 0, bundles: chkNum(g('bundles'), 'มัด') || 0, weight_kg: chkNum(g('weight_kg'), 'น้ำหนัก') || 0, truck: g('truck') };
       if (!r.buyer && (r.trips || r.bundles || r.weight_kg)) throw new Error('มีแถวที่ยังไม่ได้เลือกผู้รับ');
@@ -325,8 +327,8 @@ function dlCollect(ov, sec) {
     });
     return { log: [], trips, po: [], empty: !trips.length };
   }
-  [...ov.querySelector('#dlHours').rows].forEach(tr => ['work', 'ot'].forEach(s => {
-    const n = chkNum(tr.querySelector(`[data-s="${s}"]`).value, `ชั่วโมง (${tr.cells[2].textContent})`);
+  [...ov.querySelector('#dlHours').children].forEach(tr => ['work', 'ot'].forEach(s => {
+    const n = chkNum(tr.querySelector(`[data-s="${s}"]`).value, `ชั่วโมง (${tr.dataset.name})`);
     if (n != null) log.push({ item: tr.dataset.e, sub: s, num: n, text: null });
   }));
   return { log, trips: [], po: [], empty: !log.length };
