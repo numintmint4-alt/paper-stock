@@ -23,3 +23,27 @@ html body #tab-idle .idle-sum td.gp { background: #f4f8ff !important; font-weigh
 html body #tab-idle .idle-sum td.red { color: #c62828 !important; font-weight: 800 !important; }
 html body #tab-idle .idle-sum tr.idle-tot td { background: #f4f8ff !important; font-weight: 800 !important; }
 @media (max-width: 1100px) { #tab-idle .idle-k { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* หน้าต่างเลือกกลุ่มเอกสารแนบ */
+.idle-ov { position: fixed; inset: 0; background: rgba(10,25,60,.55); z-index: 99999; display: flex; align-items: center; justify-content: center; font-family: 'Sarabun', sans-serif; }
+.idle-md { width: min(640px, 94vw); max-height: 88vh; display: flex; flex-direction: column; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+.idle-mh { background: linear-gradient(90deg, #0f3b94, #1d6bea); color: #fff; padding: 16px 22px; font-size: 18px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+.idle-mh .x { background: rgba(255,255,255,.2); color: #fff; border: 0; border-radius: 20px; padding: 4px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.idle-mb { padding: 18px 22px; overflow: auto; }
+.idle-mt { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; }
+.idle-mt span { color: #475569; font-size: 14px; flex: 1; }
+.idle-mt button { border: 1px solid #bcd3f7; background: #fff; color: #1d6bea; border-radius: 10px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.idle-mt button.g { border-color: #e2e8f0; color: #64748b; }
+.idle-pr { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+.idle-pr:has(input:checked) { border-color: #bcd3f7; background: #f4f8ff; }
+.idle-pr input { position: absolute; opacity: 0; pointer-events: none; }
+.idle-pr .bx { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #cbd5e1; background: #fff; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; }
+.idle-pr input:checked + .bx { background: #1d6bea; border-color: #1d6bea; }
+.idle-pr input:checked + .bx:after { content: '✓'; }
+.idle-pr b { flex: 1; color: #0b2a66; font-size: 15px; }
+.idle-pr em { font-style: normal; background: #fff3e2; color: #c2600a; border: 1px solid #ffd9a8; border-radius: 20px; padding: 1px 12px; font-size: 13px; font-weight: 700; }
+.idle-pr .old { color: #64748b; font-size: 13px; width: 112px; text-align: right; }
+.idle-mf { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; align-items: center; }
+.idle-mf span { color: #64748b; font-size: 13px; flex: 1; }
+.idle-mf button { border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 9px 18px; font-weight: 700; color: #475569; cursor: pointer; }
+.idle-mf button.p { background: #1d6bea; border-color: #1d6bea; color: #fff; font-weight: 800; }
