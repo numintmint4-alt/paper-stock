@@ -152,6 +152,7 @@
     else if (tab === 'rollin') { const m = ym(val('rrMonth')); if (m) c.push(['cal', m]); }
     else if (tab === 'supshare') { const m = ym(val('ssMonth')); const y = val('ssYear'); const mode = (document.getElementById('ssBtnY')||{}).classList && document.getElementById('ssBtnY').classList.contains('primary'); if (mode && y) c.push(['cal', 'ปี ' + (+y + 543)]); else if (m) c.push(['cal', m]); }
     else if (tab === 'fifo') { if (val('fifoDate')) c.push(['cal', 'Stock วันที่ ' + dmy(val('fifoDate'))]); }
+    else if (tab === 'daily') { const t = window.dailyChipText && window.dailyChipText(); if (t) c.push(['cal', t]); }
     else if (tab === 'idle') { const t = window.idleChipText && window.idleChipText(); if (t) c.push(['cal', t]); }
     else if (tab === 'receive') { if (val('receiveDate')) c.push(['cal', 'รับเข้าวันที่ ' + dmy(val('receiveDate'))]); }
     else if (tab === 'alert') {
