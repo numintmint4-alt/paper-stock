@@ -741,6 +741,16 @@ async function createPOFromAlert() {
 }
 
 function renderAlertPODetail(items) {
+  // รวมบรรทัดที่เหมือนกันทุกอย่างเพื่อแสดงผล (ข้อมูลจริงที่ใช้สร้าง PO ยังแยกตามใบจองเหมือนเดิม)
+  {
+    const seen = new Map(), out = [];
+    (items || []).forEach(it => {
+      const k = [it.receive_date, it.gradegram_size, it.sup || '', it.customer_roll || 'normal', it.quality_b || 'normal', it.note || ''].join('|');
+      if (seen.has(k)) { seen.get(k).quantity = Number(seen.get(k).quantity || 0) + Number(it.quantity || 0); return; }
+      const c = Object.assign({}, it); seen.set(k, c); out.push(c);
+    });
+    items = out;
+  }
   const labelCustomer = v => ALERT_CUSTOMER_ROLLS.find(c => c.value === v)?.label || 'ปกติ';
   const labelQuality  = v => ALERT_QUALITY_B.find(q => q.value === v)?.label || 'ปกติ';
 
