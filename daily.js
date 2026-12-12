@@ -370,13 +370,16 @@ async function dlConvAuto(day) {
   const byM = {}; DL_MACHS.forEach(m => { byM[m] = new Set(); });
   rows.forEach(r => { const m = `${String(r.corrugator_no || '').trim()}/${String(r.doc_shift || '').trim()}`; if (byM[m] && r.roll_ssn) byM[m].add(String(r.roll_ssn)); });
   const all = [...new Set(DL_MACHS.flatMap(m => [...byM[m]]))], st = {};
-  for (let i = 0; i < all.length; i += 150) {
-    const part = all.slice(i, i + 150);
-    const { data, error } = await supabase.from('stock_balance').select('sn, roll_status, stock_date').in('sn', part).lte('stock_date', day).order('stock_date', { ascending: false });
+  // สถานะม้วน (เต็ม/เศษ/รอกรอ) ใช้เกณฑ์เดียวกับหน้า Stock = ภาพสต๊อกของวันก่อนหน้า (ก่อนเบิกใช้งาน)
+  const { data: d0, error: e0 } = await supabase.from('stock_balance').select('stock_date').lt('stock_date', day).order('stock_date', { ascending: false }).limit(1);
+  if (e0) throw e0;
+  const snap = d0 && d0[0] ? d0[0].stock_date : null;
+  if (snap) for (let i = 0; i < all.length; i += 150) {
+    const { data, error } = await supabase.from('stock_balance').select('sn, roll_status').eq('stock_date', snap).in('sn', all.slice(i, i + 150));
     if (error) throw error;
-    (data || []).forEach(r => { if (!(r.sn in st)) st[String(r.sn)] = r.roll_status; });
+    (data || []).forEach(r => { st[String(r.sn)] = r.roll_status; });
   }
-  const out = { rows: rows.length, unknown: all.filter(x => !(x in st)).length, v: {} };
+  const out = { rows: rows.length, snap, unknown: all.filter(x => !(x in st)).length, v: {} };
   DL_MACHS.forEach(m => { const L = [...byM[m]]; out.v['full_' + m] = L.filter(x => st[x] === 'full').length; out.v['part_' + m] = L.filter(x => st[x] === 'scrap').length; });
   return out;
 }
@@ -433,7 +436,7 @@ async function dlOpenEntry(day, editing) {
     const n = ov.querySelector('#dlConvNote'); if (!n || !ov.isConnected) return;
     Object.entries(o.v).forEach(([k, val]) => { const i = ov.querySelector(`[data-k="${k}"]`); if (i) i.value = val; });
     if (!o.rows) { ov.querySelectorAll('.dl-lock').forEach(i => { i.readOnly = false; i.classList.remove('dl-lock'); }); n.textContent = 'ไม่พบข้อมูลเบิกใช้ของวันนี้ในรายงานเบิกใช้ — กรอกเองได้ (ถ้านำเข้ารายงานแล้วให้ปิดแล้วเปิดใหม่)'; }
-    else n.textContent = `ดึงจากรายงานเบิกใช้ ${dlThDate(day)} แล้ว (${o.rows} รายการ)` + (o.unknown ? ` · ${o.unknown} ม้วนไม่พบสถานะในสต๊อก จึงไม่ถูกนับ` : '');
+    else n.textContent = `ดึงจากรายงานเบิกใช้ ${dlThDate(day)} แล้ว (${o.rows} รายการ) · สถานะม้วนตามสต๊อกวันที่ ${o.snap ? dlThDate(o.snap) : '—'}` + (o.unknown ? ` · ${o.unknown} ม้วนไม่พบในสต๊อกวันนั้น จึงไม่ถูกนับ` : '');
   }).catch(e => { const n = ov.querySelector('#dlConvNote'); if (n) n.textContent = 'ดึงจากรายงานเบิกใช้ไม่สำเร็จ (' + (e.message || e) + ') — กรอกเองได้'; ov.querySelectorAll('.dl-lock').forEach(i => { i.readOnly = false; i.classList.remove('dl-lock'); }); });
   ov.addEventListener('input', e => {
     if (e.target.id === 'dlQ') { const q = e.target.value.trim().toLowerCase(); ov.querySelectorAll('#dlHours .dl-ee').forEach(tr => { tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'; }); }
