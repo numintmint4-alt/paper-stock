@@ -26,7 +26,8 @@ window.APP_CONFIG = {
       { tab: 'stock',          title: 'รายงาน Stock คงเหลือ ม้วนกระดาษ',         icon: 'boxes' },
       { tab: 'rollin',         title: 'รับม้วนกระดาษเข้าคลัง',                    icon: 'inbox' },
       { tab: 'supshare',       title: 'สัดส่วนรับม้วนแยกผู้ขาย',                         icon: 'chart' },
-      { tab: 'mgmt',           title: 'บริหารจัดการคลัง',                                icon: 'users' }
+      { tab: 'mgmt',           title: 'บริหารจัดการคลัง',                                icon: 'users' },
+      { tab: 'daily',          title: 'บันทึกข้อมูลประจำวัน',                            icon: 'clipboard' }
     ]},
     { id: 'use', title: 'การใช้ม้วนกระดาษ', icon: 'factory', img: 'img/machine.jpg', items: [
       { tab: 'usage-pivot',    title: 'รายงานการใช้ม้วนกระดาษตามผลผลิต',         icon: 'chart' },
