@@ -1,164 +1,103 @@
-/* สร้างอัตโนมัติ (gen_dark.py) — ปรับสีของ style.css และสีที่ฝังในหน้า ให้เหมาะกับโหมดมืด ห้ามแก้ด้วยมือ */
-:root[data-theme="dark"] .login-card{background:var(--surface)}
-:root[data-theme="dark"] .stock-customer{color:#dac8fa}
-:root[data-theme="dark"] .supplier-summary tr.total-row td{background:#243242}
-:root[data-theme="dark"] .alert-table tr.status-red    td.grade-col{background:#4f1717}
-:root[data-theme="dark"] .alert-table tr.status-yellow td.grade-col{background:#4f4417}
-:root[data-theme="dark"] .alert-table tr.status-green{background:#174f28}
-:root[data-theme="dark"] #stockDetailBody tr.waiting-row{background:#17394f}
-:root[data-theme="dark"] .alert-matrix-table .total-row td{background:#243242}
-:root[data-theme="dark"] .alert-matrix-table td.alert-green{background:#174f28}
-:root[data-theme="dark"] .alert-cell-wrap{border-bottom:1px solid var(--border)}
-:root[data-theme="dark"] .alert-flat-table tr.row-red td{background:#4f1717}
-:root[data-theme="dark"] .alert-flat-table tr.row-yellow td{background:#4f4417}
-:root[data-theme="dark"] .alert-flat-table tr.row-green td{background:#174f28}
-:root[data-theme="dark"] .alert-flat-table tr.total-row td{background:#243242}
-:root[data-theme="dark"] .po-filter-input:focus{border-color:var(--border)}
-:root[data-theme="dark"] .po-info-bar{background:#17374f}
-:root[data-theme="dark"] .po-info-bar .po-info-row b{color:#c0c8de}
-:root[data-theme="dark"] .po-info-bar .po-info-badge{background:var(--surface);color:#c0cae9}
-:root[data-theme="dark"] .po-info-bar .po-info-field label{color:#c0cae9}
-:root[data-theme="dark"] .po-info-bar .po-info-input{background:var(--surface);color:#c0c3c8}
-:root[data-theme="dark"] .po-info-bar .po-info-meta{color:#c0cae9}
-:root[data-theme="dark"] .po-info-bar .po-info-meta b{color:#c0c8de}
-:root[data-theme="dark"] .po-info-bar .po-info-dirty{background:#4f4417;color:#eacfba;border:1px solid var(--border)}
-:root[data-theme="dark"] .sortable-drag{background:var(--surface)}
-:root[data-theme="dark"] #modalAlertPODetail tfoot td{background:#243242}
-:root[data-theme="dark"] .alert-date-tabs-left:hover::-webkit-scrollbar-thumb{background:#243242}
-:root[data-theme="dark"] .alert-date-tab-close:hover{color:#e2bfbf}
-:root[data-theme="dark"] .po-detail-grand-total{color:#e0cabc}
-:root[data-theme="dark"] .alert-lock-banner{color:#e0cabc}
-:root[data-theme="dark"] .alert-matrix-wrap::-webkit-scrollbar-track{background:#203346}
-:root[data-theme="dark"] .alert-matrix-wrap::-webkit-scrollbar-thumb{background:#243242;border:1px solid var(--border)}
-:root[data-theme="dark"] .alert-matrix-new-table tr.total-row-matrix td{background:#243242}
-:root[data-theme="dark"] .alert-matrix-new-table .matrix-red{background:#4f1717}
-:root[data-theme="dark"] .alert-matrix-new-table .matrix-yellow{background:#4f4417}
-:root[data-theme="dark"] .alert-matrix-new-table .matrix-green{background:#174f28}
-:root[data-theme="dark"] .matrix-cell-summary-title{color:#c0c8de}
-:root[data-theme="dark"] .matrix-cell-summary-title .alert-status-badge{background:var(--surface);color:#c0cae9}
-:root[data-theme="dark"] .matrix-cell-row{border-bottom:1px solid var(--border)}
-:root[data-theme="dark"] .matrix-cell-row .label{color:#cbcfd5}
-:root[data-theme="dark"] .matrix-cell-row .value{color:#c0c3c8}
-:root[data-theme="dark"] .matrix-order-form .form-field input,:root[data-theme="dark"] .matrix-order-form .form-field select{background:var(--surface)}
-:root[data-theme="dark"] .matrix-order-row{background:var(--surface)}
-:root[data-theme="dark"] .alert-history-meta{background:var(--surface)}
-:root[data-theme="dark"] table tbody tr:hover > td,:root[data-theme="dark"] table tbody tr:hover > th{background:#172f4f}
-:root[data-theme="dark"] .filter-group label{color:#cfcfcf}
-:root[data-theme="dark"] .sub-tab{background:var(--surface);border:1px solid var(--border)}
-:root[data-theme="dark"] .text-blue{color:#b8c6f1}
-:root[data-theme="dark"] .text-red{color:#f3c5c5}
-:root[data-theme="dark"] .snapshot-history-card{background:var(--surface)}
-:root[data-theme="dark"] .btn-import-stock{background:var(--surface)}
-:root[data-theme="dark"] .yearly-pivot-table{background:var(--surface)}
-:root[data-theme="dark"] .rank-other{background:#233143;color:#d4d8df}
-:root[data-theme="dark"] .customer-bar-wrap{background:#203346}
-:root[data-theme="dark"] .drill-section{background:var(--surface);border:1px solid var(--border)}
-:root[data-theme="dark"] .drill-title{color:#c0c3c8;border-bottom:1px solid var(--border)}
-:root[data-theme="dark"] [style*="background:#cbd5e1" i]{background:#243242 !important}
-:root[data-theme="dark"] [style*="background: #cbd5e1" i]{background:#243242 !important}
-:root[data-theme="dark"] [style*="background-color:#cbd5e1" i]{background:#243242 !important}
-:root[data-theme="dark"] [style*="background-color: #cbd5e1" i]{background:#243242 !important}
-:root[data-theme="dark"] [style*="background:#dbeafe" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background: #dbeafe" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background-color:#dbeafe" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background-color: #dbeafe" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background:#dcfce7" i]{background:#174f2a !important}
-:root[data-theme="dark"] [style*="background: #dcfce7" i]{background:#174f2a !important}
-:root[data-theme="dark"] [style*="background-color:#dcfce7" i]{background:#174f2a !important}
-:root[data-theme="dark"] [style*="background-color: #dcfce7" i]{background:#174f2a !important}
-:root[data-theme="dark"] [style*="background:#e0f2fe" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background: #e0f2fe" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background-color:#e0f2fe" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background-color: #e0f2fe" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background:#e2e8f0" i]{background:#233143 !important}
-:root[data-theme="dark"] [style*="background: #e2e8f0" i]{background:#233143 !important}
-:root[data-theme="dark"] [style*="background-color:#e2e8f0" i]{background:#233143 !important}
-:root[data-theme="dark"] [style*="background-color: #e2e8f0" i]{background:#233143 !important}
-:root[data-theme="dark"] [style*="background:#e6f2ff" i]{background:#17324f !important}
-:root[data-theme="dark"] [style*="background: #e6f2ff" i]{background:#17324f !important}
-:root[data-theme="dark"] [style*="background-color:#e6f2ff" i]{background:#17324f !important}
-:root[data-theme="dark"] [style*="background-color: #e6f2ff" i]{background:#17324f !important}
-:root[data-theme="dark"] [style*="background:#eff6ff" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background: #eff6ff" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background-color:#eff6ff" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background-color: #eff6ff" i]{background:#172f4f !important}
-:root[data-theme="dark"] [style*="background:#f0f9ff" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background: #f0f9ff" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background-color:#f0f9ff" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background-color: #f0f9ff" i]{background:#17394f !important}
-:root[data-theme="dark"] [style*="background:#f0fdf4" i]{background:#174f28 !important}
-:root[data-theme="dark"] [style*="background: #f0fdf4" i]{background:#174f28 !important}
-:root[data-theme="dark"] [style*="background-color:#f0fdf4" i]{background:#174f28 !important}
-:root[data-theme="dark"] [style*="background-color: #f0fdf4" i]{background:#174f28 !important}
-:root[data-theme="dark"] [style*="background:#f1f5f9" i]{background:#203346 !important}
-:root[data-theme="dark"] [style*="background: #f1f5f9" i]{background:#203346 !important}
-:root[data-theme="dark"] [style*="background-color:#f1f5f9" i]{background:#203346 !important}
-:root[data-theme="dark"] [style*="background-color: #f1f5f9" i]{background:#203346 !important}
-:root[data-theme="dark"] [style*="background:#f8fafc" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background: #f8fafc" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background-color:#f8fafc" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background-color: #f8fafc" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background:#fbbf24" i]{background:#4f3f17 !important}
-:root[data-theme="dark"] [style*="background: #fbbf24" i]{background:#4f3f17 !important}
-:root[data-theme="dark"] [style*="background-color:#fbbf24" i]{background:#4f3f17 !important}
-:root[data-theme="dark"] [style*="background-color: #fbbf24" i]{background:#4f3f17 !important}
-:root[data-theme="dark"] [style*="background:#fee2e2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background: #fee2e2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background-color:#fee2e2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background-color: #fee2e2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background:#fef2f2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background: #fef2f2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background-color:#fef2f2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background-color: #fef2f2" i]{background:#4f1717 !important}
-:root[data-theme="dark"] [style*="background:#fef3c7" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="background: #fef3c7" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="background-color:#fef3c7" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="background-color: #fef3c7" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="background:#fff" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background: #fff" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background-color:#fff" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background-color: #fff" i]{background:var(--surface) !important}
-:root[data-theme="dark"] [style*="background:#fff7ed" i]{background:#4f3617 !important}
-:root[data-theme="dark"] [style*="background: #fff7ed" i]{background:#4f3617 !important}
-:root[data-theme="dark"] [style*="background-color:#fff7ed" i]{background:#4f3617 !important}
-:root[data-theme="dark"] [style*="background-color: #fff7ed" i]{background:#4f3617 !important}
-:root[data-theme="dark"] [style*="background:#fffbeb" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="background: #fffbeb" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="background-color:#fffbeb" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="background-color: #fffbeb" i]{background:#4f4417 !important}
-:root[data-theme="dark"] [style*="; color:#0284c7" i],:root[data-theme="dark"] [style*="\"color:#0284c7" i],:root[data-theme="dark"] [style*=";color:#0284c7" i],:root[data-theme="dark"] [style*="'color:#0284c7" i]{color:#b8ddef !important}
-:root[data-theme="dark"] [style*="; color: #0284c7" i],:root[data-theme="dark"] [style*="\"color: #0284c7" i],:root[data-theme="dark"] [style*=";color: #0284c7" i],:root[data-theme="dark"] [style*="'color: #0284c7" i]{color:#b8ddef !important}
-:root[data-theme="dark"] [style*="; color:#0369a1" i],:root[data-theme="dark"] [style*="\"color:#0369a1" i],:root[data-theme="dark"] [style*=";color:#0369a1" i],:root[data-theme="dark"] [style*="'color:#0369a1" i]{color:#b8d5e5 !important}
-:root[data-theme="dark"] [style*="; color: #0369a1" i],:root[data-theme="dark"] [style*="\"color: #0369a1" i],:root[data-theme="dark"] [style*=";color: #0369a1" i],:root[data-theme="dark"] [style*="'color: #0369a1" i]{color:#b8d5e5 !important}
-:root[data-theme="dark"] [style*="; color:#0c4a6e" i],:root[data-theme="dark"] [style*="\"color:#0c4a6e" i],:root[data-theme="dark"] [style*=";color:#0c4a6e" i],:root[data-theme="dark"] [style*="'color:#0c4a6e" i]{color:#bbccd6 !important}
-:root[data-theme="dark"] [style*="; color: #0c4a6e" i],:root[data-theme="dark"] [style*="\"color: #0c4a6e" i],:root[data-theme="dark"] [style*=";color: #0c4a6e" i],:root[data-theme="dark"] [style*="'color: #0c4a6e" i]{color:#bbccd6 !important}
-:root[data-theme="dark"] [style*="; color:#166534" i],:root[data-theme="dark"] [style*="\"color:#166534" i],:root[data-theme="dark"] [style*=";color:#166534" i],:root[data-theme="dark"] [style*="'color:#166534" i]{color:#bed4c6 !important}
-:root[data-theme="dark"] [style*="; color: #166534" i],:root[data-theme="dark"] [style*="\"color: #166534" i],:root[data-theme="dark"] [style*=";color: #166534" i],:root[data-theme="dark"] [style*="'color: #166534" i]{color:#bed4c6 !important}
-:root[data-theme="dark"] [style*="; color:#1e293b" i],:root[data-theme="dark"] [style*="\"color:#1e293b" i],:root[data-theme="dark"] [style*=";color:#1e293b" i],:root[data-theme="dark"] [style*="'color:#1e293b" i]{color:#c0c3c8 !important}
-:root[data-theme="dark"] [style*="; color: #1e293b" i],:root[data-theme="dark"] [style*="\"color: #1e293b" i],:root[data-theme="dark"] [style*=";color: #1e293b" i],:root[data-theme="dark"] [style*="'color: #1e293b" i]{color:#c0c3c8 !important}
-:root[data-theme="dark"] [style*="; color:#1e3a8a" i],:root[data-theme="dark"] [style*="\"color:#1e3a8a" i],:root[data-theme="dark"] [style*=";color:#1e3a8a" i],:root[data-theme="dark"] [style*="'color:#1e3a8a" i]{color:#c0c8de !important}
-:root[data-theme="dark"] [style*="; color: #1e3a8a" i],:root[data-theme="dark"] [style*="\"color: #1e3a8a" i],:root[data-theme="dark"] [style*=";color: #1e3a8a" i],:root[data-theme="dark"] [style*="'color: #1e3a8a" i]{color:#c0c8de !important}
-:root[data-theme="dark"] [style*="; color:#1e40af" i],:root[data-theme="dark"] [style*="\"color:#1e40af" i],:root[data-theme="dark"] [style*=";color:#1e40af" i],:root[data-theme="dark"] [style*="'color:#1e40af" i]{color:#c0cae9 !important}
-:root[data-theme="dark"] [style*="; color: #1e40af" i],:root[data-theme="dark"] [style*="\"color: #1e40af" i],:root[data-theme="dark"] [style*=";color: #1e40af" i],:root[data-theme="dark"] [style*="'color: #1e40af" i]{color:#c0cae9 !important}
-:root[data-theme="dark"] [style*="; color:#2563eb" i],:root[data-theme="dark"] [style*="\"color:#2563eb" i],:root[data-theme="dark"] [style*=";color:#2563eb" i],:root[data-theme="dark"] [style*="'color:#2563eb" i]{color:#c2d3f9 !important}
-:root[data-theme="dark"] [style*="; color: #2563eb" i],:root[data-theme="dark"] [style*="\"color: #2563eb" i],:root[data-theme="dark"] [style*=";color: #2563eb" i],:root[data-theme="dark"] [style*="'color: #2563eb" i]{color:#c2d3f9 !important}
-:root[data-theme="dark"] [style*="; color:#333" i],:root[data-theme="dark"] [style*="\"color:#333" i],:root[data-theme="dark"] [style*=";color:#333" i],:root[data-theme="dark"] [style*="'color:#333" i]{color:#c6c6c6 !important}
-:root[data-theme="dark"] [style*="; color: #333" i],:root[data-theme="dark"] [style*="\"color: #333" i],:root[data-theme="dark"] [style*=";color: #333" i],:root[data-theme="dark"] [style*="'color: #333" i]{color:#c6c6c6 !important}
-:root[data-theme="dark"] [style*="; color:#334155" i],:root[data-theme="dark"] [style*="\"color:#334155" i],:root[data-theme="dark"] [style*=";color:#334155" i],:root[data-theme="dark"] [style*="'color:#334155" i]{color:#c6cacf !important}
-:root[data-theme="dark"] [style*="; color: #334155" i],:root[data-theme="dark"] [style*="\"color: #334155" i],:root[data-theme="dark"] [style*=";color: #334155" i],:root[data-theme="dark"] [style*="'color: #334155" i]{color:#c6cacf !important}
-:root[data-theme="dark"] [style*="; color:#475569" i],:root[data-theme="dark"] [style*="\"color:#475569" i],:root[data-theme="dark"] [style*=";color:#475569" i],:root[data-theme="dark"] [style*="'color:#475569" i]{color:#cbcfd5 !important}
-:root[data-theme="dark"] [style*="; color: #475569" i],:root[data-theme="dark"] [style*="\"color: #475569" i],:root[data-theme="dark"] [style*=";color: #475569" i],:root[data-theme="dark"] [style*="'color: #475569" i]{color:#cbcfd5 !important}
-:root[data-theme="dark"] [style*="; color:#64748b" i],:root[data-theme="dark"] [style*="\"color:#64748b" i],:root[data-theme="dark"] [style*=";color:#64748b" i],:root[data-theme="dark"] [style*="'color:#64748b" i]{color:#d4d8df !important}
-:root[data-theme="dark"] [style*="; color: #64748b" i],:root[data-theme="dark"] [style*="\"color: #64748b" i],:root[data-theme="dark"] [style*=";color: #64748b" i],:root[data-theme="dark"] [style*="'color: #64748b" i]{color:#d4d8df !important}
-:root[data-theme="dark"] [style*="; color:#92400e" i],:root[data-theme="dark"] [style*="\"color:#92400e" i],:root[data-theme="dark"] [style*=";color:#92400e" i],:root[data-theme="dark"] [style*="'color:#92400e" i]{color:#e0cabc !important}
-:root[data-theme="dark"] [style*="; color: #92400e" i],:root[data-theme="dark"] [style*="\"color: #92400e" i],:root[data-theme="dark"] [style*=";color: #92400e" i],:root[data-theme="dark"] [style*="'color: #92400e" i]{color:#e0cabc !important}
-:root[data-theme="dark"] [style*="; color:#991b1b" i],:root[data-theme="dark"] [style*="\"color:#991b1b" i],:root[data-theme="dark"] [style*=";color:#991b1b" i],:root[data-theme="dark"] [style*="'color:#991b1b" i]{color:#e2bfbf !important}
-:root[data-theme="dark"] [style*="; color: #991b1b" i],:root[data-theme="dark"] [style*="\"color: #991b1b" i],:root[data-theme="dark"] [style*=";color: #991b1b" i],:root[data-theme="dark"] [style*="'color: #991b1b" i]{color:#e2bfbf !important}
-:root[data-theme="dark"] [style*="; color:#b45309" i],:root[data-theme="dark"] [style*="\"color:#b45309" i],:root[data-theme="dark"] [style*=";color:#b45309" i],:root[data-theme="dark"] [style*="'color:#b45309" i]{color:#eacfba !important}
-:root[data-theme="dark"] [style*="; color: #b45309" i],:root[data-theme="dark"] [style*="\"color: #b45309" i],:root[data-theme="dark"] [style*=";color: #b45309" i],:root[data-theme="dark"] [style*="'color: #b45309" i]{color:#eacfba !important}
-:root[data-theme="dark"] [style*="; color:#b91c1c" i],:root[data-theme="dark"] [style*="\"color:#b91c1c" i],:root[data-theme="dark"] [style*=";color:#b91c1c" i],:root[data-theme="dark"] [style*="'color:#b91c1c" i]{color:#ebbfbf !important}
-:root[data-theme="dark"] [style*="; color: #b91c1c" i],:root[data-theme="dark"] [style*="\"color: #b91c1c" i],:root[data-theme="dark"] [style*=";color: #b91c1c" i],:root[data-theme="dark"] [style*="'color: #b91c1c" i]{color:#ebbfbf !important}
-:root[data-theme="dark"] [style*="; color:#dc2626" i],:root[data-theme="dark"] [style*="\"color:#dc2626" i],:root[data-theme="dark"] [style*=";color:#dc2626" i],:root[data-theme="dark"] [style*="'color:#dc2626" i]{color:#f5c2c2 !important}
-:root[data-theme="dark"] [style*="; color: #dc2626" i],:root[data-theme="dark"] [style*="\"color: #dc2626" i],:root[data-theme="dark"] [style*=";color: #dc2626" i],:root[data-theme="dark"] [style*="'color: #dc2626" i]{color:#f5c2c2 !important}
-:root[data-theme="dark"] [style*="; color:#ef4444" i],:root[data-theme="dark"] [style*="\"color:#ef4444" i],:root[data-theme="dark"] [style*=";color:#ef4444" i],:root[data-theme="dark"] [style*="'color:#ef4444" i]{color:#fbcbcb !important}
-:root[data-theme="dark"] [style*="; color: #ef4444" i],:root[data-theme="dark"] [style*="\"color: #ef4444" i],:root[data-theme="dark"] [style*=";color: #ef4444" i],:root[data-theme="dark"] [style*="'color: #ef4444" i]{color:#fbcbcb !important}
+/* บันทึกข้อมูลประจำวัน */
+#tab-daily .dl-ic{vertical-align:-3px;margin-right:6px}
+#tab-daily .dl-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#tab-daily .dl-bar button,#tab-daily .dl-bar select,#tab-daily .dl-bar input[type=date]{height:38px}
+#tab-daily .dl-bar button{min-width:96px;display:inline-flex;align-items:center;justify-content:center}
+#tab-daily .dl-arr{min-width:38px !important;padding:0 !important}
+#tab-daily .dl-arr .dl-ic{margin:0}
+#tab-daily .dl-info{font-weight:800;color:#0f3b94;font-size:16px;margin-left:4px}
+#tab-daily .dl-sp{flex:1}
+#tab-daily .dl-done{background:#eaf1fd;color:#1d56c8;border:1px solid #bcd3f7;border-radius:20px;padding:3px 14px;font-weight:700;font-size:13px}
+#tab-daily .dl-note{color:#c2600a;font-size:13px;font-weight:600}
+#tab-daily .dl-msg{margin-top:10px;border-radius:10px;padding:8px 14px;font-weight:700}
+#tab-daily .dl-msg.ok{background:#d8f3e3;color:#11743f}#tab-daily .dl-msg.bad{background:#fde8e8;color:#c62828}
+#tab-daily .dl-tabs{margin:14px 0 0}
+#tab-daily .dl-t{display:inline-flex;align-items:center;gap:8px}
+#tab-daily .dl-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+#tab-daily .dl-dot.g{background:#14935a}#tab-daily .dl-dot.o{background:#f0a040}
+#tab-daily .dl-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}
+#tab-daily .dl-kc{position:relative;border:1px solid #dbe7f8;border-radius:16px;padding:14px 16px 12px 22px;background:#fff;box-shadow:0 4px 14px -8px rgba(30,70,140,.35);overflow:hidden;height:98px;box-sizing:border-box}
+#tab-daily .dl-kc:before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+#tab-daily .dl-kc small{display:block;font-size:13.5px;color:#475569;font-weight:600}
+#tab-daily .dl-kc b{display:block;font-size:28px;font-weight:800;color:var(--c);line-height:1.15;margin-top:4px;white-space:nowrap}
+#tab-daily .dl-kc b i{font-style:normal;font-size:14px;color:#64748b;margin-left:4px;font-weight:700}
+/* ส่วนหัวอยู่กับที่ เลื่อนเฉพาะตาราง */
+#tab-daily .dl-wrap{max-height:calc(100vh - 470px);min-height:260px;overflow:auto;border-radius:12px}
+#tab-daily .dl-wrap .data-table{width:100%;min-width:100%}
+#tab-daily .dl-wrap .data-table th{position:sticky;top:0;z-index:3;text-align:center}
+#tab-daily .dl-wrap .data-table tr:nth-child(2) th.dl-h2{top:38px}
+#tab-daily .dl-wrap .data-table td{text-align:center}
+#tab-daily .dl-wrap .data-table td.l{text-align:left}
+html body #tab-daily .dl-wrap .data-table th.o{background:linear-gradient(90deg,#b8610a,#d97a00) !important}
+html body #tab-daily .dl-wrap .data-table tr.tot td{background:#eaf1fd !important;font-weight:800 !important;color:#0b2a66;position:sticky;bottom:0;z-index:2}
+#tab-daily .dl-mt tbody tr[data-day]{cursor:pointer}
+#tab-daily .dl-mt tr.dl-sel td{background:#fff3e2 !important}
+#tab-daily .dl-in{width:100%;max-width:150px;height:34px;border:1px solid #bcd3f7;border-radius:8px;padding:0 10px;background:#fff;text-align:center;font-weight:700;color:#0f3b94;box-sizing:border-box}
+#tab-daily .dl-in.dl-wide{max-width:220px}
+#tab-daily .dl-in:disabled{background:#f4f7fb;color:#64748b}
+#tab-daily .dl-x{border:0;background:none;color:#c2410c;cursor:pointer;padding:4px}
+#tab-daily .dl-lnk{border:0;background:none;color:#1d6bea;font-weight:700;cursor:pointer}
+#tab-daily .dl-add{display:flex;align-items:center;gap:12px;margin-top:12px}
+#tab-daily .dl-add button,#tab-daily .dl-sub button{height:38px;min-width:110px;display:inline-flex;align-items:center;justify-content:center}
+#tab-daily .dl-add span,#tab-daily .dl-hint{color:#64748b;font-size:13px}
+#tab-daily .dl-hint{margin-top:10px}
+#tab-daily .dl-sub{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+#tab-daily .dl-q{height:38px;border:1px solid #bcd3f7;border-radius:10px;padding:0 14px;min-width:240px}
+#tab-daily .dl-empty{text-align:center;color:#94a3b8;padding:40px}
+@media(max-width:1100px){#tab-daily .dl-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#tab-daily .dl-lnk{padding:0 !important;min-height:0 !important;height:auto !important;min-width:0 !important;box-shadow:none !important;background:none !important;border:0 !important}
+#tab-daily .dl-x{padding:0 !important;min-height:0 !important;height:auto !important;min-width:0 !important;box-shadow:none !important;background:none !important;border:0 !important}
+#tab-daily .dl-done:empty,#tab-daily .dl-note:empty{display:none}
+
+/* รอบ 2 */
+#tab-daily .dl-tabs{display:flex;flex-wrap:wrap;gap:6px}
+#tab-daily .dl-r2 th{top:42px}
+#tab-daily .dl-b{height:32px;min-width:120px;padding:0 12px;border-radius:9px;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#tab-daily .dl-b.fill{background:linear-gradient(#2b7cf5,#1d56c8);color:#fff;border:1px solid #1d56c8}
+#tab-daily .dl-b.lock{background:#fff;color:#4b5f86;border:1px solid #bcd3f7}
+#tab-daily .dl-b .dl-ic{margin-right:6px}
+#tab-daily .dl-h4{margin:18px 0 8px;color:#0b2a66}
+#tab-daily .dl-wrap2{max-height:320px;min-height:0}
+.dl-ov{position:fixed;inset:0;background:rgba(10,25,60,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.dl-md{max-width:96vw;max-height:92vh;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.dl-mh{background:linear-gradient(90deg,#0f3b94,#1d6bea);color:#fff;padding:14px 22px;font-size:17px;font-weight:800;flex:none}
+.dl-mb{padding:16px 22px;overflow:auto;flex:1 1 auto;min-height:0}
+.dl-mf{display:flex;gap:10px;align-items:center;padding:12px 22px 16px;border-top:1px solid #e3ebf8;flex:none}
+.dl-mf button,.dl-ov .dl-sub2 button,.dl-ov .dl-add button{height:38px;min-width:104px;display:inline-flex;align-items:center;justify-content:center}
+.dl-mf .dl-del{color:#c2410c;border-color:#f4c6b5}
+.dl-ov .dl-ic{vertical-align:-3px;margin-right:6px}
+.dl-ov .dl-sp{flex:1}
+.dl-ov .dl-sub{color:#64748b;margin-bottom:8px}
+.dl-ov .dl-pin{display:block;margin:14px auto 6px;width:220px;height:48px;font-size:24px;letter-spacing:8px;text-align:center;border:1.5px solid #bcd3f7;border-radius:12px}
+.dl-ov .dl-perr{color:#c62828;font-weight:700;font-size:13px;min-height:18px;text-align:center;margin-top:6px}
+.dl-ov .dl-gh{margin:14px 0 6px;font-weight:800;color:#0b2a66;display:flex;align-items:center;gap:10px}
+.dl-ov .dl-fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dl-ov .dl-fl{display:block}
+.dl-ov .dl-fl span{display:block;font-weight:700;color:#334766;margin:6px 0 3px;font-size:13px}
+.dl-ov .dl-in{width:100%;height:36px;border:1px solid #bcd3f7;border-radius:8px;padding:0 10px;background:#fff;text-align:center;font-weight:700;color:#0f3b94;box-sizing:border-box}
+.dl-ov .dl-hint{color:#64748b;font-size:13px;margin-top:10px}
+.dl-ov .dl-mini{height:28px !important;min-width:0 !important;padding:0 10px !important;font-size:12.5px}
+.dl-ov .data-table{width:100%}.dl-ov .data-table th,.dl-ov .data-table td{text-align:center}.dl-ov .data-table td.l{text-align:left}
+.dl-ov .dl-x{border:0;background:none;color:#c2410c;cursor:pointer;padding:0;min-height:0;height:auto;min-width:0;box-shadow:none}
+.dl-ov .dl-sub2{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.dl-ov .dl-q{height:38px;border:1px solid #bcd3f7;border-radius:10px;padding:0 14px;min-width:240px}
+.dl-ov .dl-add{display:flex;align-items:center;gap:12px;margin-top:12px;color:#64748b;font-size:13px}
+.dl-ov .dl-chk{display:flex;gap:10px;align-items:center;padding:8px 4px;font-weight:600}
+.dl-ov th{background:linear-gradient(90deg,#0f3b94,#1d6bea);color:#fff}
+
+/* รอบ 3: ตารางสลับ (วันที่เป็นหัวคอลัมน์) */
+#tab-daily .dl-wrap{max-height:calc(100vh - 430px)}
+#tab-daily .dl-mt{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0}
+#tab-daily .dl-mt th,#tab-daily .dl-mt td{white-space:nowrap;border-right:1px solid #dbe5f5;border-bottom:1px solid #dbe5f5}
+#tab-daily .dl-mt th.dl-dh{min-width:66px;padding:6px 6px;text-align:center}
+#tab-daily .dl-mt th.dl-s{position:sticky;top:0;z-index:6}
+#tab-daily .dl-mt td.dl-s{position:sticky;z-index:2}
+#tab-daily .dl-mt td.dl-g{background:#e4e9f2 !important;font-weight:800;color:#0f3b94;vertical-align:middle}
+#tab-daily .dl-mt td.dl-it{background:#f4f8ff !important;font-weight:700;text-align:center}
+#tab-daily .dl-mt td.dl-tt{background:#fff3e2 !important;font-weight:800;color:#c2600a;text-align:center}
+html body #tab-daily .dl-mt th.dl-s.o{background:linear-gradient(90deg,#b8610a,#d97a00) !important}
+#tab-daily .dl-ib{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:5px;padding:0 !important;min-width:0 !important;min-height:0 !important;border:0 !important;border-radius:6px;background:rgba(255,255,255,.18) !important;color:#fff !important;cursor:pointer;box-shadow:none !important;vertical-align:middle}
+#tab-daily .dl-ib:hover{background:rgba(255,255,255,.38) !important}
+#tab-daily .dl-ib.add{background:rgba(255,255,255,.9) !important;color:#1d56c8 !important}
+#tab-daily .dl-ib .dl-ic{margin:0}
+.dl-ov .data-table td input[type=checkbox]{width:18px;height:18px}
