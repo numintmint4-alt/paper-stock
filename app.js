@@ -948,11 +948,16 @@ function importUsage(ev) {
     try {
       showProgress('usageProgress', 0, 1, 'กำลังอ่านไฟล์...');
       const wb = XLSX.read(e.target.result, { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      // ใช้ชีท "ข้อมูลเบิกผลิต" ถ้ามี (ไฟล์ใหม่มีหลายชีท) ไม่เช่นนั้นใช้ชีทแรก
+      const sheetName = wb.SheetNames.find(n => String(n).trim() === 'ข้อมูลเบิกผลิต') || wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
       showProgress('usageProgress', 0, rows.length, `อ่านได้ ${rows.length} แถว กำลังเตรียมข้อมูล...`);
 
       const payload = [];
+      let skippedJunk = 0;
       rows.forEach((row) => {
+        // ข้ามแถวที่ไม่ใช่ข้อมูลเบิกใช้ (เช่น รายการรหัสลูกค้า/ผู้ขายที่อยู่ท้ายแผ่นงาน) — ไม่มีทั้งวันที่ เลขเอกสาร เกรด และเลขม้วน
+        if (!findColumn(row, USAGE_COLS.doc_date) && !findColumn(row, USAGE_COLS.doc_no) && !findColumn(row, USAGE_COLS.grade) && !findColumn(row, USAGE_COLS.roll_ssn) && !findColumn(row, USAGE_COLS.isn)) { skippedJunk++; return; }
         const usage_date = toISODate(findColumn(row, USAGE_COLS.doc_date));
         const gradegram  = String(findColumn(row, USAGE_COLS.grade) || '').trim();
         const width      = Number(findColumn(row, USAGE_COLS.width));
@@ -1046,6 +1051,7 @@ function importUsage(ev) {
       let html = `✅ ทั้งหมด ${sumTotal} แถว · 
         <b style="color:#166534">ผ่าน ${sumValid}</b> · 
         <b style="color:#dc2626">ไม่ผ่าน ${sumInvalid}</b>`;
+      if (skippedJunk) html += `<br><span style="color:#64748b">ข้าม ${skippedJunk} แถวที่ไม่ใช่ข้อมูลเบิกใช้ (ไม่มีวันที่/เลขเอกสาร/เกรด/เลขม้วน)</span>`;
       showMsg('importUsageMsg', html, sumInvalid ? 'info' : 'ok');
 
       await renderLatestBatch();
