@@ -268,7 +268,7 @@
     return h;
   }
 
-  const PRINT_CSS = `@page{size:A4 portrait;margin:22mm 20mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  const PRINT_CSS = `@page{size:A4 portrait;margin:22mm 20mm}@page att{size:A4 portrait;margin:6mm 5mm}.atw{page:att}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{margin:0;font-family:'Sarabun','Noto Sans Thai','Tahoma',sans-serif;font-size:14px;line-height:1.55;color:#111}
     .pg{page-break-after:always}.dt{text-align:right;margin-bottom:6px}.ln{margin:3px 0}.nw{white-space:nowrap}.b{font-weight:700}.r{color:#d00;font-weight:700}
     .ul{text-decoration:underline;text-underline-offset:3px;font-weight:700}
@@ -278,8 +278,8 @@
     table.st th{background:#1d56c8;color:#fff;font-weight:700}
     table.st td.gp{background:#f2f7ff}table.st tr.tt td{background:#eaf1fd;font-weight:700}
     .ind{text-indent:36px;margin:8px 0 0}.sec{margin:12px 0 2px}.i1{padding-left:24px}.i2{padding-left:46px;margin-bottom:2px}.cl{text-align:right;margin-top:40px;padding-right:40px}
-    .at{margin-bottom:8px}.sub{margin:6px 0 3px 8px}table.dt2{border-collapse:collapse;width:100%;font-size:10px;text-align:center;margin-bottom:10px}
-    table.dt2 th,table.dt2 td{border:1px solid #555;padding:1px 3px;line-height:1.35}table.dt2 th{background:#1d56c8;color:#fff;border-color:#1d56c8}
+    .at{margin-bottom:8px}.sub{margin:6px 0 3px 8px}table.dt2{border-collapse:collapse;width:100%;font-size:11px;text-align:center;margin-bottom:10px}
+    table.dt2 th,table.dt2 td{border:1px solid #555;padding:1px 3px;line-height:1.3}table.dt2 th{background:#1d56c8;color:#fff;border-color:#1d56c8}
     table.dt2 thead{display:table-header-group}table.dt2 tr{page-break-inside:avoid}table.dt2 tbody tr:nth-child(even) td{background:#f4f8ff}table.dt2 td.l{text-align:left}`;
 
   function printDoc(title, body) {
@@ -301,7 +301,7 @@
     if (!S.data) { alert('กรุณากดค้นหาก่อน'); return; }
     const kk = S.kind, KD = S.data.kinds[kk];
     if (!KD.groups.length) { alert('ไม่มีรายการให้พิมพ์'); return; }
-    printDoc(`ติดตาม${KINDS[kk].name}ไม่เคลื่อนไหว ${thLong(S.refTs)}`, letterHTML(kk) + attachHTML(kk));
+    printDoc(`ติดตาม${KINDS[kk].name}ไม่เคลื่อนไหว ${thLong(S.refTs)}`, letterHTML(kk) + '<div class="atw">' + attachHTML(kk) + '</div>');
   };
 
   // ---------- ส่งออก Excel ----------
