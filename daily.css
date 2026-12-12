@@ -1,0 +1,50 @@
+/* บันทึกข้อมูลประจำวัน */
+#tab-daily .dl-ic{vertical-align:-3px;margin-right:6px}
+#tab-daily .dl-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#tab-daily .dl-bar button,#tab-daily .dl-bar select,#tab-daily .dl-bar input[type=date]{height:38px}
+#tab-daily .dl-bar button{min-width:96px;display:inline-flex;align-items:center;justify-content:center}
+#tab-daily .dl-arr{min-width:38px !important;padding:0 !important}
+#tab-daily .dl-arr .dl-ic{margin:0}
+#tab-daily .dl-info{font-weight:800;color:#0f3b94;font-size:16px;margin-left:4px}
+#tab-daily .dl-sp{flex:1}
+#tab-daily .dl-done{background:#eaf1fd;color:#1d56c8;border:1px solid #bcd3f7;border-radius:20px;padding:3px 14px;font-weight:700;font-size:13px}
+#tab-daily .dl-note{color:#c2600a;font-size:13px;font-weight:600}
+#tab-daily .dl-msg{margin-top:10px;border-radius:10px;padding:8px 14px;font-weight:700}
+#tab-daily .dl-msg.ok{background:#d8f3e3;color:#11743f}#tab-daily .dl-msg.bad{background:#fde8e8;color:#c62828}
+#tab-daily .dl-tabs{margin:14px 0 0}
+#tab-daily .dl-t{display:inline-flex;align-items:center;gap:8px}
+#tab-daily .dl-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+#tab-daily .dl-dot.g{background:#14935a}#tab-daily .dl-dot.o{background:#f0a040}
+#tab-daily .dl-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0}
+#tab-daily .dl-kc{position:relative;border:1px solid #dbe7f8;border-radius:16px;padding:14px 16px 12px 22px;background:#fff;box-shadow:0 4px 14px -8px rgba(30,70,140,.35);overflow:hidden;height:98px;box-sizing:border-box}
+#tab-daily .dl-kc:before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+#tab-daily .dl-kc small{display:block;font-size:13.5px;color:#475569;font-weight:600}
+#tab-daily .dl-kc b{display:block;font-size:28px;font-weight:800;color:var(--c);line-height:1.15;margin-top:4px;white-space:nowrap}
+#tab-daily .dl-kc b i{font-style:normal;font-size:14px;color:#64748b;margin-left:4px;font-weight:700}
+/* ส่วนหัวอยู่กับที่ เลื่อนเฉพาะตาราง */
+#tab-daily .dl-wrap{max-height:calc(100vh - 470px);min-height:260px;overflow:auto;border-radius:12px}
+#tab-daily .dl-wrap .data-table{width:100%;min-width:100%}
+#tab-daily .dl-wrap .data-table th{position:sticky;top:0;z-index:3;text-align:center}
+#tab-daily .dl-wrap .data-table tr:nth-child(2) th.dl-h2{top:38px}
+#tab-daily .dl-wrap .data-table td{text-align:center}
+#tab-daily .dl-wrap .data-table td.l{text-align:left}
+html body #tab-daily .dl-wrap .data-table th.o{background:linear-gradient(90deg,#b8610a,#d97a00) !important}
+html body #tab-daily .dl-wrap .data-table tr.tot td{background:#eaf1fd !important;font-weight:800 !important;color:#0b2a66;position:sticky;bottom:0;z-index:2}
+#tab-daily .dl-mt tbody tr[data-day]{cursor:pointer}
+#tab-daily .dl-mt tr.dl-sel td{background:#fff3e2 !important}
+#tab-daily .dl-in{width:100%;max-width:150px;height:34px;border:1px solid #bcd3f7;border-radius:8px;padding:0 10px;background:#fff;text-align:center;font-weight:700;color:#0f3b94;box-sizing:border-box}
+#tab-daily .dl-in.dl-wide{max-width:220px}
+#tab-daily .dl-in:disabled{background:#f4f7fb;color:#64748b}
+#tab-daily .dl-x{border:0;background:none;color:#c2410c;cursor:pointer;padding:4px}
+#tab-daily .dl-lnk{border:0;background:none;color:#1d6bea;font-weight:700;cursor:pointer}
+#tab-daily .dl-add{display:flex;align-items:center;gap:12px;margin-top:12px}
+#tab-daily .dl-add button,#tab-daily .dl-sub button{height:38px;min-width:110px;display:inline-flex;align-items:center;justify-content:center}
+#tab-daily .dl-add span,#tab-daily .dl-hint{color:#64748b;font-size:13px}
+#tab-daily .dl-hint{margin-top:10px}
+#tab-daily .dl-sub{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+#tab-daily .dl-q{height:38px;border:1px solid #bcd3f7;border-radius:10px;padding:0 14px;min-width:240px}
+#tab-daily .dl-empty{text-align:center;color:#94a3b8;padding:40px}
+@media(max-width:1100px){#tab-daily .dl-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#tab-daily .dl-lnk{padding:0 !important;min-height:0 !important;height:auto !important;min-width:0 !important;box-shadow:none !important;background:none !important;border:0 !important}
+#tab-daily .dl-x{padding:0 !important;min-height:0 !important;height:auto !important;min-width:0 !important;box-shadow:none !important;background:none !important;border:0 !important}
+#tab-daily .dl-done:empty,#tab-daily .dl-note:empty{display:none}
