@@ -988,6 +988,28 @@ function importUsage(ev) {
         });
       });
 
+      // กันนำเข้าซ้ำ: ถ้าวันที่ (usage_date) ในไฟล์มีข้อมูลอยู่แล้ว ห้ามนำเข้า ต้องลบวันนั้นก่อน
+      const fileDates = [...new Set(payload.map(p => p.usage_date).filter(Boolean))].sort();
+      if (fileDates.length) {
+        showProgress('usageProgress', 0, fileDates.length, 'กำลังตรวจสอบวันที่ที่มีข้อมูลแล้ว...');
+        const dup = [];
+        for (const d of fileDates) {
+          const { count, error: ce } = await supabase.from('usage_records_raw').select('id', { count: 'exact', head: true }).eq('usage_date', d);
+          if (ce) { hideProgress('usageProgress'); showMsg('importUsageMsg', `❌ ตรวจสอบวันที่ซ้ำไม่สำเร็จ ยังไม่ได้นำเข้าอะไร<br><b>Error:</b> ${ce.message}`, 'err'); return; }
+          if (count > 0) dup.push({ d, count });
+        }
+        hideProgress('usageProgress');
+        if (dup.length) {
+          const fmt = d => d.split('-').reverse().map((x, i) => i === 2 ? (+x + 543) : x).join('/');
+          showMsg('importUsageMsg',
+            `⛔ <b>ยังไม่ได้นำเข้า — ไม่มีการบันทึกข้อมูลใดๆ</b><br>ไฟล์นี้มีวันที่ที่มีข้อมูลในระบบแล้ว:<br>` +
+            dup.slice(0, 10).map(x => `• ${fmt(x.d)} มีอยู่แล้ว ${x.count.toLocaleString()} แถว`).join('<br>') +
+            (dup.length > 10 ? `<br>… และอีก ${dup.length - 10} วัน` : '') +
+            `<br>ถ้าต้องการนำเข้าใหม่ ให้กด <b>🗑 ลบตามวัน</b> ของวันดังกล่าวก่อน แล้วนำเข้าอีกครั้ง`, 'err');
+          return;
+        }
+      }
+
       const CHUNK_SIZE = 500;
       const batchId = crypto.randomUUID();
       const totalChunks = Math.ceil(payload.length / CHUNK_SIZE);
@@ -1093,6 +1115,61 @@ async function confirmDeleteMonth() {
     (usage_records: ${data.deleted_main} · raw: ${data.deleted_raw})
   </div>`;
   setTimeout(() => { closeModal('modalDeleteMonth'); renderLatestBatch(); }, 2000);
+}
+
+// ================= LATEST BATCH (modal) =================
+function openLatestBatch() { openModal('modalLatestBatch'); renderLatestBatch(); }
+
+// ================= DELETE BY DAY =================
+function openDeleteDay() {
+  const t = new Date(), iso = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  $('delDayFrom').value = iso; $('delDayTo').value = iso;
+  $('deleteDayMsg').innerHTML = '';
+  openModal('modalDeleteDay');
+}
+function dayRange() {
+  const f = $('delDayFrom').value, t = $('delDayTo').value;
+  if (!f || !t) { alert('เลือกวันที่ให้ครบ'); return null; }
+  if (f > t) { alert('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด'); return null; }
+  return { f, t };
+}
+async function exportDayBeforeDelete() {
+  const r = dayRange(); if (!r) return;
+  $('deleteDayMsg').innerHTML = '<div class="msg info">กำลังดึงข้อมูล...</div>';
+  const rows = await fetchAllRows(() => supabase.from('usage_records_raw').select('*').gte('usage_date', r.f).lte('usage_date', r.t));
+  if (!rows.length) { $('deleteDayMsg').innerHTML = '<div class="msg err">ไม่พบข้อมูลในช่วงวันที่นี้</div>'; return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'RawData');
+  XLSX.writeFile(wb, `raw_${r.f}_${r.t}.xlsx`);
+  $('deleteDayMsg').innerHTML = `<div class="msg ok">✅ Export ${rows.length} แถวแล้ว</div>`;
+}
+async function confirmDeleteDay() {
+  const r = dayRange(); if (!r) return;
+  const msg = $('deleteDayMsg');
+  msg.innerHTML = '<div class="msg info">กำลังตรวจนับ...</div>';
+  const cnt = async tb => { const { count, error } = await supabase.from(tb).select('id', { count: 'exact', head: true }).gte('usage_date', r.f).lte('usage_date', r.t); if (error) throw error; return count || 0; };
+  try {
+    const nRaw = await cnt('usage_records_raw'), nMain = await cnt('usage_records');
+    if (!nRaw && !nMain) { msg.innerHTML = '<div class="msg err">ไม่พบข้อมูลในช่วงวันที่นี้</div>'; return; }
+    const th = d => d.split('-').reverse().map((x, i) => i === 2 ? (+x + 543) : x).join('/');
+    const lbl = r.f === r.t ? th(r.f) : `${th(r.f)} ถึง ${th(r.t)}`;
+    if (!confirm(`⚠️ ยืนยันลบข้อมูลวันที่ ${lbl}?\n\nusage_records_raw: ${nRaw} แถว\nusage_records: ${nMain} แถว\n\nไม่สามารถกู้คืนได้`)) { msg.innerHTML = ''; return; }
+    msg.innerHTML = '<div class="msg info">กำลังลบ...</div>';
+    // ลบ raw ก่อน แล้วตรวจว่าลบได้จริง (ถ้าสิทธิ์ไม่พอ จะหยุดก่อนแตะตารางหลัก)
+    const d1 = await supabase.from('usage_records_raw').delete().gte('usage_date', r.f).lte('usage_date', r.t);
+    if (d1.error) throw d1.error;
+    const left = await cnt('usage_records_raw');
+    if (left > 0) { msg.innerHTML = `<div class="msg err">ลบ usage_records_raw ไม่ครบ (เหลือ ${left} แถว) อาจไม่มีสิทธิ์ลบ — ยังไม่ได้แตะ usage_records</div>`; return; }
+    const d2 = await supabase.from('usage_records').delete().gte('usage_date', r.f).lte('usage_date', r.t);
+    if (d2.error) throw d2.error;
+    const left2 = await cnt('usage_records');
+    msg.innerHTML = left2 > 0
+      ? `<div class="msg err">ลบ raw แล้ว ${nRaw} แถว แต่ usage_records ยังเหลือ ${left2} แถว — ส่งข้อความนี้ให้ผู้ดูแลระบบ</div>`
+      : `<div class="msg ok">✅ ลบแล้ว raw ${nRaw} แถว · usage_records ${nMain} แถว</div>`;
+    setTimeout(() => { if (!left2) { closeModal('modalDeleteDay'); } renderLatestBatch(); if (typeof renderUsageIssue === 'function' && $('uiBody')) renderUsageIssue(); }, 1800);
+  } catch (e) {
+    msg.innerHTML = `<div class="msg err">ลบไม่สำเร็จ: ${e.message || e}</div>`;
+  }
 }
 
 // ================= USERS =================
