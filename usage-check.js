@@ -44,7 +44,7 @@ function ucCompute(rows, kind, key) {
 
 function ucTableHtml(c) {
   if (!c.count) return '<div class="uc-empty">ไม่มีข้อมูลในเงื่อนไขที่เลือก</div>';
-  let h = '<table><thead><tr><th>ขนาด</th><th>สถานะ</th><th>เกรด</th><th>ม้วน (ป้าย)</th><th>เบิกกี่ครั้ง</th><th>นน.ก่อนเบิก</th><th>น้ำหนักใช้ไป</th><th class="o">น้ำหนักคงเหลือ</th></tr></thead><tbody>';
+  let h = '<div class="table-wrap"><table class="data-table"><thead><tr><th>ขนาด</th><th>สถานะ</th><th>เกรด</th><th>ม้วน (ป้าย)</th><th>เบิกกี่ครั้ง</th><th>นน.ก่อนเบิก</th><th>น้ำหนักใช้ไป</th><th class="o">น้ำหนักคงเหลือ</th></tr></thead><tbody>';
   c.sizes.forEach(s => {
     let prev = '';
     s.lines.forEach((l, i) => {
@@ -52,12 +52,12 @@ function ucTableHtml(c) {
       if (i === 0) h += `<td class="sz" rowspan="${s.lines.length + 1}">${s.size}</td>`;
       const show = l.st !== prev; prev = l.st;
       h += `<td>${show ? (l.st === 'issue' ? '<span class="uc-ok">เบิกผลิต</span>' : '<span class="uc-rt">รับคืนน้ำหนักเดิม</span>') : ''}</td>`;
-      h += `<td><b>${esc(l.grade)}</b></td><td>${l.rolls}</td><td>${l.times}</td><td class="n">${ucFmt(l.before)}</td><td class="n">${ucFmt(l.used)}</td><td class="n rm">${ucFmt(l.remain)}</td></tr>`;
+      h += `<td><b>${esc(l.grade)}</b></td><td>${l.rolls}</td><td>${l.times}</td><td>${ucFmt(l.before)}</td><td>${ucFmt(l.used)}</td><td class="rm">${ucFmt(l.remain)}</td></tr>`;
     });
-    h += `<tr class="tot"><td colspan="2">รวม ${s.size}</td><td>${s.sum.rolls}</td><td>${s.sum.times}</td><td class="n">${ucFmt(s.sum.before)}</td><td class="n">${ucFmt(s.sum.used)}</td><td class="n">${ucFmt(s.sum.remain)}</td></tr>`;
+    h += `<tr class="tot"><td colspan="2">รวม ${s.size}</td><td>${s.sum.rolls}</td><td>${s.sum.times}</td><td>${ucFmt(s.sum.before)}</td><td>${ucFmt(s.sum.used)}</td><td>${ucFmt(s.sum.remain)}</td></tr>`;
   });
   const t = c.total;
-  h += `<tr class="tot"><td colspan="3">รวมทั้งหมด</td><td>${t.rolls}</td><td>${t.times}</td><td class="n">${ucFmt(t.before)}</td><td class="n">${ucFmt(t.used)}</td><td class="n">${ucFmt(t.remain)}</td></tr></tbody></table>`;
+  h += `<tr class="tot"><td colspan="3">รวมทั้งหมด</td><td>${t.rolls}</td><td>${t.times}</td><td>${ucFmt(t.before)}</td><td>${ucFmt(t.used)}</td><td>${ucFmt(t.remain)}</td></tr></tbody></table></div>`;
   return h;
 }
 
@@ -71,12 +71,13 @@ function ucRender() {
   $('ucChips').innerHTML = ['all', ...keys].map(k => `<span class="uc-c ${UC.key === k ? 'on' : ''}" data-k="${esc(k)}">${k === 'all' ? 'ทุกเครื่อง' : esc(k)}</span>`).join('');
   const c = ucCompute(UC.rows, kind, UC.key);
   const t = c.total;
+  const kc = (c, l, v, u) => `<div class="uc-kc" style="--c:${c}"><small>${l}</small><b>${v}<i>${u}</i></b></div>`;
   $('ucKpi').innerHTML =
-    `<div class="uc-kc"><small>ป้ายม้วนที่ต้องเก็บ</small><b>${t.rolls}</b></div>` +
-    `<div class="uc-kc"><small>จำนวนครั้งที่เบิก</small><b>${t.times}</b></div>` +
-    `<div class="uc-kc"><small>นน.ก่อนเบิก (กก.)</small><b>${ucFmt(t.before)}</b></div>` +
-    `<div class="uc-kc o"><small>น้ำหนักใช้ไป (กก.)</small><b>${ucFmt(t.used)}</b></div>` +
-    `<div class="uc-kc g"><small>น้ำหนักคงเหลือ (กก.)</small><b>${ucFmt(t.remain)}</b></div>`;
+    kc('#1d6bea', 'ป้ายม้วนที่ต้องเก็บ', t.rolls, 'ป้าย') +
+    kc('#6d4fd6', 'จำนวนครั้งที่เบิก', t.times, 'ครั้ง') +
+    kc('#0f3b94', 'นน.ก่อนเบิก', ucFmt(t.before), 'กก.') +
+    kc('#e8700a', 'น้ำหนักใช้ไป', ucFmt(t.used), 'กก.') +
+    kc('#14935a', 'น้ำหนักคงเหลือ', ucFmt(t.remain), 'กก.');
   $('ucBody').innerHTML = ucTableHtml(c);
 }
 
