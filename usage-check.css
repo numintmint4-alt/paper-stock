@@ -1,5 +1,6 @@
 /* ตรวจสอบน้ำหนักเบิกใช้ในผลิต */
-#modalUsageCheck .modal{max-width:1240px;width:96vw;max-height:94vh;overflow:auto;padding:0;border-radius:20px}
+#modalUsageCheck .modal{max-width:1240px;width:96vw;height:94vh;max-height:94vh;overflow:hidden;padding:0;border-radius:20px;display:flex;flex-direction:column}
+#modalUsageCheck .modal>*{flex:none}
 .uc-hd{background:linear-gradient(90deg,#0f3b94,#1d6bea);color:#fff;padding:14px 22px;font-size:18px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
 .uc-hd button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:20px;padding:4px 18px;font-size:14px;cursor:pointer}
 .uc-bar{display:flex;gap:10px;align-items:center;padding:12px 22px 0;flex-wrap:wrap}
@@ -17,7 +18,9 @@
 .uc-kc small{display:block;font-size:13.5px;color:#475569;font-weight:600}
 .uc-kc b{display:block;font-size:30px;font-weight:800;color:var(--c);line-height:1.15;margin-top:4px}
 .uc-kc b i{font-style:normal;font-size:14px;color:#64748b;margin-left:4px;font-weight:700}
-.uc-w{padding:6px 22px 18px}
+.uc-w{padding:0 22px 18px;flex:1 1 auto !important;min-height:0;overflow:auto}
+.uc-w .table-wrap{overflow:visible !important;max-height:none !important}
+.uc-w .data-table th{position:sticky;top:0;z-index:3}
 .uc-w .data-table td,.uc-w .data-table th{text-align:center}
 .uc-w .data-table td.rm{color:#c2600a;font-weight:800;background:#fff6ec}
 html body .uc-w .data-table th.o{background:linear-gradient(90deg,#b8610a,#d97a00) !important}
