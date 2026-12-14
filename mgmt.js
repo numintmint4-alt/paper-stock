@@ -634,7 +634,9 @@
     // update ที่ถูก RLS กรองจะไม่ error แต่แก้ 0 แถว → ขอแถวที่แก้กลับมาตรวจ แล้วแจ้งเตือนถ้าไม่มี
     const q = f.id ? supabase.from('mg_forklifts').update(row).eq('id', f.id).select('id').then(r => (!r.error && !(r.data && r.data.length)) ? { error: { message: 'row-level: ระบบไม่ได้แก้แถวนี้เลย (0 แถว) — ตรวจสิทธิ์ใน Supabase' } } : r) : supabase.from('mg_forklifts').insert(row);
     const ok = await dbRun(q, 'บันทึกแล้ว');
-    if (ok) { await reload('F'); if (!f.id) { const n = M.fk.find(x => x.name === f.name); if (n) M.fkForm.id = n.id; } }
+    if (ok) { await reload('F'); if (!f.id) { const n = M.fk.find(x => x.name === f.name); if (n) M.fkForm.id = n.id; }
+      // ฟอร์มสร้างใหม่จาก M.fkForm — ต้องอัปเดตด้วยค่าที่เพิ่งบันทึก ไม่งั้นหลังบันทึกช่องจะย้อนกลับเป็นค่าเก่า
+      M.fkForm = { ...M.fkForm, ...row, receive_photos: [...(row.receive_photos || [])] }; }
     return ok;
   }
 
