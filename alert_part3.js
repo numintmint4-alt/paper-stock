@@ -798,10 +798,10 @@ function renderAlertPODetail(items) {
       .join('');
 
     // แบ่งรายการยาวเป็นหลายตารางวางเคียงกัน (แทนการเลื่อนลง)
-    const PV_MAX_ROWS = 20, PV_MAX_COLS = 3;
+    const PV_MAX_ROWS = 30, PV_MAX_COLS = 3;
     const nCols = Math.min(PV_MAX_COLS, Math.max(1, Math.ceil(dayItems.length / PV_MAX_ROWS)));
     maxCols = Math.max(maxCols, nCols);
-    const per = Math.max(PV_MAX_ROWS, Math.ceil(dayItems.length / nCols)); // ตารางละ 20 (ถ้าเกิน 60 รายการ ค่อยขยายแถว)
+    const per = Math.max(PV_MAX_ROWS, Math.ceil(dayItems.length / nCols)); // ตารางละ 30 (ถ้าเกิน 60 รายการ ค่อยขยายแถว)
 
     const rowHtml = (it, idx) => {
       totalQty += it.quantity;
