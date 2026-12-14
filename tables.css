@@ -1126,3 +1126,10 @@
   .pv-q span { min-width: 30px; padding: 0 8px; font-size: 12.5px; line-height: 20px; }
   .pv-day { margin-bottom: 12px; }
   .pv-grid + .pv-tot2, .pv-tot2 { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: linear-gradient(90deg,#eaf3ff,#d6e8ff); border-top: 2px solid #1677ff; border-radius: 0 0 12px 12px; padding: 6px 14px; }
+
+/* สรุปด้านบนหน้าต่างรายละเอียด PO: ย่อเป็นแถวเดียว เพิ่มพื้นที่ให้ตาราง */
+.pv-stats { gap: 8px !important; margin-bottom: 8px !important; }
+.pv-st { display: flex; align-items: baseline; gap: 8px; padding: 5px 14px !important; border-radius: 10px !important; }
+.pv-st small { display: inline !important; font-size: 12px !important; }
+.pv-st b { font-size: 17px !important; line-height: 1.2; }
+.pv-st span { font-size: 12px !important; }
