@@ -631,7 +631,9 @@
     if (!f.name) { toast('กรอกชื่อรถก่อน', true); return false; }
     const row = { name: f.name, doc_no: f.doc_no, weight_tail: f.weight_tail, mast_height: f.mast_height, max_lift: f.max_lift, fuel: f.fuel, lift_title: f.lift_title, lift_lines: f.lift_lines, photo: f.photo, receive_photos: f.receive_photos, model: f.model, frame_no: f.frame_no, prod_year: f.prod_year, truck_weight_kg: f.truck_weight_kg, rated_kg: f.rated_kg, load_center: f.load_center, tire_front: f.tire_front, tire_rear: f.tire_rear, tire_press: f.tire_press, nameplate_photo: f.nameplate_photo };
     if (!f.id) row.sort_order = (M.fk.reduce((m, x) => Math.max(m, x.sort_order || 0), 0)) + 1;
-    const ok = await dbRun(f.id ? supabase.from('mg_forklifts').update(row).eq('id', f.id) : supabase.from('mg_forklifts').insert(row), 'บันทึกแล้ว');
+    // update ที่ถูก RLS กรองจะไม่ error แต่แก้ 0 แถว → ขอแถวที่แก้กลับมาตรวจ แล้วแจ้งเตือนถ้าไม่มี
+    const q = f.id ? supabase.from('mg_forklifts').update(row).eq('id', f.id).select('id').then(r => (!r.error && !(r.data && r.data.length)) ? { error: { message: 'row-level: ระบบไม่ได้แก้แถวนี้เลย (0 แถว) — ตรวจสิทธิ์ใน Supabase' } } : r) : supabase.from('mg_forklifts').insert(row);
+    const ok = await dbRun(q, 'บันทึกแล้ว');
     if (ok) { await reload('F'); if (!f.id) { const n = M.fk.find(x => x.name === f.name); if (n) M.fkForm.id = n.id; } }
     return ok;
   }
