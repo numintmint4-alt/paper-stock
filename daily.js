@@ -365,23 +365,22 @@ function dlIdleRefresh(ov) {
 
 // ดึงยอดเบิกม้วนเต็ม/เศษ ต่อเครื่อง/กะ จากรายงานเบิกใช้ (usage_records_raw) + สถานะม้วนจากสต๊อก (stock_balance)
 const DL_MACHS = ['C1/1', 'C1/2', 'C2/1', 'C2/2'];
+// เกณฑ์ม้วนเต็ม: Dia. ก่อนใช้งาน >= ค่านี้ = ม้วนเต็ม, ต่ำกว่า = ม้วนเศษ  (ค่าชั่วคราว — ปรับให้ตรงกับเกณฑ์ Stock ได้ที่นี่ที่เดียว)
+const DL_FULL_DIA = 112;
 async function dlConvAuto(day) {
-  const rows = await fetchAllRows(() => supabase.from('usage_records_raw').select('corrugator_no, doc_shift, roll_ssn').eq('usage_date', day).eq('is_valid', true));
-  const byM = {}; DL_MACHS.forEach(m => { byM[m] = new Set(); });
-  rows.forEach(r => { const m = `${String(r.corrugator_no || '').trim()}/${String(r.doc_shift || '').trim()}`; if (byM[m] && r.roll_ssn) byM[m].add(String(r.roll_ssn)); });
-  const all = [...new Set(DL_MACHS.flatMap(m => [...byM[m]]))], st = {};
-  // สถานะม้วน (เต็ม/เศษ/รอกรอ) ใช้เกณฑ์เดียวกับหน้า Stock = ภาพสต๊อกของวันก่อนหน้า (ก่อนเบิกใช้งาน)
-  const { data: d0, error: e0 } = await supabase.from('stock_balance').select('stock_date').lt('stock_date', day).order('stock_date', { ascending: false }).limit(1);
-  if (e0) throw e0;
-  const snap = d0 && d0[0] ? d0[0].stock_date : null;
-  if (snap) for (let i = 0; i < all.length; i += 150) {
-    const { data, error } = await supabase.from('stock_balance').select('sn, roll_status').eq('stock_date', snap).in('sn', all.slice(i, i + 150));
-    if (error) throw error;
-    (data || []).forEach(r => { st[String(r.sn)] = r.roll_status; });
-  }
-  const out = { rows: rows.length, snap, unknown: all.filter(x => !(x in st)).length, v: {} };
-  DL_MACHS.forEach(m => { const L = [...byM[m]]; out.v['full_' + m] = L.filter(x => st[x] === 'full').length; out.v['part_' + m] = L.filter(x => st[x] === 'scrap').length; });
-  return out;
+  const rows = await fetchAllRows(() => supabase.from('usage_records_raw').select('id, corrugator_no, doc_shift, roll_ssn, dimeter').eq('usage_date', day).eq('is_valid', true).order('id'));
+  // 1 ม้วนที่นับ = เลขม้วน + Dia.ก่อนใช้งาน ที่ต่างกัน (เบิกใหม่หลังรับคืนที่ Dia. เล็กลง = นับเป็นอีกม้วน)
+  // ตัดซ้ำเฉพาะเลขม้วน + Dia. เท่ากัน ในเครื่อง/กะเดียวกัน
+  const seen = {}, v = {}; DL_MACHS.forEach(m => { seen[m] = new Set(); v['full_' + m] = 0; v['part_' + m] = 0; });
+  let noDia = 0;
+  rows.forEach(r => {
+    const m = `${String(r.corrugator_no || '').trim()}/${String(r.doc_shift || '').trim()}`;
+    if (!seen[m]) return;
+    const d = Number(r.dimeter); if (r.dimeter == null || r.dimeter === '' || isNaN(d)) { noDia++; return; }
+    const key = String(r.roll_ssn || r.id) + '|' + d; if (seen[m].has(key)) return; seen[m].add(key);
+    v[(d >= DL_FULL_DIA ? 'full_' : 'part_') + m]++;
+  });
+  return { rows: rows.length, noDia, v };
 }
 
 // ───────────────── หน้าต่างกรอก ─────────────────
@@ -436,7 +435,7 @@ async function dlOpenEntry(day, editing) {
     const n = ov.querySelector('#dlConvNote'); if (!n || !ov.isConnected) return;
     Object.entries(o.v).forEach(([k, val]) => { const i = ov.querySelector(`[data-k="${k}"]`); if (i) i.value = val; });
     if (!o.rows) { ov.querySelectorAll('.dl-lock').forEach(i => { i.readOnly = false; i.classList.remove('dl-lock'); }); n.textContent = 'ไม่พบข้อมูลเบิกใช้ของวันนี้ในรายงานเบิกใช้ — กรอกเองได้ (ถ้านำเข้ารายงานแล้วให้ปิดแล้วเปิดใหม่)'; }
-    else n.textContent = `ดึงจากรายงานเบิกใช้ ${dlThDate(day)} แล้ว (${o.rows} รายการ) · สถานะม้วนตามสต๊อกวันที่ ${o.snap ? dlThDate(o.snap) : '—'}` + (o.unknown ? ` · ${o.unknown} ม้วนไม่พบในสต๊อกวันนั้น จึงไม่ถูกนับ` : '');
+    else n.textContent = `ดึงจากรายงานเบิกใช้ ${dlThDate(day)} แล้ว (${o.rows} รายการ) · แยกเต็ม/เศษจาก Dia.ก่อนใช้งาน (เต็ม = ตั้งแต่ ${DL_FULL_DIA})` + (o.noDia ? ` · ${o.noDia} รายการไม่มี Dia. จึงไม่ถูกนับ` : '');
   }).catch(e => { const n = ov.querySelector('#dlConvNote'); if (n) n.textContent = 'ดึงจากรายงานเบิกใช้ไม่สำเร็จ (' + (e.message || e) + ') — กรอกเองได้'; ov.querySelectorAll('.dl-lock').forEach(i => { i.readOnly = false; i.classList.remove('dl-lock'); }); });
   ov.addEventListener('input', e => {
     if (e.target.id === 'dlQ') { const q = e.target.value.trim().toLowerCase(); ov.querySelectorAll('#dlHours .dl-ee').forEach(tr => { tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'; }); }
