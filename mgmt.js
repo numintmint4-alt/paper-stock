@@ -553,12 +553,29 @@
       <button type="button" class="mg-sx" data-act="close" title="ปิด">${SVG.x}</button></div>
       <div class="mg-sb">${body}</div>
       <div class="mg-sf"><span class="mg-sn">ดูข้อมูลอย่างเดียว</span>${foot}</div>`;
+  // ข้อมูลตามป้ายรถ (Nameplate) — แสดงเฉพาะเมื่อมีข้อมูล
+  function fkNpHtml(f, v) {
+    const has = f.model || f.frame_no || f.prod_year || f.rated_kg || f.load_center || f.truck_weight_kg || f.tire_front || f.tire_rear || f.tire_press || f.nameplate_photo;
+    if (!has) return '';
+    const kg = x => x != null && x !== '' ? Number(x).toLocaleString() + ' กก.' : sumMiss;
+    const w = fkModelWarn(f.model, f.frame_no);
+    return `<div class="mg-sbl mg-npt"><small>ข้อมูลตามป้ายรถ (Nameplate)</small></div><div class="mg-sg">${sumIt(SVG.fk, 'รุ่น (Model)', v(f.model))}${sumIt(SVG.fk, 'เลขตัวถัง', v(f.frame_no))}${sumIt(SVG.ok, 'ปีผลิต', v(f.prod_year))}${sumIt(SVG.ok, 'พิกัดยกจริง', f.rated_kg != null ? kg(f.rated_kg) + (f.load_center ? ' @ ' + esc(f.load_center) + ' มม.' : '') : sumMiss)}${sumIt(SVG.box, 'น้ำหนักรถ', kg(f.truck_weight_kg))}${sumIt(SVG.gas, 'เชื้อเพลิง', v(f.fuel))}</div>
+      ${w ? `<div class="mg-npw">${w}</div>` : ''}
+      <div class="mg-sbl"><small>ยาง</small><div class="mg-tyre"><div><span>ล้อหน้า</span>${v(f.tire_front)}</div><div><span>ล้อหลัง</span>${v(f.tire_rear)}</div><div><span>แรงดันลมยาง หน้า / หลัง (kPa)</span>${v(f.tire_press)}</div></div></div>
+      ${f.nameplate_photo ? `<div class="mg-sbl"><small>รูปป้ายรถ (Nameplate)</small><div class="mg-rg"><button type="button" class="mg-rt" data-act="fk-zoom" data-id="${f.id}" data-v="np" title="คลิกเพื่อขยาย"><img src="${esc(f.nameplate_photo)}" alt=""></button></div></div>` : ''}`;
+  }
+  // เตือนถ้ารุ่นกับเลขตัวถัง (ส่วนก่อนขีด) ไม่ตรงกัน — แค่เตือน บันทึกได้
+  function fkModelWarn(model, frame) {
+    const m = String(model || '').trim().toUpperCase(), fr = String(frame || '').split('-')[0].trim().toUpperCase();
+    return m && fr && m !== fr ? `รุ่น ${esc(m)} แต่เลขตัวถังขึ้นต้น ${esc(fr)} ไม่ตรงกัน — ตรวจกับเอกสารซื้อขาย (บางรุ่นอาจเป็นปกติ)` : '';
+  }
   function fkView(f) {
     if (!f) return;
     const v = x => x == null || x === '' ? sumMiss : esc(x);
     const rec = f.receive_photos || [];
-    let html = sumShell(SVG.fk, `ทะเบียนรถโฟล์คลิฟท์ · เลขที่เอกสาร ${esc(f.doc_no || '-')}`, esc(f.name), '', `<span class="mg-sc o">${esc(f.fuel || 'ไม่ระบุเชื้อเพลิง')}</span>`,
+    let html = sumShell(SVG.fk, `ทะเบียนรถโฟล์คลิฟท์ · เลขที่เอกสาร ${esc(f.doc_no || '-')}`, esc(f.name), '', `<span class="mg-sc o">${esc(f.fuel || 'ไม่ระบุเชื้อเพลิง')}</span>${f.model ? `<span class="mg-sc">${esc(f.model)}</span>` : ''}${f.prod_year ? `<span class="mg-sc">ปีผลิต ${esc(f.prod_year)}</span>` : ''}`,
       `<div class="mg-sg">${sumIt(SVG.box, 'น้ำหนักท้ายรถ', f.weight_tail != null ? esc(f.weight_tail) + ' ตัน' : sumMiss)}${sumIt(SVG.cv, 'เสายกสูง', f.mast_height != null ? esc(f.mast_height) + ' เมตร' : sumMiss)}${sumIt(SVG.ok, 'ยกได้ไม่เกิน', f.max_lift != null ? esc(f.max_lift) + ' ตัน' : sumMiss)}${sumIt(SVG.gas, 'เชื้อเพลิง', v(f.fuel))}</div>
+       ${fkNpHtml(f, v)}
        <div class="mg-sbl"><small>พิกัดการยก</small><div>${(f.lift_lines || []).length ? (f.lift_lines || []).map(esc).join('<br>') : '—'}</div></div>
        <div class="mg-sbl"><small>ภาพตอนรับรถ (ไว้เทียบสภาพรถก่อนใช้งาน)</small>${rec.length ? `<div class="mg-rg">${rec.map((p, i) => `<button type="button" class="mg-rt" data-act="fk-zoom" data-id="${f.id}" data-v="${i}" title="คลิกเพื่อขยาย"><img src="${esc(p)}" alt=""></button>`).join('')}</div>` : '<div>— ยังไม่มีภาพ (เพิ่มได้ในหน้าแก้ไขรถ)</div>'}</div>`,
       `${btn('ปิด', 'close')}${admin() ? btn('✎ แก้ไข', 'f-edit', { p: 1, id: f.id }) : ''}${btn('🖨 พิมพ์ป้าย', 'f-print', { cls: 'o', id: f.id })}`);
@@ -576,8 +593,17 @@
         <div class="mg-cd"><h4>ข้อมูลรถ</h4><div class="mg-g2">
           ${field('ชื่อรถ / รหัสรถ (ตัวใหญ่กลางป้าย)', `<input id="fName" value="${esc(f.name || '')}" placeholder="เช่น TOYOTA-24">`)}${field('เลขที่เอกสาร (ตัวเล็กบนป้าย)', `<input id="fDoc" value="${esc(f.doc_no || 'ST-ลก-01')}">`)}
           ${field('น้ำหนักเหล็กท้ายรถ (ตัน)', `<input id="fWt" type="number" step="any" value="${f.weight_tail ?? ''}">`)}${field('เสายกสูง (เมตร)', `<input id="fMast" type="number" step="any" value="${f.mast_height ?? ''}">`)}
-          ${field('ยกน้ำหนักได้ไม่เกิน (ตัน)', `<input id="fMax" type="number" step="any" value="${f.max_lift ?? ''}">`)}${field('เชื้อเพลิง', `<input id="fFuel" value="${esc(f.fuel || 'ดีเซล')}">`)}
+          ${field('ยกน้ำหนักได้ไม่เกิน (ตัน)', `<input id="fMax" type="number" step="any" value="${f.max_lift ?? ''}">`)}${field('เชื้อเพลิง', `<select id="fFuel">${[...new Set(['ดีเซล', '(แก๊ส) / (เบนซิน)', 'เบนซิน', 'แก๊ส', f.fuel || 'ดีเซล'])].map(o => `<option${(f.fuel || 'ดีเซล') === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`)}
         </div></div>
+        <div class="mg-cd"><h4>ข้อมูลตามป้ายรถ (Nameplate)</h4><div class="mg-g2">
+          ${field('รุ่น (Model)', `<input id="fModel" value="${esc(f.model || '')}" placeholder="เช่น 8FD45N">`)}${field('เลขตัวถัง (Frame No.)', `<input id="fFrame" value="${esc(f.frame_no || '')}" placeholder="เช่น 8FD50N-25224">`)}
+          ${field('ปีผลิต', `<input id="fYear" type="number" step="1" value="${f.prod_year ?? ''}">`)}${field('น้ำหนักรถ (กก.)', `<input id="fTw" type="number" step="any" value="${f.truck_weight_kg ?? ''}">`)}
+          ${field('พิกัดยกจริง (กก.)', `<input id="fRated" type="number" step="any" value="${f.rated_kg ?? ''}">`)}${field('Load center (มม.)', `<input id="fLc" type="number" step="1" value="${f.load_center ?? ''}">`)}
+          ${field('ยางล้อหน้า', `<input id="fTf" value="${esc(f.tire_front || '')}" placeholder="เช่น 300-15-20PR">`)}${field('ยางล้อหลัง', `<input id="fTr" value="${esc(f.tire_rear || '')}" placeholder="เช่น 7.00-12-14PR">`)}
+          ${field('แรงดันลมยาง หน้า / หลัง (kPa)', `<input id="fTp" value="${esc(f.tire_press || '')}" placeholder="เช่น 800 / 850">`)}
+        </div><div class="mg-npw" id="fModelWarn"${fkModelWarn(f.model, f.frame_no) ? '' : ' hidden'}>${fkModelWarn(f.model, f.frame_no)}</div>
+          <div class="mg-fph" style="margin-top:10px"><div class="mg-photo"><div class="mg-pv ls" id="fNp">${f.nameplate_photo ? `<img src="${esc(f.nameplate_photo)}" alt="">` : '<span>ยังไม่มีรูปป้าย</span>'}</div>
+            <div class="mg-pr"><label class="mg-btn">${SVG.cam} เลือกรูปป้ายรถ<input type="file" id="fNpIn" accept="image/*" hidden></label><button type="button" class="mg-btn" data-act="f-nonp">ลบรูป</button></div></div></div></div>
         <div class="mg-cd"><h4>พิกัดการยกม้วนกระดาษ</h4>
           ${field('หัวข้อ', `<input id="fTitle" value="${esc(f.lift_title || 'ยกเคลื่อนม้วนกระดาษ(ม้วนเต็ม) :')}">`)}
           ${field('บรรทัดพิกัด (พิมพ์ทีละบรรทัด — ใช้ ″ แทนนิ้วได้)', `<textarea id="fLines" rows="5">${esc((f.lift_lines || []).join('\n'))}</textarea>`)}
@@ -591,18 +617,19 @@
   }
   function readFkForm() {
     const g = k => ($(k) ? $(k).value.trim() : '');
-    return { id: M.fkForm.id, photo: M.fkForm.photo || null, receive_photos: M.fkForm.receive_photos || [], name: g('fName'), doc_no: g('fDoc') || null, weight_tail: num(g('fWt')), mast_height: num(g('fMast')), max_lift: num(g('fMax')), fuel: g('fFuel') || null,
+    return { id: M.fkForm.id, photo: M.fkForm.photo || null, receive_photos: M.fkForm.receive_photos || [], name: g('fName'), doc_no: g('fDoc') || null, weight_tail: num(g('fWt')), mast_height: num(g('fMast')), max_lift: num(g('fMax')), fuel: g('fFuel') || null, model: g('fModel') || null, frame_no: g('fFrame') || null, prod_year: num(g('fYear')), truck_weight_kg: num(g('fTw')), rated_kg: num(g('fRated')), load_center: num(g('fLc')), tire_front: g('fTf') || null, tire_rear: g('fTr') || null, tire_press: g('fTp') || null, nameplate_photo: M.fkForm.nameplate_photo || null,
       lift_title: g('fTitle') || null, lift_lines: ($('fLines') ? $('fLines').value : '').split('\n').map(s => s.trim()).filter(Boolean) };
   }
   function updateSignPreview() {
     const box = $('mgSign'); if (!box) return;
+    const wn = $('fModelWarn'); if (wn) { const m = fkModelWarn($('fModel') && $('fModel').value, $('fFrame') && $('fFrame').value); wn.innerHTML = m; wn.hidden = !m; }
     const f = readFkForm(), k = 352 / 555;
     box.innerHTML = `<style>${SIGN_CSS}</style><div class="mg-scale" style="width:352px;height:${Math.round(785 * k)}px"><div style="transform:scale(${k});transform-origin:0 0;width:555px">${signHTML(f, { dash: $('fDash') ? $('fDash').checked : true })}</div></div>`;
   }
   async function fkSave() {
     const f = readFkForm();
     if (!f.name) { toast('กรอกชื่อรถก่อน', true); return false; }
-    const row = { name: f.name, doc_no: f.doc_no, weight_tail: f.weight_tail, mast_height: f.mast_height, max_lift: f.max_lift, fuel: f.fuel, lift_title: f.lift_title, lift_lines: f.lift_lines, photo: f.photo, receive_photos: f.receive_photos };
+    const row = { name: f.name, doc_no: f.doc_no, weight_tail: f.weight_tail, mast_height: f.mast_height, max_lift: f.max_lift, fuel: f.fuel, lift_title: f.lift_title, lift_lines: f.lift_lines, photo: f.photo, receive_photos: f.receive_photos, model: f.model, frame_no: f.frame_no, prod_year: f.prod_year, truck_weight_kg: f.truck_weight_kg, rated_kg: f.rated_kg, load_center: f.load_center, tire_front: f.tire_front, tire_rear: f.tire_rear, tire_press: f.tire_press, nameplate_photo: f.nameplate_photo };
     if (!f.id) row.sort_order = (M.fk.reduce((m, x) => Math.max(m, x.sort_order || 0), 0)) + 1;
     const ok = await dbRun(f.id ? supabase.from('mg_forklifts').update(row).eq('id', f.id) : supabase.from('mg_forklifts').insert(row), 'บันทึกแล้ว');
     if (ok) { await reload('F'); if (!f.id) { const n = M.fk.find(x => x.name === f.name); if (n) M.fkForm.id = n.id; } }
@@ -863,6 +890,7 @@
     else if (t.id === 'mgOq') { M.oq = t.value; keepFocus(t); }
     else if (t.id === 'mgOd') { M.odept = t.value; render(); }
     else if (t.id === 'fPhotoIn') { const f = t.files[0]; t.value = ''; if (f) shrinkImg(f, 640, 480, 0.8, true).then(p => { M.fkForm.photo = p; $('fPhoto').innerHTML = `<img src="${p}" alt="">`; }).catch(() => toast('อ่านรูปไม่ได้', true)); }
+    else if (t.id === 'fNpIn') { const f = t.files[0]; t.value = ''; if (f) shrinkImg(f, 1100, 800, 0.8, false).then(p => { M.fkForm.nameplate_photo = p; $('fNp').innerHTML = `<img src="${p}" alt="">`; }).catch(() => toast('อ่านรูปไม่ได้', true)); }
     else if (t.id === 'fRecIn') { const fs = [...t.files].slice(0, 4 - M.fkForm.receive_photos.length); t.value = ''; if (fs.length) Promise.all(fs.map(f => shrinkImg(f, 960, 720, 0.75, false))).then(ps => { M.fkForm.receive_photos.push(...ps); fkRecRender(); }).catch(() => toast('อ่านรูปไม่ได้', true)); }
     else if (t.id === 'dAttIn') { const fs = [...t.files].slice(0, 3 - (M.docForm.attach || []).length); t.value = ''; if (fs.length) Promise.all(fs.map(f => shrinkImg(f, 1400, 1800, 0.82, false))).then(ps => { readDocForm(); M.docForm.attach.push(...ps); render(); }).catch(() => toast('อ่านรูปไม่ได้', true)); }
     else if (M.cat === 'F' && M.fkForm && t.closest('.mg-split')) updateSignPreview();
@@ -893,7 +921,8 @@
       case 'fb-all': { const q = (M.fb.q || '').trim().toLowerCase(); M.fk.filter(f => !q || (f.name + ' ' + (f.fuel || '')).toLowerCase().includes(q)).forEach(f => M.fb.sel.add(String(f.id))); fbRefresh(); break; }
       case 'fb-none': M.fb.sel.clear(); fbRefresh(); break;
       case 'fb-print': { const l = fbPeople(); if (l.length) printSigns(l); break; }
-      case 'fk-zoom': { const f = byId(M.fk, id); const src = f && (v === 'main' ? f.photo : (f.receive_photos || [])[+v]); if (src) lightbox(src); break; }
+      case 'fk-zoom': { const f = byId(M.fk, id); const src = f && (v === 'main' ? f.photo : v === 'np' ? f.nameplate_photo : (f.receive_photos || [])[+v]); if (src) lightbox(src); break; }
+      case 'f-nonp': M.fkForm.nameplate_photo = null; $('fNp').innerHTML = '<span>ยังไม่มีรูปป้าย</span>'; break;
       case 'f-nophoto': M.fkForm.photo = null; $('fPhoto').innerHTML = '<span>ยังไม่มีรูป</span>'; break;
       case 'f-recdel': M.fkForm.receive_photos.splice(+v, 1); fkRecRender(); break;
       case 'd-view': docView(byId(M.docs, id)); break;
