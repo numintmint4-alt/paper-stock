@@ -355,7 +355,13 @@ async function loadProfile() {
   const { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
   currentProfile = data || { role: 'user', full_name: currentUser.email };
 }
-function showLogin() { $('loginScreen').classList.remove('hidden'); $('app').classList.add('hidden'); }
+function showLogin() {
+  $('loginScreen').classList.remove('hidden'); $('app').classList.add('hidden');
+  // เบราว์เซอร์อาจเติมชื่อ/รหัสที่จำไว้ให้เอง -> ล้างช่องให้ว่าง (เว้นแต่กำลังพิมพ์อยู่)
+  [150, 600, 1500].forEach(ms => setTimeout(() => {
+    ['loginUser', 'loginPass'].forEach(id => { const el = $(id); if (el && document.activeElement !== el) el.value = ''; });
+  }, ms));
+}
 function showApp() {
   $('loginScreen').classList.add('hidden');
   $('app').classList.remove('hidden');
