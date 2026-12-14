@@ -309,16 +309,45 @@ window.ensureFreshSession = async function () {
     return !!(session && expMs > Date.now());                     // ต่ออายุไม่สำเร็จ แต่โทเคนเดิมยังไม่หมด ใช้ต่อได้
   } catch (e) { console.warn('ensureFreshSession:', e); return false; }
 };
-// กลับมาเปิดหน้าเว็บหลังพัก -> ต่ออายุทันที
-document.addEventListener('visibilitychange', () => { if (!document.hidden && currentUser) window.ensureFreshSession(); });
+// ================= ล็อกอัตโนมัติ: ปิด/ทิ้งหน้าเว็บนานเกิน 10 นาที ต้องใส่รหัสใหม่ =================
+const IDLE_LIMIT_MS = 10 * 60 * 1000;
+const LAST_SEEN_KEY = 'rp_last_seen';
+function stampSeen() { try { localStorage.setItem(LAST_SEEN_KEY, String(Date.now())); } catch (e) {} }
+function seenGapMs() {
+  try { const v = Number(localStorage.getItem(LAST_SEEN_KEY)); return v ? Date.now() - v : Infinity; } catch (e) { return 0; }
+}
+async function forceRelogin(reason) {
+  try { await supabase.auth.signOut({ scope: 'local' }); } catch (e) { console.warn('forceRelogin:', e); }
+  currentUser = null; currentProfile = null;
+  try { localStorage.removeItem(LAST_SEEN_KEY); } catch (e) {}
+  showLogin();
+  const m = $('loginMsg');
+  if (m && reason) { m.className = 'login-msg err'; m.textContent = reason; }
+}
+// ขณะเปิดหน้าอยู่และมองเห็นอยู่ จะบันทึกเวลาล่าสุดทุก 15 วินาที (ถ้าปิดหน้า/ซ่อนแท็บ เวลาจะหยุดนับ)
+setInterval(() => { if (!document.hidden && currentUser) stampSeen(); }, 15000);
+window.addEventListener('pagehide', () => { if (currentUser) stampSeen(); });
+// กลับมาเปิดหน้าเว็บหลังพัก -> ถ้านานเกิน 10 นาที ให้ล็อกเอาท์ ไม่เช่นนั้นต่ออายุทันที
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (currentUser) stampSeen(); return; }
+  if (!currentUser) return;
+  if (seenGapMs() > IDLE_LIMIT_MS) { forceRelogin('ไม่ได้ใช้งานเกิน 10 นาที กรุณาเข้าสู่ระบบใหม่'); return; }
+  stampSeen(); window.ensureFreshSession();
+});
 window.addEventListener('online', () => { if (currentUser) window.ensureFreshSession(); });
 
 // ================= AUTH =================
 async function initSession() {
   const { data: { session } } = await supabase.auth.getSession();
+  if (session && seenGapMs() > IDLE_LIMIT_MS) {
+    // เปิดเครื่องเดิมหลังปิดไปนานเกิน 10 นาที -> ไม่ให้เข้าอัตโนมัติ
+    await forceRelogin('ไม่ได้ใช้งานเกิน 10 นาที กรุณาเข้าสู่ระบบใหม่');
+    return;
+  }
   if (session) {
     currentUser = session.user;
     await loadProfile();
+    stampSeen();
     showApp();
   } else showLogin();
 }
@@ -349,6 +378,7 @@ $('loginBtn').onclick = async () => {
   if (error) { msg.className='login-msg err'; msg.textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; return; }
   currentUser = data.user;
   await loadProfile();
+  stampSeen();
   $('loginPass').value = '';
   showApp();
 };
