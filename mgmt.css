@@ -282,3 +282,8 @@ html body #tab-mgmt .mg-t td.pr small{display:block;font-weight:400;font-size:12
 html body #tab-mgmt .mg-t.mo tbody tr:nth-child(even) td{background:#fff}
 html body #tab-mgmt .mg-t.mo tbody tr.ev td{background:#f8fbff}
 html body #tab-mgmt .mg-t.mo tbody tr:hover td{background:#eef5ff}
+
+/* ทะเบียนรถ: ข้อมูลตามป้ายรถ */
+#mgMdl .mg-npt{border:0;padding:0 2px;margin-top:14px}#mgMdl .mg-npt small{font-weight:800;color:#0b2a66;font-size:14px}
+.mg-npw{background:#fff3e2;color:#c2600a;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;margin-top:10px}
+.mg-tyre{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;margin-top:6px}.mg-tyre>div{background:#f4f8ff;border-radius:10px;padding:8px 12px;color:#0b2a66}.mg-tyre span{display:block;font-size:12px;color:#7a8aa6}
