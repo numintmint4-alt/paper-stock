@@ -433,3 +433,9 @@ html body #tab-dashboard.db-exporting .gs-wrap { overflow: visible !important; m
 html body #tab-dashboard.db-exporting .db-filt { margin-bottom: 22px !important; }
 html body #tab-dashboard.db-exporting .db-sticky { padding-bottom: 6px !important; }
 }
+
+/* ปรับรอบ 6: พื้นหลังคอลัมน์/แถว "รวม" เป็นฟ้าสด (ไม่อมเขียว) */
+@media screen {
+#tab-dashboard { --gs-tint: #dbe9ff; --gs-all: #cfe1ff; }
+:root[data-theme="dark"] #tab-dashboard { --gs-tint: rgba(60,130,255,.2); --gs-all: rgba(60,130,255,.28); }
+}
