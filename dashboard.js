@@ -301,6 +301,19 @@
     return svg + rows;
   }
 
+  // สัดส่วน FSC แบบครึ่งวง (หน้าตาเดียวกับ "สัดส่วนผู้ขาย")
+  function fscGauge(pct) {
+    const cx = 130, cy = 128, r = 98, START = -176, SWEEP = 172, GAP = 3;
+    const pt = t => [cx + r * Math.cos(t * Math.PI / 180), cy + r * Math.sin(t * Math.PI / 180)];
+    const arc = (s0, e0) => { const [x1, y1] = pt(s0), [x2, y2] = pt(e0); return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${(e0 - s0) > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`; };
+    const p = Math.max(0, Math.min(100, pct)), sw = SWEEP * p / 100;
+    let segs = '';
+    if (p <= 0) segs = `<path class="db-gseg" d="${arc(START, START + SWEEP)}" style="stroke:var(--db-nf)"/>`;
+    else if (p >= 100) segs = `<path class="db-gseg" d="${arc(START, START + SWEEP)}" stroke="url(#dbfsc1)"/>`;
+    else segs = `<path class="db-gseg" d="${arc(START, START + Math.max(sw - GAP / 2, 0.8))}" stroke="url(#dbfsc1)"/><path class="db-gseg" d="${arc(START + sw + GAP / 2, START + SWEEP)}" style="stroke:var(--db-nf)"/>`;
+    return `<svg class="db-gsvg" viewBox="0 0 260 150"><defs><linearGradient id="dbfsc1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:#13c58e"/><stop offset="1" style="stop-color:#13c58e;stop-opacity:.72"/></linearGradient></defs>${segs}<text class="db-dt1" x="130" y="94" text-anchor="middle">เป็น FSC</text><text class="db-dt2" x="130" y="122" text-anchor="middle">${fmt(p, 2)}%</text></svg>`;
+  }
+
   function donut(C) {
     const tot = C.sups.map(s => C.buy[s].reduce((a, b) => a + b, 0)), T0 = tot.reduce((a, b) => a + b, 0);
     const cx = 130, cy = 128, r = 98, START = -176, SWEEP = 172, GAP = 3;
@@ -480,7 +493,7 @@
       <div class="g g2">
         <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ใช้ม้วน รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ใช้ม้วน</span></div></div>${lineChart(C)}<div class="lnote"><b>ผลต่าง</b> = สั่งซื้อ − ใช้ม้วน · <span class="neg">ค่าติดลบ</span> = ใช้ม้วนมากกว่าที่สั่งซื้อ (ต้องใช้จากสต็อกเดิม) · <span class="pos">ค่าบวก</span> = สั่งซื้อมากกว่าที่ใช้ (สต็อกเพิ่มขึ้น)</div></div>
         <div class="card fsc"><div class="ch"><h3>สัดส่วน FSC (สั่งซื้อ)</h3></div>
-          <div class="fsc1"><div class="fring" style="--p:${Math.max(0, Math.min(100, fscB)).toFixed(2)}"><div><b>${fmt(fscB, 2)}%</b><small>เป็น FSC</small></div></div>
+          <div class="fsc1"><div class="fgauge">${fscGauge(fscB)}</div>
             <div class="flg"><div><span><i class="fy"></i>FSC</span><span><b>${fmt(fscBt, 3)} ตัน</b>${C.useR ? `<em>${C.fscRolls.toLocaleString()} ม้วน</em>` : ''}</span></div>
               <div><span><i class="fn"></i>Non-FSC</span><span><b>${fmt(buyAll - fscBt, 3)} ตัน</b>${C.useR ? `<em>${(C.rcvRolls - C.fscRolls).toLocaleString()} ม้วน</em>` : ''}</span></div></div></div>
           ${C.useR && buyAll > 0 ? `<div class="fsb"><div class="fsbh">สัดส่วน FSC แยกผู้ขาย</div>${C.sups.map(s => { const t = C.supTot[s] ? C.supTot[s].kg : 0, f = C.supFscT[s] ? C.supFscT[s].kg : 0, p = t > 0 ? f / t * 100 : 0; return `<div class="fsr"><b style="color:${supCol(s)}">${esc(s)}</b><div class="ft"><i style="width:${p.toFixed(1)}%;background:${supCol(s)}"></i></div><b>${fmt(p, 1)}%</b></div>`; }).join('')}</div>` : ''}</div>
@@ -586,6 +599,7 @@
   async function exportImage() {
     const btn = $('dbImg'), node = $('tab-dashboard'); if (!btn || !node) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ กำลังสร้างรูป…';
+    const sy = window.scrollY; node.classList.add('db-exporting'); if (S.dr) closeDrawer();
     try {
       await loadLib();
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -594,7 +608,7 @@
         pixelRatio: 2, cacheBust: true, backgroundColor: dark ? '#060c22' : '#eaf1fd',
         width: w + PAD * 2, height: h + PAD * 2,
         style: { boxSizing: 'content-box', width: w + 'px', margin: '0', padding: PAD + 'px', transform: 'none' },
-        filter: n => !(n.classList && (n.classList.contains('db-btns') || n.id === 'dbTip'))
+        filter: n => !(n.classList && (n.classList.contains('db-btns') || n.classList.contains('dall') || n.id === 'dbTip' || n.id === 'dbDrawer'))
       });
       const a = document.createElement('a');
       const d = new Date(), pad = x => String(x).padStart(2, '0');
@@ -604,7 +618,7 @@
     } catch (e) {
       console.error('[dashboard] export image', e);
       if (typeof showToast === 'function') showToast('❌ สร้างรูปไม่สำเร็จ: ' + (e.message || e), 'err', 4000); else alert('สร้างรูปไม่สำเร็จ: ' + (e.message || e));
-    } finally { btn.disabled = false; btn.textContent = old; }
+    } finally { node.classList.remove('db-exporting'); btn.disabled = false; btn.textContent = old; window.scrollTo(0, sy); }
   }
 
   window.initDashboardTab = function () { bind(); renderFilters(); load(false); };
