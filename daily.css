@@ -266,3 +266,17 @@ html body .dl-ov .dl-wi.r { text-align: right; }
 .dl-dpd:hover:not(.dis) { background: #dcebff; } .dl-dpd.dis { opacity: .3; cursor: default; }
 .dl-dpd.has { background: #e3f6ec; color: #11743f; } .dl-dpd.has::after { content: ''; position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: #14935a; }
 .dl-dpn { font-size: 12px; color: #64748b; margin-top: 8px; display: flex; align-items: center; gap: 6px; } .dl-dpn i.has { width: 9px; height: 9px; border-radius: 50%; background: #14935a; display: inline-block; }
+
+/* tab หัวข้อให้แคบลง พอดี 1 บรรทัด */
+html body #tab-daily .dl-tabs{gap:5px}
+html body #tab-daily .dl-tabs .dl-t{padding:0 10px !important;height:32px !important;font-size:12.5px !important;gap:5px !important;min-width:0 !important;white-space:nowrap}
+html body #tab-daily .dl-tabs .dl-t svg{width:14px !important;height:14px !important;margin:0 !important}
+
+/* ปุ่ม กำหนดผู้กรอก / ส่งออก Excel ให้เป็นพิลล์เหมือน Tab */
+html body #tab-daily #dlWho, html body #tab-daily #dlExcel, html body #tab-daily #dlItems, html body #tab-daily #dlDetail {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px !important; min-width: 0 !important; padding: 0 13px !important;
+  border-radius: 999px !important; border: 1px solid #bcd3f5 !important; background: #fff !important; color: #1d4fa8 !important;
+  font-size: 12.5px !important; font-weight: 700 !important; white-space: nowrap; box-shadow: none !important; cursor: pointer; }
+html body #tab-daily #dlWho:hover, html body #tab-daily #dlExcel:hover, html body #tab-daily #dlItems:hover, html body #tab-daily #dlDetail:hover { background: #eaf2ff !important; transform: none !important; }
+html body #tab-daily #dlWho.hidden, html body #tab-daily #dlItems.hidden, html body #tab-daily #dlDetail.hidden { display: none !important; }
+html body #tab-daily #dlWho .dl-ic, html body #tab-daily #dlExcel .dl-ic { width: 14px; height: 14px; margin: 0 !important; }
