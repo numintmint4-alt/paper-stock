@@ -287,3 +287,23 @@ html body #tab-mgmt .mg-t.mo tbody tr:hover td{background:#eef5ff}
 #mgMdl .mg-npt{border:0;padding:0 2px;margin-top:14px}#mgMdl .mg-npt small{font-weight:800;color:#0b2a66;font-size:14px}
 .mg-npw{background:#fff3e2;color:#c2600a;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;margin-top:10px}
 .mg-tyre{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;margin-top:6px}.mg-tyre>div{background:#f4f8ff;border-radius:10px;padding:8px 12px;color:#0b2a66}.mg-tyre span{display:block;font-size:12px;color:#7a8aa6}
+
+
+/* กล่องหมวดงาน: การ์ดแยกทีละหมวด ไอคอนสีประจำหมวด (แบบ A) */
+#tab-mgmt .mg-nav{border:0;background:transparent;padding:0}
+#tab-mgmt .mg-nav-h{font-size:12px;margin:2px 4px 10px;letter-spacing:.2px}
+html body #tab-mgmt button.mg-cd{--fg:#1677ff;--bg:#e6f0ff;position:relative;display:flex!important;align-items:center;gap:12px;width:100%;margin:0 0 8px!important;padding:10px 14px 10px 12px!important;border:1px solid #dbe6f7!important;border-radius:14px!important;background:#fff!important;color:#0b2a66!important;box-shadow:0 1px 2px rgba(15,59,148,.04)!important;transition:border-color .15s,box-shadow .15s}
+html body #tab-mgmt button.mg-cd[data-id="F"]{--fg:#f57c00;--bg:#fff1e0}
+html body #tab-mgmt button.mg-cd[data-id="D"]{--fg:#0f9d6b;--bg:#e1f6ee}
+html body #tab-mgmt button.mg-cd[data-id="O"]{--fg:#7c4dff;--bg:#eee8ff}
+html body #tab-mgmt button.mg-cd:hover{background:#fff!important;border-color:var(--fg)!important}
+#tab-mgmt .mg-cd .mg-ic{width:40px;height:40px;border-radius:12px;background:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;flex:none}
+#tab-mgmt .mg-cd .mg-tx{flex:1;line-height:1.25;font-size:15px;font-weight:700}
+#tab-mgmt .mg-cd .mg-tx small{display:block;font-size:12px;font-weight:500;color:#64748b;opacity:1}
+html body #tab-mgmt button.mg-cd em{background:transparent!important;color:var(--fg)!important;font-size:15px;font-weight:800;padding:0}
+html body #tab-mgmt button.mg-cd.on{border-color:var(--fg)!important;background:linear-gradient(90deg,var(--bg),#fff 70%)!important;color:#0b2a66!important;box-shadow:0 8px 18px -10px var(--fg)!important}
+html body #tab-mgmt button.mg-cd.on::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--fg)}
+html body #tab-mgmt button.mg-cd.on em{background:transparent!important;color:var(--fg)!important}
+#tab-mgmt .mg-add{border:1px dashed #b6c2d9;border-radius:14px;text-align:center;margin-top:0}
+:root[data-theme="dark"] html body #tab-mgmt button.mg-cd,html:root[data-theme="dark"] body #tab-mgmt button.mg-cd{background:#14233f!important;border-color:#27426d!important;color:#e6efff!important}
+:root[data-theme="dark"] #tab-mgmt .mg-cd .mg-tx small{color:#9fb3d6}
