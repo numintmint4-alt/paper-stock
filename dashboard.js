@@ -1,611 +1,394 @@
 /* =====================================================================
-   dashboard.js — หน้า "Dashboard : Paper Roll Purchasing"
-   ข้อมูล: ปริมาณสั่งซื้อ/รับเข้า = รายงานรับม้วนกระดาษเข้าคลัง (ตาราง receive_rolls) · ราคาเปรียบเทียบ = PO จาก get_dashboard_po_items · การผลิต/ลูกค้า จาก get_dashboard_usage
-   (ทั้งสองฟังก์ชันอยู่ในไฟล์ dashboard.sql) · ถ้ายังไม่ได้รัน SQL จะใช้วิธีสำรองเท่าที่ทำได้
+   dashboard.css — หน้า Dashboard : Paper Roll Purchasing
+   ใช้สีชุดเดียวกันทั้งโหมดสว่าง/มืด (สลับโหมดด้วยปุ่มดวงอาทิตย์/พระจันทร์ของเว็บ)
    ===================================================================== */
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const SUP_COLOR = { MKP: 'var(--db-mk)', EKP: 'var(--db-ek)', SCK: 'var(--db-sc)', SCGP: 'var(--db-sc)' };
-  const SUP_ORDER = ['MKP', 'EKP', 'SCK', 'SCGP'];
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
-  const fmt = (v, d = 1) => num(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const supN = s => String(s || '').replace(/^V1/i, '').trim() || '-';
-  const isFSC = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
+@media screen {
+body.is-home .page-banner, body.is-dash .page-banner { display: none !important; }
 
-  const S = {
-    year: new Date().getFullYear(), months: new Set(), sup: 'ALL', gtab: 'ALL', C: null,
-    data: null, loadedYear: null, loading: false, notice: [], updated: null,
-    dr: null   // แผงรายละเอียด { kind:'G'|'S'|'C', key:null|ชื่อ, n:10, from:'list'|'card' }
-  };
+#tab-dashboard {
+  --db-a: #4d8dff; --db-b: #b657ff; --db-mk: #1fd18f; --db-ek: #ff9331; --db-sc: #34a4ff; --db-ot: #9aa7c4;
+  --db-text: #0b2a6b; --db-strong: #0b2a6b; --db-sub: #5b7099; --db-mut: #7a8fb3;
+  --db-card: #fff; --db-bd: 1px solid transparent; --db-sh: 0 12px 30px rgba(10,50,130,.09);
+  --db-grid: #e3ecfa; --db-dot: #fff; --db-track: #eaf1fd; --db-cell: #f4f8ff; --db-cellc: #2b4478; --db-th: #eef4ff; --db-cur: #e3efff;
+  --db-up: #e3f8ec; --db-upc: #0a8a4a; --db-dn: #ffe9e7; --db-dnc: #d63a2f; --db-good: #0a8a4a; --db-bad: #d63a2f;
+  --db-dash: #e3ecfa; --db-bar: linear-gradient(#1677ff,#19c3f0);
+  --db-hero: radial-gradient(900px 300px at 85% -10%,#2f8bff55,transparent),radial-gradient(600px 300px at 5% 120%,#14b8a644,transparent),linear-gradient(120deg,#081c4d,#0b3a9e 60%,#0e57d6);
+  --db-kA: linear-gradient(135deg,#3b7bff,#27c4ff); --db-kB: linear-gradient(135deg,#8a4dff,#d66bff); --db-kBg: #fff;
+  --db-f1: linear-gradient(135deg,#0aa86b,#14d3a3); --db-f2: linear-gradient(135deg,#6b7fa6,#93a7cc);
+  --db-filt: rgba(255,255,255,.96); --db-chip: #eef4ff; --db-chipc: #4a6290; --db-on: linear-gradient(135deg,#1677ff,#19c3f0); --db-onsh: 0 4px 12px rgba(22,119,255,.35);
+  --db-glow: none; --db-medal: linear-gradient(135deg,#ffb800,#ff8a00);
+  color: var(--db-text);
+}
+:root[data-theme="dark"] #tab-dashboard {
+  --db-text: #e8efff; --db-strong: #fff; --db-sub: #a9bfee; --db-mut: #8fa7d9;
+  --db-card: linear-gradient(160deg,rgba(18,32,80,.9),rgba(10,18,48,.94)); --db-bd: 1px solid rgba(130,170,255,.2); --db-sh: 0 12px 30px rgba(0,0,0,.4);
+  --db-grid: rgba(130,170,255,.16); --db-dot: #0a1330; --db-track: rgba(255,255,255,.08); --db-cell: rgba(255,255,255,.05); --db-cellc: #cfe0ff; --db-th: rgba(255,255,255,.07); --db-cur: rgba(77,124,255,.22);
+  --db-up: rgba(34,230,160,.16); --db-upc: #4af0b0; --db-dn: rgba(255,80,100,.18); --db-dnc: #ff8fa0; --db-good: #4af0b0; --db-bad: #ff8fa0;
+  --db-dash: rgba(130,170,255,.2); --db-bar: linear-gradient(#22e6ff,#b24bff);
+  --db-hero: radial-gradient(900px 300px at 80% -20%,rgba(77,124,255,.55),transparent),linear-gradient(120deg,#07123a,#0b2a86 60%,#3b1d9e);
+  --db-kBg: linear-gradient(160deg,rgba(20,36,88,.92),rgba(11,20,54,.92));
+  --db-f1: linear-gradient(135deg,#0fb88a,#22e6d0); --db-f2: linear-gradient(135deg,#4a3fb0,#8a6cff);
+  --db-filt: rgba(14,26,66,.88); --db-chip: rgba(255,255,255,.06); --db-chipc: #9db4e6; --db-on: linear-gradient(135deg,#8a4dff,#ff4fa8); --db-onsh: 0 0 16px rgba(178,75,255,.6);
+  --db-glow: drop-shadow(0 0 5px rgba(120,160,255,.55));
+}
 
-  // ---------- โหลดข้อมูล ----------
-  async function fetchAll(year) {
-    const from = year + '-01-01', to = year + '-12-31';
-    const notice = [];
-    let pos = null, usage = null;
+/* ---------- หัว + ตัวกรอง ---------- */
+html body #tab-dashboard .db-hero { position: relative; overflow: hidden; border-radius: 24px; background: var(--db-hero); padding: 14px 32px 40px; color: #fff; min-height: 0; }
+html body #tab-dashboard .db-hero:before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px); background-size: 44px 44px; -webkit-mask-image: linear-gradient(90deg,transparent,#000 75%); mask-image: linear-gradient(90deg,transparent,#000 75%); }
+html body #tab-dashboard .db-hero:after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg,transparent,#22e6ff,#b24bff,#ff4fa8,transparent); }
+html body #tab-dashboard .db-ring { position: absolute; right: -80px; bottom: -150px; width: 420px; height: 420px; border-radius: 50%; border: 2px solid rgba(255,255,255,.14); box-shadow: 0 0 0 40px rgba(255,255,255,.04),0 0 0 90px rgba(255,255,255,.03); }
+html body #tab-dashboard .db-tag { position: relative; display: inline-flex; gap: 8px; align-items: center; font-size: 13px; padding: 3px 12px !important; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); padding: 6px 14px; border-radius: 99px; color: #fff; }
+html body #tab-dashboard .db-tag i { width: 8px; height: 8px; border-radius: 50%; background: #3dffb0; box-shadow: 0 0 10px #3dffb0; }
+html body #tab-dashboard .db-hero h1 { position: relative; margin: 6px 0 0; font-size: 28px; line-height: 1.2; color: #fff !important; text-shadow: none; }
+html body #tab-dashboard .db-hero h1 span { background: linear-gradient(90deg,#7fd3ff,#3dffd0,#ff6fb5); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+html body #tab-dashboard .db-hero p { position: relative; margin: 2px 0 0; font-size: 13px; opacity: .85; color: #fff; }
+html body #tab-dashboard .db-btns { position: absolute; right: 28px; top: 14px; display: flex; gap: 8px; }
+html body #tab-dashboard .db-btns button { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.34); color: #fff; padding: 6px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; box-shadow: none; height: auto; }
+html body #tab-dashboard .db-btns button:hover { background: rgba(255,255,255,.26); }
+html body #tab-dashboard .db-filt { position: relative; margin: -26px 20px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--db-filt); backdrop-filter: blur(10px); border: var(--db-bd); border-radius: 16px; padding: 6px 14px; box-shadow: 0 14px 34px rgba(0,20,80,.25); font-size: 15px; color: var(--db-text); }
+html body #tab-dashboard .db-mo { display: flex; flex-wrap: wrap; gap: 5px; }
+html body #tab-dashboard .db-mo span { padding: 3px 11px; border-radius: 99px; background: var(--db-chip); color: var(--db-chipc); font-size: 13px; cursor: pointer; user-select: none; }
+html body #tab-dashboard .db-mo span:hover { filter: brightness(.96); }
+html:root body #tab-dashboard .db-mo span.on { background: var(--db-on); color: #fff; box-shadow: var(--db-onsh); }
 
-    // สั่งซื้อ
-    try {
-      const { data, error } = await supabase.rpc('get_dashboard_po_items', { p_from: from, p_to: to });
-      if (error) throw error;
-      pos = Array.isArray(data) ? data : [];
-    } catch (e) {
-      console.warn('[dashboard] get_dashboard_po_items:', e);
-      notice.push('ยังไม่ได้รันไฟล์ dashboard.sql — จึงแสดงได้เฉพาะยอดสั่งซื้อรวมของแต่ละผู้ขาย ส่วน Top 5 เกรด/Size และตารางราคายังไม่มีข้อมูล');
-      pos = [];
-      const all = await Promise.all(Array.from({ length: 12 }, (_, i) => {
-        const m = year + '-' + String(i + 1).padStart(2, '0');
-        return supabase.rpc('get_purchase_orders', { p_month: m, p_sup: null, p_status: null }).then(r => r.data || []).catch(() => []);
-      }));
-      all.forEach(list => list.forEach(h => pos.push({
-        po: h.po_no, sup: h.sup_code, d: String(h.ref_receive || h.po_date || '').slice(0, 10), st: h.status,
-        items: [], hdr_kg: num(h.total_kg)
-      })));
-      pos._headerOnly = true;
-    }
+/* ---------- การ์ด ---------- */
+html body #tab-dashboard .kp { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px; margin-bottom: 18px; }
+html body #tab-dashboard .k { position: relative; overflow: hidden; background: var(--db-kBg); border: var(--db-bd); border-radius: 20px; padding: 12px 16px 10px; box-shadow: var(--db-sh); color: var(--db-text); }
+html body #tab-dashboard .k:before { content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 4px; border-radius: 0 0 4px 4px; background: var(--c); }
+html body #tab-dashboard .k:after { content: ''; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: var(--c); opacity: .09; }
+html body #tab-dashboard .k.a { --c: var(--db-a); background: var(--db-kA); border: 0; }
+html body #tab-dashboard .k.b { --c: var(--db-b); background: var(--db-kB); border: 0; }
+html body #tab-dashboard .k.a:before, html body #tab-dashboard .k.b:before { display: none; }
+html body #tab-dashboard .kh { display: flex; align-items: center; gap: 10px; padding-right: 70px; }
+html body #tab-dashboard .kic { flex: none; width: 38px; height: 38px; border-radius: 12px; background: var(--c); display: grid; place-items: center; box-shadow: 0 8px 18px -6px var(--c); }
+html body #tab-dashboard .k.a .kic, html body #tab-dashboard .k.b .kic { background: rgba(255,255,255,.24); box-shadow: none; }
+html body #tab-dashboard .kt { font-size: 18px; color: var(--db-sub); line-height: 1.25; }
+html body #tab-dashboard .kv { margin-top: 6px; font-size: 32px; line-height: 1.2; color: var(--db-strong); }
+html body #tab-dashboard .kv small { margin-left: 5px; font-size: 15px; color: var(--db-mut); }
+html body #tab-dashboard .ks { margin-top: 2px; font-size: 15px; color: var(--c); }
+html body #tab-dashboard .k.a .kt, html body #tab-dashboard .k.b .kt, html body #tab-dashboard .k.a .kv, html body #tab-dashboard .k.b .kv, html body #tab-dashboard .k.a .kv small, html body #tab-dashboard .k.b .kv small, html body #tab-dashboard .k.a .ks, html body #tab-dashboard .k.b .ks { color: #fff; }
+html body #tab-dashboard .ksp { position: absolute; right: 12px; top: 10px; opacity: .9; }
+html body #tab-dashboard .ksp svg { width: 64px; height: 26px; }
+html body #tab-dashboard .g { display: grid; gap: 14px; margin-bottom: 14px; align-items: stretch; }
+html body #tab-dashboard .g2 { grid-template-columns: minmax(0,1fr) 340px; }
+html body #tab-dashboard .g3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+html body #tab-dashboard .card { background: var(--db-card); border: var(--db-bd); border-radius: 20px; padding: 14px 18px 12px; box-shadow: var(--db-sh); margin: 0; }
+html body #tab-dashboard .ch { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
+html body #tab-dashboard .ch h3 { margin: 0; font-size: 18px; display: flex; gap: 10px; align-items: center; color: var(--db-strong); }
+html body #tab-dashboard .ch h3:before { content: ''; width: 5px; height: 20px; border-radius: 4px; background: var(--db-bar); }
+html body #tab-dashboard .lg { display: flex; gap: 16px; font-size: 13px; color: var(--db-sub); flex-wrap: wrap; }
+html body #tab-dashboard .lg i { display: inline-block; width: 11px; height: 11px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
+html body #tab-dashboard .lg .g1 { color: var(--db-good); } html body #tab-dashboard .lg .g2 { color: var(--db-bad); }
 
-    // ปริมาณรับเข้า: รายงานรับม้วนกระดาษเข้าคลัง
-    let rcv = null;
-    try {
-      rcv = await fetchAllRows(() => supabase.from('receive_rolls').select('rec_date,rec_no,supplier,grade,width,kgs')
-        .gte('rec_date', from).lte('rec_date', to).order('rec_date'));
-      if (!rcv.length) notice.push('ปี ' + (year + 543) + ' ยังไม่มีข้อมูลรับเข้าคลัง (Import ไฟล์ที่หน้า รับม้วนกระดาษเข้าคลัง) — ยอดสั่งซื้อจึงเป็น 0');
-    } catch (e) {
-      console.warn('[dashboard] receive_rolls:', e); rcv = null;
-      notice.push('ยังไม่ได้รันไฟล์ receive_rolls.sql — Dashboard จึงใช้ข้อมูลจาก PO แทนข้อมูลรับเข้าคลัง');
-    }
+/* ---------- กราฟ ---------- */
+#tab-dashboard .db-svg { display: block; overflow: visible; }
+#tab-dashboard .db-gl { stroke: var(--db-grid); stroke-dasharray: 4 5; }
+#tab-dashboard .db-ax { fill: var(--db-mut); font-size: 13px; }
+#tab-dashboard .db-ml { fill: var(--db-sub); font-size: 13px; }
+#tab-dashboard .db-sa { stop-color: var(--db-a); stop-opacity: .32; } #tab-dashboard .db-sa0 { stop-color: var(--db-a); stop-opacity: 0; }
+#tab-dashboard .db-ln { fill: none; stroke-width: 3.4; stroke-linejoin: round; filter: var(--db-glow); }
+#tab-dashboard .db-lnA { stroke: var(--db-a); } #tab-dashboard .db-lnB { stroke: var(--db-b); }
+#tab-dashboard .db-dot { fill: var(--db-dot); stroke-width: 2.5; } #tab-dashboard .db-dot.a { stroke: var(--db-a); } #tab-dashboard .db-dot.b { stroke: var(--db-b); }
+#tab-dashboard .db-bl { font-size: 13px; }
+#tab-dashboard .db-pl text { font-size: 13px; text-anchor: middle; } #tab-dashboard .db-pl rect { stroke-opacity: .55; stroke-width: 1; }
+#tab-dashboard .db-pl.a text { fill: var(--db-a); } #tab-dashboard .db-pl.a rect { stroke: var(--db-a); } #tab-dashboard .db-pl.b text { fill: var(--db-b); } #tab-dashboard .db-pl.b rect { stroke: var(--db-b); }
+:root:not([data-theme="dark"]) #tab-dashboard .db-pl rect { fill: #fff; } :root[data-theme="dark"] #tab-dashboard .db-pl rect { fill: #0e1b4a; }
+#tab-dashboard .db-df .nd { color: var(--db-sub); background: transparent; }
+#tab-dashboard .db-vl.a { fill: var(--db-a); } #tab-dashboard .db-vl.b { fill: var(--db-b); }
+:root:not([data-theme="dark"]) #tab-dashboard .db-vl { stroke: #fff; } :root[data-theme="dark"] #tab-dashboard .db-vl { stroke: #0c1740; }
+#tab-dashboard .db-bar { filter: var(--db-glow); }
+#tab-dashboard .db-hit { fill: transparent; cursor: crosshair; } #tab-dashboard .db-hit:hover { fill: rgba(120,160,255,.08); }
+#tab-dashboard .db-dtrack { stroke: var(--db-track); }
+#tab-dashboard .db-dt1 { fill: var(--db-sub); font-size: 13px; } #tab-dashboard .db-dt2 { fill: var(--db-strong); font-size: 18px; } #tab-dashboard .db-dt3 { fill: var(--db-strong); font-size: 18px; }
+#tab-dashboard .db-rg1 { stroke: var(--db-mk); } #tab-dashboard .db-rg2 { stroke: var(--db-b); }
+html body #tab-dashboard .db-df { display: grid; align-items: center; margin-top: 4px; font-size: 13px; }
+html body #tab-dashboard .db-df em { font-style: normal; color: var(--db-mut); font-size: 13px; }
+html body #tab-dashboard .db-df span { text-align: center; padding: 3px 0; margin: 0 3px; font-size: 13px; border-radius: 8px; }
+html body #tab-dashboard .db-df span.up { background: var(--db-up); color: var(--db-upc); } html body #tab-dashboard .db-df span.dn { background: var(--db-dn); color: var(--db-dnc); }
+html body #tab-dashboard .db-sh span { background: var(--cb); color: var(--c); }
+html body #tab-dashboard .db-sh em { font-weight: 700; }
+#dbTip { position: fixed; z-index: 99999; display: none; pointer-events: none; background: #14245a; color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 10px 14px; box-shadow: 0 10px 28px rgba(0,0,0,.4); font-size: 13px; line-height: 1.7; }
+#dbTip b { display: block; font-size: 13px; margin-bottom: 2px; }
+#dbTip span { display: block; white-space: nowrap; } #dbTip i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 7px; } #dbTip em { font-style: normal; font-weight: 700; }
 
-    // ผลิต / ลูกค้า
-    try {
-      const { data, error } = await supabase.rpc('get_dashboard_usage', { p_from: from, p_to: to });
-      if (error) throw error;
-      usage = data || { monthly: [], cust: [] };
-    } catch (e) {
-      console.warn('[dashboard] get_dashboard_usage → ใช้วิธีสำรอง', e);
-      const rows = await fetchAllRows(() => supabase.from('usage_records_raw')
-        .select('usage_date, used_kgs, grade, customer_name, customer_code').eq('is_valid', true).not('sbjob_no', 'is', null).neq('sbjob_no', '')
-        .gte('usage_date', from).lte('usage_date', to));
-      const mon = {}, cu = {};
-      rows.forEach(r => {
-        const m = String(r.usage_date || '').slice(0, 7); if (!m) return;
-        const kg = num(r.used_kgs);
-        (mon[m] = mon[m] || { m, kg: 0, fsc: 0 }); mon[m].kg += kg; if (isFSC(r.grade)) mon[m].fsc += kg;
-        const n = (r.customer_name || '').trim() || (r.customer_code || '').trim() || 'ไม่ระบุ';
-        const k = m + '|' + n; (cu[k] = cu[k] || { m, n, kg: 0 }); cu[k].kg += kg;
-      });
-      usage = { monthly: Object.values(mon), cust: Object.values(cu) };
-    }
-    // รายละเอียดการใช้ม้วน แยกลูกค้า × เกรด × Size (สำหรับแผงรายละเอียดของ Top)
-    let det = [];
-    try {
-      const { data, error } = await supabase.rpc('get_dashboard_usage_detail', { p_from: from, p_to: to });
-      if (error) throw error;
-      det = Array.isArray(data) ? data : [];
-    } catch (e) {
-      console.warn('[dashboard] get_dashboard_usage_detail → ใช้วิธีสำรอง (ช้ากว่า — แนะนำรัน dashboard2.sql)', e);
-      try {
-        const rows = await fetchAllRows(() => supabase.from('usage_records_raw')
-          .select('usage_date, used_kgs, grade, width, customer_name, customer_code').eq('is_valid', true).not('sbjob_no', 'is', null).neq('sbjob_no', '')
-          .gte('usage_date', from).lte('usage_date', to));
-        const mp = {};
-        rows.forEach(r => {
-          const m = String(r.usage_date || '').slice(0, 7); if (!m) return;
-          const n = (r.customer_name || '').trim() || (r.customer_code || '').trim() || 'ไม่ระบุ';
-          const g = String(r.grade || '').trim(), w = String(r.width == null ? '' : r.width).trim();
-          const k = m + '|' + n + '|' + g + '|' + w; (mp[k] = mp[k] || { m, n, g, w, kg: 0 }); mp[k].kg += num(r.used_kgs);
-        });
-        det = Object.values(mp);
-      } catch (e2) { console.warn('[dashboard] usage detail', e2); det = []; notice.push('ดึงรายละเอียดลูกค้าตามเกรด/Size ไม่สำเร็จ — ปุ่มรายละเอียดจะไม่มีข้อมูลฝั่งการใช้ม้วน'); }
-    }
-    return { pos, usage, rcv, notice, det };
-  }
+/* ---------- FSC / โดนัท ---------- */
+html body #tab-dashboard .fsc { display: flex; flex-direction: column; gap: 12px; }
+html body #tab-dashboard .fsc .fb { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+html body #tab-dashboard .fb { border-radius: 16px; padding: 12px 18px; color: #fff; }
+html body #tab-dashboard .fb.f1 { background: var(--db-f1); } html body #tab-dashboard .fb.f2 { background: var(--db-f2); }
+html body #tab-dashboard .fb h4 { margin: 0; font-size: 18px; font-weight: 800; color: #fff; }
+html body #tab-dashboard .fb .row { display: flex; gap: 22px; margin-top: 8px; }
+html body #tab-dashboard .fb .row div { font-size: 13px; color: #fff; opacity: .95; } html body #tab-dashboard .fb .row b { display: block; font-size: 28px; color: #fff; }
+html body #tab-dashboard .rings { display: flex; justify-content: space-around; }
+html body #tab-dashboard .rings > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; color: var(--db-sub); white-space: nowrap; }
+html body #tab-dashboard .dwrap { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; height: calc(100% - 38px); }
+#tab-dashboard .db-gsvg { width: 100%; height: auto; display: block; overflow: visible; }
+#tab-dashboard .db-gtrack { fill: none; stroke: var(--db-track); stroke-width: 24; }
+#tab-dashboard .db-gseg { fill: none; stroke-width: 24; filter: var(--db-glow); }
+html body #tab-dashboard .db-stack { display: flex; gap: 3px; height: 10px; margin: 0 4px; }
+html body #tab-dashboard .db-stack span { border-radius: 8px; min-width: 6px; }
+html body #tab-dashboard .db-tiles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+html body #tab-dashboard .db-tile { position: relative; overflow: hidden; border-radius: 14px; padding: 10px 10px 8px; background: var(--db-cell); }
+html body #tab-dashboard .db-tile:before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--c); }
+html body #tab-dashboard .db-tile .tn { margin-top: 2px; font-size: 13px; color: var(--c); }
+html body #tab-dashboard .db-tile .pcv { margin-top: 2px; font-size: 18px; color: var(--db-strong); line-height: 1.2; }
+html body #tab-dashboard .db-tile .tt { margin-top: 1px; font-size: 13px; color: var(--db-sub); }
+html body #tab-dashboard .db-sr { display: grid; grid-template-columns: 12px 44px 1fr auto; gap: 8px; align-items: center; width: 100%; padding: 6px 0; border-bottom: 1px dashed var(--db-dash); font-size: 13px; }
+html body #tab-dashboard .db-sr:last-child { border: 0; } html body #tab-dashboard .db-sr i { width: 12px; height: 12px; border-radius: 4px; }
+html body #tab-dashboard .db-sr b { color: var(--db-strong); } html body #tab-dashboard .db-sr span { display: block; text-align: right; color: var(--db-sub); } html body #tab-dashboard .db-sr em { font-style: normal; min-width: 58px; text-align: right; color: var(--db-strong); }
 
-  // ---------- คำนวณตามตัวกรอง ----------
-  function compute() {
-    const { pos, usage, rcv } = S.data;
-    const useR = Array.isArray(rcv);
-    const yr = S.year;
-    // เดือนที่แสดง
-    let hasData = new Array(12).fill(false);
-    if (useR) rcv.forEach(r => { const m = parseInt(String(r.rec_date).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(r.rec_date).slice(0, 4) == yr) hasData[m - 1] = true; });
-    else pos.forEach(p => { const m = parseInt(String(p.d).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(p.d).slice(0, 4) == yr) hasData[m - 1] = true; });
-    (usage.monthly || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m >= 1 && m <= 12) hasData[m - 1] = true; });
-    // เดือนที่มี PO (Saved/Sent) แล้ว ให้นับเป็นเดือนที่มีข้อมูลด้วย (เดือนปัจจุบันที่สั่งซื้อแล้วแต่ยังไม่มีรับเข้า/ใช้ ก็ต้องเห็นราคา)
-    pos.forEach(p => { const st = String(p.st || '').toLowerCase(); if (st !== 'saved' && st !== 'sent') return; const m = parseInt(String(p.d).slice(5, 7), 10); if (m >= 1 && m <= 12 && String(p.d).slice(0, 4) == yr) hasData[m - 1] = true; });
-    let last = hasData.lastIndexOf(true); if (last < 0) last = 0;
-    const months = S.months.size ? [...S.months].sort((a, b) => a - b) : Array.from({ length: last + 1 }, (_, i) => i + 1);
-    const idx = {}; months.forEach((m, i) => idx[m] = i);
-    const n = months.length;
+/* ---------- Top 5 ---------- */
+html body #tab-dashboard .rk { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--db-dash); }
+html body #tab-dashboard .rk:last-child { border: 0; }
+html body #tab-dashboard .no { width: 30px; height: 30px; border-radius: 10px; background: var(--db-track); color: var(--db-sub); display: grid; place-items: center; font-size: 15px; }
+html body #tab-dashboard .no.n0 { background: var(--db-medal); color: #fff; } html body #tab-dashboard .no.n1 { background: linear-gradient(135deg,#c3d0e8,#8497b8); color: #fff; } html body #tab-dashboard .no.n2 { background: linear-gradient(135deg,#e39a63,#c0723a); color: #fff; }
+html body #tab-dashboard .rn b { font-size: 15px; color: var(--db-strong); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #tab-dashboard .bar { height: 8px; background: var(--db-track); border-radius: 9px; margin-top: 6px; overflow: hidden; }
+html body #tab-dashboard .bar u { display: block; height: 100%; border-radius: 9px; text-decoration: none; }
+#tab-dashboard .bar u.c1 { background: linear-gradient(90deg,#4d8dff,#22d3ff); } #tab-dashboard .bar u.c2 { background: linear-gradient(90deg,#b657ff,#ff5fae); } #tab-dashboard .bar u.c3 { background: linear-gradient(90deg,#ff8a3c,#ffd24d); }
+html body #tab-dashboard .rv { text-align: right; font-size: 15px; color: var(--db-strong); } html body #tab-dashboard .rv small { display: block; font-size: 13px; color: var(--db-mut); }
+html body #tab-dashboard .db-empty, html body #tab-dashboard .db-loading { padding: 26px; text-align: center; color: var(--db-mut); }
+html body #tab-dashboard .db-note { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: #fff4d6; color: #7a5200; font-size: 13px; line-height: 1.6; }
+html body #tab-dashboard .db-retry { margin-left: 10px; }
 
-    const supSet = new Set(); if (useR) rcv.forEach(r => { if (r.supplier) supSet.add(supN(r.supplier)); }); else pos.forEach(p => { if (p.sup) supSet.add(p.sup); });
-    const sups = [...supSet].sort((a, b) => { const ia = SUP_ORDER.indexOf(a), ib = SUP_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+/* ---------- ตารางราคา ---------- */
+html body #tab-dashboard table.db-pt { width: 100%; border-collapse: separate; border-spacing: 0 5px; font-size: 13px; }
+html body #tab-dashboard .db-pt th { text-align: left; padding: 10px 14px; background: var(--db-th); color: var(--db-strong); border-radius: 12px 0 0 12px; width: 92px; border: 0; position: static; }
+html body #tab-dashboard .db-pt thead th { background: none; color: var(--db-sub); font-size: 13px; text-align: center; width: auto; padding: 4px; }
+html body #tab-dashboard .db-pt td { text-align: center; padding: 10px 4px; background: var(--db-cell); color: var(--db-cellc); border: 0; }
+html body #tab-dashboard .db-pt td.cur { background: var(--db-cur); color: var(--db-strong); }
+html body #tab-dashboard .db-pt td.na { color: var(--db-mut); }
+html body #tab-dashboard .db-pt td.mn { color: var(--db-good); } html body #tab-dashboard .db-pt td.mx { color: var(--db-bad); }
+html body #tab-dashboard .db-pt td.mn:before, html body #tab-dashboard .db-pt td.mx:before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 2px; }
+html body #tab-dashboard .db-pt td.spk { width: 120px; } html body #tab-dashboard .db-pt td.chg { width: 110px; border-radius: 0 12px 12px 0; }
+html body #tab-dashboard .db-pt .chg span { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 13px; }
+html body #tab-dashboard .db-pt .chg span.up { background: var(--db-up); color: var(--db-upc); } html body #tab-dashboard .db-pt .chg span.dn { background: var(--db-dn); color: var(--db-dnc); }
 
-    const buy = {}; sups.forEach(s => buy[s] = new Array(n).fill(0));
-    const buyTot = new Array(n).fill(0), buyFsc = new Array(n).fill(0);
-    const grades = {}, sizes = {}, priceG = {};
-    let poCount = 0, headerOnly = !useR && !!pos._headerOnly;
-    const rcvDocs = new Set(); let rcvRolls = 0, fscRolls = 0; const sg = {}, supTot = {}, supFscT = {};
+html body #tab-dashboard .ch h3, html body #tab-dashboard .kt, html body #tab-dashboard .ks, html body #tab-dashboard .kv, html body #tab-dashboard .lg span, html body #tab-dashboard .db-filt > span, html body #tab-dashboard .db-filt .dd, html body #tab-dashboard .db-filt .dd-btn, html body #tab-dashboard .db-mo span, html body #tab-dashboard .rn b, html body #tab-dashboard .rv, html body #tab-dashboard .db-pt th, html body #tab-dashboard .db-pt td, html body #tab-dashboard .fb h4, html body #tab-dashboard .fb .row div, html body #tab-dashboard .db-sr, html body #tab-dashboard .db-tag, html body #tab-dashboard .db-btns button { white-space: nowrap; }
+html body #tab-dashboard .db-filt .dd-btn { min-width: 140px; }
+html body #tab-dashboard .db-filt .dd-btn .dd-lb { overflow: visible; text-overflow: clip; max-width: none; }
 
-    pos.forEach(p => {
-      const st = String(p.st || '').toLowerCase(); if (st !== 'saved' && st !== 'sent') return;   // นับเฉพาะ PO ที่ Saved แล้ว (Sent = ส่งต่อจาก Saved)
-      const m = parseInt(String(p.d).slice(5, 7), 10); if (!(m in idx) || String(p.d).slice(0, 4) != yr) return;
-      if (S.sup !== 'ALL' && p.sup !== S.sup) return;
-      const i = idx[m]; if (!useR) poCount++;
-      if (headerOnly) { const t = num(p.hdr_kg) / 1000; buy[p.sup] && (buy[p.sup][i] += t); buyTot[i] += t; return; }
-      (p.items || []).forEach(it => {
-        if (String(it.st || '').toLowerCase() === 'cancelled') return;
-        const kg = num(it.kg); if (kg <= 0) return;
-        const t = kg / 1000;
-        const g = String(it.g || '-');
-        if (!useR) {   // ปริมาณมาจาก PO เฉพาะกรณีไม่มีข้อมูลรับเข้าคลัง (ไม่ได้รัน receive_rolls.sql)
-          if (buy[p.sup]) buy[p.sup][i] += t;
-          buyTot[i] += t; if (isFSC(it.g)) buyFsc[i] += t;
-          grades[g] = (grades[g] || 0) + t;
-          const sz = (it.s != null && it.s !== '' && isFinite(Number(it.s))) ? String(Number(it.s)) : String(it.s || '-'); sizes[sz] = (sizes[sz] || 0) + t;
-        }
-        const pr = num(it.pr), qb = String(it.qb == null ? 'normal' : it.qb).toLowerCase();
-        if (pr > 0 && qb === 'normal') { const o = (priceG[g] = priceG[g] || { tot: 0, byM: {} }); o.tot += kg; const c = (o.byM[i] = o.byM[i] || { a: 0, kg: 0 }); c.a += pr * kg; c.kg += kg; }
-      });
-    });
+/* ---------- น้ำหนักตัวอักษร (ชนะกฎรวมของเว็บ) ---------- */
+html:root body #tab-dashboard, html:root body #tab-dashboard * { font-weight: 500 !important; }
+html:root body #tab-dashboard .db-pl text, html:root body #tab-dashboard .db-bl { font-weight: 800 !important; }
+html:root body #tab-dashboard .db-dt2, html:root body #tab-dashboard .db-tile .pcv { font-weight: 700 !important; }
+html:root body #tab-dashboard :where(h1,h3,h4,b,strong,.kv,.rv,.no,.db-hero button,em) { font-weight: 700 !important; }
+html:root body #tab-dashboard .db-hero, html:root body #tab-dashboard .db-hero *, html:root body #tab-dashboard .fb, html:root body #tab-dashboard .fb *, html:root body #tab-dashboard .k.a *, html:root body #tab-dashboard .k.b *, html:root body #tab-dashboard .no.n0, html:root body #tab-dashboard .db-mo span.on { font-weight: 700 !important; }
+}
 
-    if (useR) rcv.forEach(r => {   // ปริมาณรับเข้าจริงจากรายงานรับม้วนกระดาษเข้าคลัง (1 แถว = 1 ม้วน)
-      const m = parseInt(String(r.rec_date).slice(5, 7), 10); if (!(m in idx) || String(r.rec_date).slice(0, 4) != yr) return;
-      const sp = supN(r.supplier); if (S.sup !== 'ALL' && sp !== S.sup) return;
-      const kg = num(r.kgs), t = kg / 1000, i = idx[m], g = String(r.grade || '-').trim() || '-', f = isFSC(g);
-      if (buy[sp]) buy[sp][i] += t; buyTot[i] += t; rcvRolls++; rcvDocs.add(r.rec_no);
-      if (f) { buyFsc[i] += t; fscRolls++; }
-      grades[g] = (grades[g] || 0) + t;
-      const sz = (r.width != null && r.width !== '' && isFinite(Number(r.width))) ? String(Number(r.width)) : String(r.width || '-'); sizes[sz] = (sizes[sz] || 0) + t;
-      const o = ((sg[g] = sg[g] || {})[sp] = sg[g][sp] || { n: 0, kg: 0 }); o.n++; o.kg += kg;
-      const st = (supTot[sp] = supTot[sp] || { n: 0, kg: 0 }); st.n++; st.kg += kg;
-      if (f) { const sf = (supFscT[sp] = supFscT[sp] || { n: 0, kg: 0 }); sf.n++; sf.kg += kg; }
-    });
+@media (max-width: 1200px) {
+  #tab-dashboard .kp { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  #tab-dashboard .g2, #tab-dashboard .g3 { grid-template-columns: 1fr !important; }
+}
+@media print {
+  #tab-dashboard .db-btns, #tab-dashboard .db-filt { display: none !important; }
+  #tab-dashboard .card, #tab-dashboard .k { box-shadow: none !important; break-inside: avoid; }
+  #tab-dashboard { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 
-    const prod = new Array(n).fill(0), prodFsc = new Array(n).fill(0);
-    (usage.monthly || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m in idx) { prod[idx[m]] += num(u.kg) / 1000; prodFsc[idx[m]] += num(u.fsc) / 1000; } });
-    const cust = {};
-    (usage.cust || []).forEach(u => { const m = parseInt(String(u.m).slice(5, 7), 10); if (m in idx) cust[u.n] = (cust[u.n] || 0) + num(u.kg) / 1000; });
+html:root body #tab-dashboard .ch h3, html:root body #tab-dashboard .k .kt, html:root body #tab-dashboard .k.a .kt, html:root body #tab-dashboard .k.b .kt { font-weight: 600 !important; }
 
-    const top = (o, k = 5) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k);
-    // รายละเอียดการใช้ม้วน (ตามเดือนที่เลือก): ลูกค้า × เกรด × Size  (หน่วยตัน)
-    const nsz = v => (v != null && v !== '' && isFinite(Number(v))) ? String(Number(v)) : String(v || '-');
-    const gOf = v => String(v || '-').trim().toUpperCase() || '-';
-    const gc = {}, sc = {}, cg = {}, cs = {};
-    const add = (o, a, b, t) => { const x = (o[a] = o[a] || {}); x[b] = (x[b] || 0) + t; };
-    (S.data.det || []).forEach(u => {
-      const m = parseInt(String(u.m).slice(5, 7), 10); if (!(m in idx)) return;
-      const t = num(u.kg) / 1000; if (t <= 0) return;
-      const g = gOf(u.g), z = nsz(u.w), n = u.n || 'ไม่ระบุ';
-      add(gc, g, n, t); add(sc, z, n, t); add(cg, n, g, t); add(cs, n, z, t);
-    });
-    return { months, n, sups, buy, buyTot, buyFsc, prod, prodFsc, poCount, headerOnly, hasData, useR, rcvRolls, rcvDocs: rcvDocs.size, fscRolls, sg, supTot, supFscT,
-      topGrade: top(grades), topSize: top(sizes), topCust: top(cust),
-      allGrade: top(grades, 1e9), allSize: top(sizes, 1e9), allCust: top(cust, 1e9), gc, sc, cg, cs, gOf, priceG };
-  }
+/* ===== การ์ดสัดส่วน FSC (ตัน/ม้วน) + สัดส่วนผู้ขายแยกเกรดแกรม ===== */
+html body #tab-dashboard .fb .row div .fsub { display: block; font-size: 13px; font-weight: 500; opacity: .92; color: #fff; margin-top: 1px; }
+html body #tab-dashboard .fsup { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--db-sub); padding-top: 2px; }
+html body #tab-dashboard .fsup b { font-weight: 700; }
+html body #tab-dashboard .gs-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+html body #tab-dashboard .gs-tabs span { padding: 7px 18px; border-radius: 99px; font-weight: 700; font-size: 15px; cursor: pointer; border: 1px solid var(--db-grid); background: var(--db-chip); color: var(--db-chipc); }
+html body #tab-dashboard .gs-tabs span.on { border-color: transparent; background: var(--db-on); color: #fff; box-shadow: var(--db-onsh); }
+html body #tab-dashboard .gs-hint { color: var(--db-sub); font-size: 13px; margin: 6px 0 8px; }
+html body #tab-dashboard .gs-kp { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 12px; }
+html body #tab-dashboard .gs-kp > div { border-radius: 14px; padding: 12px 18px; min-width: 180px; background: var(--db-cell); color: var(--db-text); }
+html body #tab-dashboard .gs-kp .gs-k0 { background: var(--db-kA); color: #fff; min-width: 230px; }
+html body #tab-dashboard .gs-kp .gs-k { border-left: 5px solid var(--db-ot); }
+html body #tab-dashboard .gs-kp b { display: block; font-size: 28px; font-weight: 800; } html body #tab-dashboard .gs-kp b small { font-size: 13px; font-weight: 600; }
+html body #tab-dashboard .gs-kp .gs-k > div:last-child, html body #tab-dashboard .gs-kp .gs-k0 > div:last-child { font-size: 13px; }
+html body #tab-dashboard .gs-kp i, html body #tab-dashboard .gs-t th i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; position: static; }
+html body #tab-dashboard .gs-wrap { overflow-x: auto; }
+html body #tab-dashboard .gs-t { width: 100%; border-collapse: separate; border-spacing: 0; }
+html body #tab-dashboard .gs-t th { padding: 10px 8px; text-align: center; color: #fff; background: linear-gradient(#1d56c8, #0f3b94); font-size: 15px; white-space: nowrap; }
+html body #tab-dashboard .gs-t th.gs-gh { text-align: left; border-radius: 10px 0 0 0; } html body #tab-dashboard .gs-t th:last-child { border-radius: 0 10px 0 0; }
+html body #tab-dashboard .gs-t td { padding: 9px 8px; text-align: center; border-bottom: 1px solid var(--db-grid); color: var(--db-text); font-size: 15px; }
+html body #tab-dashboard .gs-t td.gs-g { text-align: left; font-weight: 700; white-space: nowrap; }
+html body #tab-dashboard .gs-t td small { color: var(--db-mut); }
+html body #tab-dashboard .gs-t .gs-r { font-size: 13px; color: var(--db-sub); }
+html body #tab-dashboard .gs-t td.gs-b b { font-weight: 800; }
+html body #tab-dashboard .gs-t .gs-nil { color: var(--db-mut); }
+html body #tab-dashboard .gs-t .gs-bc { min-width: 170px; }
+html body #tab-dashboard .gs-bar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: var(--db-track); }
+html body #tab-dashboard .gs-bar i { display: block; position: static; height: 100%; }
+html body #tab-dashboard .gs-pc { font-size: 13px; color: var(--db-sub); margin-top: 3px; }
+html body #tab-dashboard .gs-chip { display: inline-block; padding: 2px 10px; border-radius: 99px; border: 1px solid; font-weight: 700; font-size: 13px; color: var(--db-text); }
+html body #tab-dashboard .gs-t tr.gs-sub td { background: var(--db-cur); font-weight: 700; }
+html body #tab-dashboard .gs-t tr.gs-all td { background: var(--db-th); font-weight: 800; }
+html body #tab-dashboard .gs-t tr.gs-click { cursor: pointer; } html body #tab-dashboard .gs-t tr.gs-click:hover td { filter: brightness(.97); }
+html body #tab-dashboard .gs-empty { padding: 30px; color: var(--db-sub); }
+html body #tab-dashboard #dbGradeCard { margin-bottom: 16px; padding-bottom: 16px; }
 
-  // ---------- SVG helpers ----------
-  const smooth = (pts, mv = true) => {
-    if (!pts.length) return '';
-    let d = (mv ? 'M' : 'L') + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      d += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ',' +
-        (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ',' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
-    }
-    return d;
-  };
-  // เส้นโค้งแบบ monotone: เรียบแต่ไม่พุ่งเกิน/ต่ำกว่าข้อมูลจริง
-  const mono = (pts) => {
-    const n = pts.length; if (n < 2) return pts.length ? 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1) : '';
-    const dx = [], sl = [], m = [];
-    for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; sl[i] = (pts[i + 1][1] - pts[i][1]) / (dx[i] || 1); }
-    m[0] = sl[0]; m[n - 1] = sl[n - 2];
-    for (let i = 1; i < n - 1; i++) m[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
-    for (let i = 0; i < n - 1; i++) {
-      if (sl[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
-      const a = m[i] / sl[i], b = m[i + 1] / sl[i], h = Math.hypot(a, b);
-      if (h > 3) { const t = 3 / h; m[i] = t * a * sl[i]; m[i + 1] = t * b * sl[i]; }
-    }
-    let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-    for (let i = 0; i < n - 1; i++) d += 'C' + (pts[i][0] + dx[i] / 3).toFixed(1) + ' ' + (pts[i][1] + m[i] * dx[i] / 3).toFixed(1) + ',' + (pts[i + 1][0] - dx[i] / 3).toFixed(1) + ' ' + (pts[i + 1][1] - m[i + 1] * dx[i] / 3).toFixed(1) + ',' + pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1);
-    return d;
-  };
-  const niceScale = (mx) => {
-    if (!(mx > 0)) return { max: 1, step: .25 };
-    const raw = mx * 1.12 / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
-    const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
-    return { max: step * 4, step };
-  };
-  const supCol = s => SUP_COLOR[s] || 'var(--db-ot)';
-  const SUP_BG = { MKP: 'rgba(31,209,143,.18)', EKP: 'rgba(255,147,49,.18)', SCK: 'rgba(52,164,255,.18)', SCGP: 'rgba(52,164,255,.18)' };
-  const supBg = s => SUP_BG[s] || 'rgba(154,167,196,.2)';
-  const W = 1090, L = 56, R = 18, TP = 22, BT = 32; let H = 250;
+/* ===== ลดความสูงกรอบ: ราคา / สั่งซื้อรายเดือนแยกผู้ขาย / สัดส่วนผู้ขายทั้งปี / แยกเกรดแกรม ===== */
+html body #tab-dashboard table.db-pt { border-spacing: 0 3px; }
+html body #tab-dashboard .db-pt th { padding: 6px 12px; }
+html body #tab-dashboard .db-pt td { padding: 5px 4px; }
+html body #tab-dashboard .db-pt .chg span { padding: 2px 10px; }
+html body #tab-dashboard .dwrap { gap: 6px; }
+html body #tab-dashboard .db-tile { padding: 7px 10px 6px; }
+html body #tab-dashboard .db-sr { padding: 4px 0; }
+html body #tab-dashboard .gs-t th { padding: 7px 8px; }
+html body #tab-dashboard .gs-t td { padding: 5px 8px; line-height: 1.25; }
+html body #tab-dashboard .gs-kp { margin: 6px 0 8px; gap: 10px; }
+html body #tab-dashboard .gs-kp > div { padding: 8px 16px; }
+html body #tab-dashboard .gs-kp b { font-size: 22px; line-height: 1.2; }
+html body #tab-dashboard .gs-hint { margin: 2px 0 6px; }
+html body #tab-dashboard .gs-pc { margin-top: 1px; line-height: 1.2; }
+html body #tab-dashboard .gs-bar { height: 12px; }
 
-  function axisSvg(mn, mx, step, f) {
-    let g = '';
-    for (let v = mn; v <= mx + step / 1000; v += step) {
-      const y = TP + (1 - (v - mn) / (mx - mn)) * (H - TP - BT);
-      g += `<line class="db-gl" x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="db-ax" x="${L - 9}" y="${(y + 4).toFixed(1)}" text-anchor="end">${f(v)}</text>`;
-    }
-    return g;
-  }
-  const monthLabels = (C, xs) => C.months.map((m, i) => `<text class="db-ml" x="${xs(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${TH_M[m - 1]}</text>`).join('');
+/* ===== การ์ดผู้ขาย: ชื่อ MKP / EKP / SCK เป็นป้ายสีเด่น (แบบ B) ===== */
+html body #tab-dashboard .k.s .kic { display: none !important; }
+html body #tab-dashboard .k.s .kt { display: flex; align-items: center; gap: 10px; font-size: 15px !important; color: var(--db-sub) !important; }
+html body #tab-dashboard .k.s .kt b.sn { font-size: 22px; font-weight: 800; color: #fff !important; background: var(--c); padding: 4px 16px; border-radius: 12px; letter-spacing: .5px; box-shadow: 0 8px 18px -8px var(--c); }
+html body #tab-dashboard .lnote { margin-top: 6px; padding: 7px 12px; border-radius: 10px; background: var(--db-cell); color: var(--db-sub); font-size: 13px; line-height: 1.5; }
+html body #tab-dashboard .lnote b { color: var(--db-strong); }
+html body #tab-dashboard .lnote .neg { color: var(--db-bad); font-weight: 700; } html body #tab-dashboard .lnote .pos { color: var(--db-good); font-weight: 700; }
 
-  function lineChart(C) {
-    H = 250;
-    const n = C.n, all = C.buyTot.concat(C.prod), hi = Math.max(...all, 0), lo = Math.min(...all.filter(v => v > 0), hi);
-    let mn = 0, mx, step;
-    if (hi > 0 && lo / hi > .55) { // ข้อมูลใกล้กัน → ไม่เริ่มจาก 0 เพื่อให้เห็นความต่าง
-      const s = niceScale(hi - lo * .8); step = s.step; mn = Math.floor(lo * .9 / step) * step; mx = mn + step * Math.ceil((hi * 1.05 - mn) / step);
-    } else { const s = niceScale(hi); mx = s.max; step = s.step; }
-    if (mx <= mn) mx = mn + 1;
-    const xs = i => L + (i + .5) * (W - L - R) / n;
-    const Y = v => TP + (1 - (v - mn) / (mx - mn)) * (H - TP - BT);
-    let lastB = -1, lastQ = -1; C.buyTot.forEach((v, i) => { if (v > 0) lastB = i; }); C.prod.forEach((v, i) => { if (v > 0) lastQ = i; });
-    const pp = C.buyTot.slice(0, lastB + 1).map((v, i) => [xs(i), Y(v)]), qq = C.prod.slice(0, lastQ + 1).map((v, i) => [xs(i), Y(v)]);
-    const pth = a => a.length > 1 ? mono(a) : '';
-    const dots = (a, cls) => a.map(p => `<circle class="db-dot ${cls}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3"/>`).join('');
-    const gw = (W - L - R) / n;
-    const pill = (x, y, v, cls) => { const t = fmt(v, 3), w = t.length * 7.4 + 16; return `<g class="db-pl ${cls}"><rect x="${(x - w / 2).toFixed(1)}" y="${(y - 11).toFixed(1)}" width="${w.toFixed(1)}" height="22" rx="11"/><text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle">${t}</text></g>`; };
-    const vals = C.months.map((m, i) => {
-      const b = C.buyTot[i], q = C.prod[i], hasB = i <= lastB && b > 0, hasQ = i <= lastQ;
-      if (!hasB && !hasQ) return '';
-      const yb = Y(b), yq = Y(q), bHigh = b >= q, lim = H - BT - 12;
-      let out = '';
-      if (hasB && hasQ) {
-        let y1 = bHigh ? yb - 20 : yb + 20, y2 = bHigh ? yq + 20 : yq - 20;
-        if (y1 > lim) y1 = yb - 20; if (y2 > lim) y2 = yq - 20;
-        out += pill(xs(i), y1, b, 'a') + pill(xs(i), y2, q, 'b');
-      } else {
-        if (hasB) out += pill(xs(i), Math.max(yb - 20, TP + 6), b, 'a');
-        if (hasQ && q > 0) out += pill(xs(i), Math.max(yq - 20, TP + 6), q, 'b');
-      }
-      return out;
-    }).join('');
-    const hits = C.months.map((m, i) => {
-      const tip = `<b>${TH_M[m - 1]} ${S.year + 543}</b><span><i style="background:var(--db-a)"></i>สั่งซื้อ <em>${fmt(C.buyTot[i], 3)}</em> ตัน</span><span><i style="background:var(--db-b)"></i>ใช้ม้วน <em>${fmt(C.prod[i], 3)}</em> ตัน</span><span>ผลต่าง <em>${fmt(C.buyTot[i] - C.prod[i], 3)}</em> ตัน</span>`;
-      return `<rect class="db-hit" data-tip="${esc(tip)}" x="${(xs(i) - gw / 2).toFixed(1)}" y="${TP}" width="${gw.toFixed(1)}" height="${H - TP - BT}"/>`;
-    }).join('');
-    const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs><linearGradient id="dbGa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="db-sa"/><stop offset="1" class="db-sa0"/></linearGradient></defs>
-      ${axisSvg(mn, mx, step, v => fmt(v, 0))}${monthLabels(C, xs)}
-      ${pp.length > 1 ? `<path d="${pth(pp)} L${xs(lastB).toFixed(1)} ${H - BT} L${xs(0).toFixed(1)} ${H - BT} Z" fill="url(#dbGa)"/>` : ''}
-      <path class="db-ln db-lnA" d="${pth(pp)}"/><path class="db-ln db-lnB" d="${pth(qq)}"/>${dots(pp, 'a')}${dots(qq, 'b')}${vals}${hits}</svg>`;
-    const diff = C.months.map((m, i) => { if (i > lastB && i > lastQ) return '<span class="nd">–</span>'; const d = C.buyTot[i] - C.prod[i]; return `<span class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d, 3)}</span>`; }).join('');
-    return svg + `<div class="db-df" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em>ผลต่าง</em>${diff}<i></i></div>`;
-  }
+/* ===== Dashboard รอบปรับปรุง (15 ธ.ค.) ===== */
+@media screen {
+/* 1) แถบใหญ่ (หัว + ตัวกรอง) ค้างบนสุดตอนเลื่อน */
+html body #tab-dashboard .db-sticky { position: sticky; top: var(--tb-h, 62px); z-index: 45; padding-top: 8px; margin-top: -8px; background: linear-gradient(var(--bg, #eaf2fc) 0, var(--bg, #eaf2fc) 88%, transparent); }
+html body #tab-dashboard .db-sticky .db-hero { margin-bottom: 0; }
 
-  function barChart(C) {
-    H = 200;
-    const n = C.n, sups = C.sups;
-    const hi = Math.max(0, ...sups.map(s => Math.max(0, ...C.buy[s]))), sc = niceScale(hi * 1.45);
-    const xs = i => L + (i + .5) * (W - L - R) / n, GW = (W - L - R) / n;
-    const k = Math.max(sups.length, 1), bw = Math.min(30, GW / (k + 1.1)), gap = 4;
-    const Y = v => TP + (1 - v / sc.max) * (H - TP - BT);
-    let bars = '';
-    for (let i = 0; i < n; i++) {
-      let tip = `<b>${TH_M[C.months[i] - 1]} ${S.year + 543}</b>`;
-      sups.forEach((s, j) => {
-        const v = C.buy[s][i], cx = xs(i) + (j - (k - 1) / 2) * (bw + gap), y = Y(v), h = Math.max(H - BT - y, 0);
-        bars += `<rect class="db-bar" style="fill:url(#dbG_${s})" x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="5"/>`;
-        if (v > 0) bars += `<text class="db-bl" style="fill:${supCol(s)}" transform="translate(${(cx + 4).toFixed(1)},${(y - 7).toFixed(1)}) rotate(-90)">${fmt(v, 3)}</text>`;
-        tip += `<span><i style="background:${supCol(s)}"></i>${esc(s)} <em>${fmt(v, 3)}</em> ตัน (${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) : '0.0'}%)</span>`;
-      });
-      bars += `<rect class="db-hit" data-tip="${esc(tip)}" x="${(xs(i) - GW / 2).toFixed(1)}" y="${TP}" width="${GW.toFixed(1)}" height="${H - TP - BT}"/>`;
-    }
-    const defs = sups.map(s => `<linearGradient id="dbG_${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${supCol(s)}"/><stop offset="1" style="stop-color:${supCol(s)};stop-opacity:.45"/></linearGradient>`).join('');
-    const svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="db-svg"><defs>${defs}</defs>${axisSvg(0, sc.max, sc.step, v => fmt(v, 0))}${monthLabels(C, xs)}${bars}</svg>`;
-    const rows = sups.map(s => `<div class="db-df db-sh" style="grid-template-columns:${L - 6}px repeat(${n},1fr) 12px"><em style="color:${supCol(s)}">${esc(s)} %</em>${C.buy[s].map((v, i) => `<span style="--c:${supCol(s)};--cb:${supBg(s)}">${C.buyTot[i] > 0 ? fmt(v / C.buyTot[i] * 100, 1) + '%' : '–'}</span>`).join('')}<i></i></div>`).join('');
-    return svg + rows;
-  }
+/* 2) สัดส่วน FSC: วงแหวนเดียว (สั่งซื้อ) + เทาสว่าง */
+#tab-dashboard { --db-nf: #d3d9e3; }
+:root[data-theme="dark"] #tab-dashboard { --db-nf: rgba(255,255,255,.3); }
+html body #tab-dashboard .fsc { display: block; }
+html body #tab-dashboard .fsc1 { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 18px; align-items: center; margin-top: 4px; }
+html body #tab-dashboard .fring { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; position: relative; background: conic-gradient(#13c58e calc(var(--p) * 1%), var(--db-nf) 0); }
+html body #tab-dashboard .fring:before { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: var(--db-fin, #f8fbff); }
+:root[data-theme="dark"] #tab-dashboard .fring:before { background: #0d1a40; }
+html body #tab-dashboard .fring > div { position: relative; text-align: center; }
+html body #tab-dashboard .fring b { display: block; font-size: 27px; line-height: 1.1; color: var(--db-strong); }
+html body #tab-dashboard .fring small { font-size: 12px; color: var(--db-sub); }
+html body #tab-dashboard .flg { display: grid; gap: 12px; }
+html body #tab-dashboard .flg > div { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 10px; align-items: baseline; font-size: 14px; color: var(--db-text); }
+html body #tab-dashboard .flg > div > span:first-child { white-space: nowrap; grid-row: 1 / 3; align-self: center; }
+html body #tab-dashboard .flg > div > span:last-child { text-align: right; white-space: nowrap; }
+html body #tab-dashboard .flg b { color: var(--db-strong); font-size: 15px; } html body #tab-dashboard .flg em { display: block; font-style: normal; font-size: 12px; color: var(--db-mut); }
+html body #tab-dashboard .flg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; position: static; }
+html body #tab-dashboard .flg i.fy { background: #13c58e; } html body #tab-dashboard .flg i.fn { background: var(--db-nf); }
+html body #tab-dashboard .fsb { margin-top: 16px; padding-top: 10px; border-top: 1px dashed var(--db-dash); }
+html body #tab-dashboard .fsbh { font-size: 13px; color: var(--db-sub); margin-bottom: 4px; }
+html body #tab-dashboard .fsr { display: grid; grid-template-columns: 46px minmax(0,1fr) 54px; gap: 8px; align-items: center; margin: 7px 0; font-size: 13px; }
+html body #tab-dashboard .fsr .ft { height: 8px; border-radius: 5px; background: var(--db-track); overflow: hidden; }
+html body #tab-dashboard .fsr .ft i { display: block; height: 100%; position: static; border-radius: 5px; }
+html body #tab-dashboard .fsr b:last-child { text-align: right; color: var(--db-strong); }
 
-  function donut(C) {
-    const tot = C.sups.map(s => C.buy[s].reduce((a, b) => a + b, 0)), T0 = tot.reduce((a, b) => a + b, 0);
-    const cx = 130, cy = 128, r = 98, START = -176, SWEEP = 172, GAP = 3;
-    const pt = t => [cx + r * Math.cos(t * Math.PI / 180), cy + r * Math.sin(t * Math.PI / 180)];
-    const arc = (s0, e0) => { const [x1, y1] = pt(s0), [x2, y2] = pt(e0); return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${(e0 - s0) > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`; };
-    let a = START, defs = '', segs = '';
-    if (T0 > 0) C.sups.forEach((s, i) => {
-      const sw = SWEEP * tot[i] / T0; if (sw <= 0) return;
-      const st = a + (i ? GAP / 2 : 0), en = Math.max(a + sw - (i < C.sups.length - 1 ? GAP / 2 : 0), st + 0.8); a += sw;
-      defs += `<linearGradient id="dbgg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${supCol(s)}"/><stop offset="1" style="stop-color:${supCol(s)};stop-opacity:.72"/></linearGradient>`;
-      segs += `<path class="db-gseg" d="${arc(st, en)}" stroke="url(#dbgg${i})"/>`;
-    });
-    const svg = `<svg class="db-gsvg" viewBox="0 0 260 150"><defs>${defs}</defs><path class="db-gtrack" d="${arc(START, START + SWEEP)}"/>${segs}<text class="db-dt1" x="130" y="94" text-anchor="middle">${S.months.size ? 'รวม' : 'รวมทั้งปี'}</text><text class="db-dt2" x="130" y="122" text-anchor="middle">${fmt(T0, 3)}</text><text class="db-dt1" x="130" y="142" text-anchor="middle">ตัน</text></svg>`;
-    const stack = `<div class="db-stack">${C.sups.map((s, i) => tot[i] > 0 ? `<span style="width:${(tot[i] / T0 * 100).toFixed(2)}%;background:${supCol(s)}"></span>` : '').join('')}</div>`;
-    const tiles = C.sups.map((s, i) => `<div class="db-tile" style="--c:${supCol(s)}"><div class="tn">${esc(s)}</div><div class="pcv">${T0 > 0 ? fmt(tot[i] / T0 * 100, 2) : '0.00'}%</div><div class="tt">${fmt(tot[i], 3)}</div></div>`).join('');
-    return `${svg}${T0 > 0 ? stack : ''}<div class="db-tiles">${tiles}</div>`;
-  }
+/* 3) ตารางผู้ขายแยกเกรด: โทนเดียวกับตารางหน้าอื่น (หัวน้ำเงิน หัวสุดท้ายส้ม · แถวขาว/ฟ้าอ่อนสลับ) */
+html body #tab-dashboard .gs-t th { background: linear-gradient(90deg,#0d47a8,#1677ff) !important; }
+html body #tab-dashboard .gs-t th:last-child { background: linear-gradient(90deg,#f97316,#fb923c) !important; }
+html body #tab-dashboard .gs-t tbody tr td { background: var(--db-card); }
+html body #tab-dashboard .gs-t tbody tr:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tr.gs-sub td { background: var(--db-card); font-weight: 600; }
+html body #tab-dashboard .gs-t tr.gs-sub:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tr.gs-sub:not(.gs-click) td { background: var(--db-th); font-weight: 800; }
+html body #tab-dashboard .gs-t tr.gs-all td { background: var(--db-th); font-weight: 800; }
 
-  function ring(p, cls, label) {
-    const r = 40, Cc = 2 * Math.PI * r;
-    return `<div><svg width="104" height="104" viewBox="0 0 104 104"><circle class="db-dtrack" cx="52" cy="52" r="${r}" fill="none" stroke-width="12"/><circle class="${cls}" cx="52" cy="52" r="${r}" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(Cc * p / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 52 52)"/><text class="db-dt3" x="52" y="58" text-anchor="middle">${fmt(p, 1)}%</text></svg>${label}</div>`;
-  }
+/* 5-6) Top 5: แถวแคบ ทันสมัย */
+html body #tab-dashboard .rk { grid-template-columns: 26px minmax(0,1fr) auto; gap: 10px; padding: 5px 6px; border: 0; border-radius: 10px; cursor: pointer; }
+html body #tab-dashboard .rk:hover { background: var(--db-cell); }
+html body #tab-dashboard .rk .no { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+html body #tab-dashboard .rk .rl { display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: 1.15; }
+html body #tab-dashboard .rk .rn b { font-size: 15px; display: inline; flex: none; }
+html body #tab-dashboard .rk .rsub { font-size: 12px; color: var(--db-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html body #tab-dashboard .rk .rsub u { text-decoration: none; color: #1d63e0; font-weight: 700; }
+:root[data-theme="dark"] #tab-dashboard .rk .rsub u { color: #8fb8ff; }
+html body #tab-dashboard .rk .bar { height: 5px; margin-top: 4px; }
+html body #tab-dashboard .rk .rv { font-size: 15px; font-weight: 700; white-space: nowrap; } html body #tab-dashboard .rk .rv small { display: inline; font-size: 12px; margin-left: 3px; }
+html body #tab-dashboard .dall { border: 1px solid var(--db-grid); background: var(--db-chip); color: #1d63e0; border-radius: 10px; padding: 3px 12px; font-weight: 700; font-size: 13px; cursor: pointer; height: auto; box-shadow: none; }
+:root[data-theme="dark"] #tab-dashboard .dall { color: #8fb8ff; }
+html body #tab-dashboard .dall:hover { filter: brightness(.96); }
 
-  const spark = (a, color) => {
-    if (a.length < 2) return '';
-    const w = 120, h = 36, lo = Math.min(...a), hi = Math.max(...a);
-    const pts = a.map((v, i) => [i * w / (a.length - 1), h - 4 - (v - lo) / (hi - lo || 1) * (h - 10)]);
-    return `<svg width="${w}" height="${h}"><path d="${smooth(pts)}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
-  };
-  const sum = a => a.reduce((x, y) => x + y, 0);
+/* 4) แผงรายละเอียด */
+#tab-dashboard #dbDrawer { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
+#tab-dashboard #dbDrawer.on { pointer-events: auto; }
+#tab-dashboard .dveil { position: absolute; inset: 0; background: rgba(8,28,77,.38); opacity: 0; transition: opacity .2s; }
+#tab-dashboard #dbDrawer.on .dveil { opacity: 1; }
+#tab-dashboard .dpanel { position: absolute; right: 0; top: 0; bottom: 0; width: min(660px, 96vw); background: var(--db-card, #fff); background-color: #fff; box-shadow: -18px 0 40px rgba(8,28,77,.25); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .22s ease; color: var(--db-text); }
+:root[data-theme="dark"] #tab-dashboard .dpanel { background: #0d1a40; }
+#tab-dashboard #dbDrawer.on .dpanel { transform: none; }
+#tab-dashboard .dhead { background: linear-gradient(120deg,#081c4d,#0b3a9e); color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; gap: 12px; }
+#tab-dashboard .dhead h2 { margin: 0; font-size: 19px; color: #fff; line-height: 1.25; } #tab-dashboard .dhead p { margin: 3px 0 0; opacity: .85; font-size: 13px; }
+#tab-dashboard .dx { width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; flex: none; padding: 0; font-size: 15px; box-shadow: none; }
+#tab-dashboard .dback { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 9px; padding: 2px 10px; font-size: 12px; cursor: pointer; margin-bottom: 6px; height: auto; box-shadow: none; }
+#tab-dashboard .dseg { display: flex; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--db-grid); flex-wrap: wrap; }
+#tab-dashboard .dseg span { padding: 4px 13px; border-radius: 14px; background: var(--db-chip); color: var(--db-chipc); font-weight: 700; font-size: 13px; cursor: pointer; }
+#tab-dashboard .dseg span.on { background: var(--db-on); color: #fff; box-shadow: var(--db-onsh); }
+#tab-dashboard .dbody { padding: 8px 20px 24px; overflow-y: auto; flex: 1; }
+#tab-dashboard .dr { display: grid; grid-template-columns: 26px 150px minmax(0,1fr) 140px; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--db-grid); }
+#tab-dashboard .dr.ck { cursor: pointer; border-radius: 8px; } #tab-dashboard .dr.ck:hover { background: var(--db-cell); }
+#tab-dashboard .dr b { font-size: 14px; color: var(--db-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tab-dashboard .dr .bar { height: 7px; margin: 0; }
+#tab-dashboard .dr .no { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; }
+#tab-dashboard .drv { text-align: right; font-weight: 700; font-size: 14px; white-space: nowrap; color: var(--db-strong); } #tab-dashboard .drv small { font-weight: 500; color: var(--db-mut); font-size: 12px; }
+#tab-dashboard .dtwo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+#tab-dashboard .dtwo h4 { margin: 8px 0 4px; font-size: 14px; color: var(--db-sub); }
+#tab-dashboard .dtwo .dr { grid-template-columns: 24px minmax(0,1fr) 78px; row-gap: 2px; }
+#tab-dashboard .dtwo .dr .bar { grid-column: 2; grid-row: 2; } #tab-dashboard .dtwo .dr b { grid-column: 2; grid-row: 1; } #tab-dashboard .dtwo .dr .no { grid-row: 1 / 3; } #tab-dashboard .dtwo .dr .drv { grid-column: 3; grid-row: 1 / 3; font-size: 13px; }
+#tab-dashboard .dnote { margin-top: 14px; font-size: 12px; color: var(--db-mut); line-height: 1.6; }
 
-  // อันดับรายการแบบกะทัดรัด: kind = G (เกรด) / S (Size) / C (ลูกค้า) · คลิกแถวเพื่อเปิดแผงรายละเอียด
-  const topOf = o => { let b = null, m = 0; Object.entries(o || {}).forEach(([k, v]) => { if (v > m) { m = v; b = k; } }); return b ? [b, m] : null; };
-  function rank(rows, cls, kind, C) {
-    if (!rows.length) return '<div class="db-empty">ยังไม่มีข้อมูลในช่วงที่เลือก</div>';
-    const m = rows[0][1] || 1;
-    return rows.map((r, i) => {
-      let sub = '', key = r[0], name = (kind === 'S' ? 'Size ' : '') + r[0];
-      if (kind === 'G') { const t = topOf(C.gc[C.gOf(r[0])]); sub = t ? `ลูกค้าใช้มากสุด <u>${esc(t[0])}</u>` : ''; }
-      else if (kind === 'S') { const t = topOf(C.sc[r[0]]); sub = t ? `ลูกค้าใช้มากสุด <u>${esc(t[0])}</u>` : ''; }
-      else { const tg = topOf(C.cg[r[0]]), ts = topOf(C.cs[r[0]]); sub = tg ? `เกรด <u>${esc(tg[0])}</u>` + (ts ? ` · Size <u>${esc(ts[0])}</u>` : '') : ''; }
-      return `<div class="rk" data-dk="${kind}" data-dv="${esc(key)}" title="คลิกเพื่อดูรายละเอียด"><span class="no n${i}">${i + 1}</span><div class="rn"><div class="rl"><b>${esc(name)}</b><span class="rsub">${sub}</span></div><div class="bar"><u class="${cls}" style="width:${(r[1] / m * 100).toFixed(0)}%"></u></div></div><div class="rv">${fmt(r[1], 3)}<small>ตัน</small></div></div>`;
-    }).join('');
-  }
+/* 8) ตารางราคา: แถวเล็กลงอีกนิด */
+html body #tab-dashboard table.db-pt { border-spacing: 0 2px; }
+html body #tab-dashboard .db-pt th { padding: 4px 12px; }
+html body #tab-dashboard .db-pt td { padding: 3px 4px; }
+html body #tab-dashboard .db-pt .chg span { padding: 1px 10px; }
+}
 
-  // ---------- แผงรายละเอียด (เลื่อนเข้าจากขวา) ----------
-  const DR_N = [5, 8, 10, 15, 20, 0];   // 0 = ทั้งหมด
-  const DR_TITLE = { G: 'เกรดที่สั่งซื้อมากสุด', S: 'Size ที่สั่งซื้อมากสุด', C: 'ลูกค้าที่ใช้ม้วนมากสุด' };
-  const DR_CLS = { G: 'c1', S: 'c3', C: 'c2' };
-  function drList(rows, cls, n, kindClick, showPct) {
-    const sel = n ? rows.slice(0, n) : rows, tot = rows.reduce((a, r) => a + r[1], 0) || 1, m = (sel[0] && sel[0][1]) || 1;
-    if (!sel.length) return '<div class="db-empty">ไม่มีข้อมูลในช่วงที่เลือก</div>';
-    return sel.map((r, i) => `<div class="dr${kindClick ? ' ck' : ''}"${kindClick ? ` data-dk="${kindClick}" data-dv="${esc(r[0])}"` : ''}><span class="no n${i}">${i + 1}</span><b>${esc(kindClick === 'S' ? 'Size ' + r[0] : r[0])}</b><div class="bar"><u class="${cls}" style="width:${(r[1] / m * 100).toFixed(0)}%"></u></div><div class="drv">${fmt(r[1], 1)}<small> ตัน${showPct ? ' · ' + fmt(r[1] / tot * 100, 0) + '%' : ''}</small></div></div>`).join('');
-  }
-  const ent = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]);
-  function drawerHTML() {
-    const C = S.C, d = S.dr; if (!C || !d) return '';
-    const n = d.n, seg = `<div class="dseg">${DR_N.map(x => `<span class="${(x === n) ? 'on' : ''}" data-dn="${x}">${x ? 'Top ' + x : 'ทั้งหมด'}</span>`).join('')}</div>`;
-    const sufx = S.months.size ? ' · เดือนที่เลือก' : ' · ทั้งปี';
-    const yr = ' · ปี ' + (S.year + 543) + sufx;
-    let title, sub, body;
-    if (!d.key) {   // มุมมองรายการ Top
-      const rows = d.kind === 'G' ? C.allGrade : d.kind === 'S' ? C.allSize : C.allCust;
-      title = 'Top ' + (n ? n + ' ' : '') + DR_TITLE[d.kind]; sub = 'คลิกแถวเพื่อดูรายละเอียด' + yr;
-      body = drList(rows, DR_CLS[d.kind], n, d.kind, false);
-    } else if (d.kind === 'C') {
-      const tot = (C.allCust.find(r => r[0] === d.key) || [0, 0])[1];
-      title = d.key + ' · ใช้เกรดและ Size อะไรมาก'; sub = 'ใช้ม้วนรวม ' + fmt(tot, 3) + ' ตัน' + yr;
-      body = `<div class="dtwo"><div><h4>เกรดที่ใช้</h4>${drList(ent(C.cg[d.key]), 'c1', n, null, true)}</div><div><h4>Size ที่ใช้</h4>${drList(ent(C.cs[d.key]).map(r => ['Size ' + r[0], r[1]]), 'c3', n, null, true)}</div></div>`;
-    } else {
-      const o = d.kind === 'G' ? C.gc[C.gOf(d.key)] : C.sc[d.key], tot0 = d.kind === 'G' ? (C.allGrade.find(r => r[0] === d.key) || [0, 0])[1] : (C.allSize.find(r => r[0] === d.key) || [0, 0])[1];
-      title = (d.kind === 'S' ? 'Size ' : 'เกรด ') + d.key + ' · ลูกค้าที่ใช้ม้วนมากสุด'; sub = 'สั่งซื้อรวม ' + fmt(tot0, 3) + ' ตัน' + yr;
-      body = drList(ent(o), 'c2', n, null, true) + '<div class="dnote">ฝั่งสั่งซื้อมาจากรายงานรับเข้าคลัง ฝั่งลูกค้ามาจากรายงานการใช้ม้วน — ถ้าชื่อเกรดหรือขนาดเขียนไม่ตรงกันจะไม่นับรวม</div>';
-    }
-    return `<div class="dveil" data-dclose="1"></div><aside class="dpanel"><div class="dhead"><div>${d.key && d.from === 'list' ? '<button type="button" class="dback" data-dback="1">‹ กลับ</button>' : ''}<h2>${esc(title)}</h2><p>${esc(sub)}</p></div><button type="button" class="dx" data-dclose="1" aria-label="ปิด">✕</button></div>${seg}<div class="dbody">${body}</div></aside>`;
-  }
-  function openDrawer() {
-    let el = $('dbDrawer'); if (!el) { el = document.createElement('div'); el.id = 'dbDrawer'; $('tab-dashboard').appendChild(el); }
-    el.innerHTML = drawerHTML(); requestAnimationFrame(() => el.classList.add('on'));
-  }
-  function closeDrawer() { const el = $('dbDrawer'); if (el) { el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.innerHTML = ''; }, 220); } S.dr = null; }
+/* ปรับรอบ 2: การ์ด FSC แคบกว่าภาพตัวอย่าง → ย่อวง + ตัวเลขขึ้นบรรทัดใหม่ ไม่ให้หลุดขอบ ; ปุ่มปิดแผง */
+@media screen {
+html body #tab-dashboard .fsc1 { grid-template-columns: 124px minmax(0,1fr); gap: 14px; }
+html body #tab-dashboard .fring { width: 124px; height: 124px; }
+html body #tab-dashboard .fring:before { inset: 13px; }
+html body #tab-dashboard .fring b { font-size: 22px; }
+html body #tab-dashboard .flg > div { display: block; font-size: 13px; line-height: 1.3; }
+html body #tab-dashboard .flg > div > span:first-child { display: block; white-space: nowrap; }
+html body #tab-dashboard .flg > div > span:last-child { display: block; text-align: left; padding-left: 16px; }
+html body #tab-dashboard .flg b { font-size: 15px; } html body #tab-dashboard .flg em { display: inline; margin-left: 6px; }
+html body #tab-dashboard .dx { background: rgba(255,255,255,.18) !important; color: #fff !important; border: 0 !important; }
+html body #tab-dashboard .dx:hover { background: rgba(255,255,255,.32) !important; }
+}
 
-  function priceTable(C) {
-    const n = C.n;
-    const rows = Object.entries(C.priceG).sort((a, b) => b[1].tot - a[1].tot).slice(0, 10);
-    if (!rows.length) return `<div class="db-empty">${C.headerOnly ? 'ต้องรันไฟล์ dashboard.sql ก่อน จึงจะเห็นราคาแยกเกรด' : 'ยังไม่มีข้อมูลราคาในช่วงที่เลือก'}</div>`;
-    const cols = []; for (let i = 0; i < n; i++) if (rows.some(([, o]) => o.byM[i])) cols.push(i);
-    if (n && !S.months.size && !cols.includes(n - 1)) cols.push(n - 1);   // เดือนล่าสุดแสดงเสมอ (ถ้ายังไม่มีราคาแสดง –)
-    const lastCol = cols[cols.length - 1];
-    let h = `<table class="db-pt"><thead><tr><th></th>${cols.map(i => `<th>${TH_M[C.months[i] - 1]}</th>`).join('')}<th>แนวโน้ม</th><th>เทียบเดือนแรก</th></tr></thead><tbody>`;
-    rows.forEach(([g, o]) => {
-      const v = cols.map(i => o.byM[i] ? o.byM[i].a / o.byM[i].kg : null);
-      const have = v.filter(x => x != null), lo = Math.min(...have), hi = Math.max(...have);
-      const firstI = v.findIndex(x => x != null), lastI = v.length - 1 - [...v].reverse().findIndex(x => x != null), curI = cols.length - 1;
-      const ch = have.length > 1 ? v[lastI] - v[firstI] : 0;
-      const col = ch > 0 ? 'var(--db-bad)' : 'var(--db-good)';
-      const pts = have.length > 1 ? v.map((x, i) => x == null ? null : [i * 100 / Math.max(cols.length - 1, 1), 26 - (x - lo) / (hi - lo || 1) * 22]).filter(Boolean) : [];
-      h += `<tr><th>${esc(g)}</th>${v.map((x, i) => `<td class="${x == null ? 'na' : (have.length > 1 && x === lo ? 'mn' : have.length > 1 && x === hi ? 'mx' : '')}${i === curI ? ' cur' : ''}">${x == null ? '–' : x.toFixed(2)}</td>`).join('')}` +
-        `<td class="spk">${pts.length > 1 ? `<svg width="100" height="30"><path d="${smooth(pts)}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/></svg>` : ''}</td>` +
-        `<td class="chg">${have.length > 1 ? `<span class="${ch > 0 ? 'dn' : 'up'}">${ch > 0 ? '▲ +' : ch < 0 ? '▼ ' : ''}${ch.toFixed(2)}</span>` : '–'}</td></tr>`;
-    });
-    return h + '</tbody></table>';
-  }
+/* ปรับรอบ 3: ตารางผู้ขายแยกเกรด — ขนาด/ข้อมูลเท่าเดิม แต่โทนสีแบบตารางหน้า "ใช้ม้วนรายเดือน" */
+@media screen {
+#tab-dashboard { --gs-tint: #e3efff; --gs-tintc: #1d63e0; --gs-all: #d3e4ff; --gs-vl: #e1eaf7; }
+:root[data-theme="dark"] #tab-dashboard { --gs-tint: rgba(77,141,255,.16); --gs-tintc: #8fb8ff; --gs-all: rgba(77,141,255,.26); --gs-vl: rgba(130,170,255,.16); }
+html body #tab-dashboard .gs-t th { background: linear-gradient(90deg,#0d47a8,#1677ff) !important; border-right: 1px solid rgba(255,255,255,.28); }
+html body #tab-dashboard .gs-t th:last-child { background: linear-gradient(90deg,#0d47a8,#1677ff) !important; border-right: 0; }
+html body #tab-dashboard .gs-t td { border-right: 1px solid var(--gs-vl); border-bottom: 1px solid var(--gs-vl); }
+html body #tab-dashboard .gs-t td:last-child { border-right: 0; }
+html body #tab-dashboard .gs-t tbody tr td { background: var(--db-card); }
+html body #tab-dashboard .gs-t tbody tr:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tbody td.gs-g { background: var(--gs-tint) !important; color: var(--gs-tintc); font-weight: 700; }
+html body #tab-dashboard .gs-t tbody td:nth-last-child(3) { background: var(--gs-tint) !important; }
+html body #tab-dashboard .gs-t tbody td:nth-last-child(3) b { color: var(--gs-tintc); }
+html body #tab-dashboard .gs-t tr.gs-sub td, html body #tab-dashboard .gs-t tr.gs-sub:nth-child(even) td { background: var(--db-card); font-weight: 600; }
+html body #tab-dashboard .gs-t tr.gs-sub:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tr.gs-sub td.gs-g, html body #tab-dashboard .gs-t tr.gs-sub td:nth-last-child(3) { background: var(--gs-tint) !important; }
+html body #tab-dashboard .gs-t tr.gs-sub:not(.gs-click) td, html body #tab-dashboard .gs-t tr.gs-all td { background: var(--gs-all) !important; font-weight: 800; }
+html body #tab-dashboard .gs-tabs span { background: var(--db-card); border-color: #cfe0fb; color: #1d63e0; }
+:root[data-theme="dark"] #tab-dashboard .gs-tabs span { background: var(--db-chip); border-color: var(--db-grid); color: var(--db-chipc); }
+html body #tab-dashboard .gs-tabs span.on { background: linear-gradient(90deg,#0d47a8,#1677ff); color: #fff; border-color: transparent; }
+}
 
-  // ---------- วาดหน้า ----------
-  function kpi(cls, icon, title, val, sub, arr, color) {
-    return `<div class="k ${cls}" style="${color ? '--c:' + color : ''}"><div class="kh"><div class="kic">${icon}</div><div class="kt">${title}</div></div><div class="kv">${val}<small>ตัน</small></div><div class="ks">${sub}</div><div class="ksp">${spark(arr, cls === 'a' || cls === 'b' ? '#fff' : color)}</div></div>`;
-  }
-  const icn = p => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
-  const IC_BOX = icn('<circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2.5 3.5h2.7l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.5 8H6.2"/>');
-  const IC_FAC = icn('<path d="M3 20V9l5 3V9l5 3V6h3l1 14z"/><path d="M3 20h18"/><path d="M8 16h1M12 16h1M16 16h1"/>');
-  const IC_CLK = icn('<path d="M2 6.5h11V17H2z"/><path d="M13 9.5h4l3 3.2V17h-7"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="16.5" cy="18" r="1.8"/>');
+/* ปรับรอบ 4: ตารางเกรดไม่ให้มีเส้น/แถบตอนชี้เมาส์ (ยกเลิกเอฟเฟกต์ hover กลางของเว็บเฉพาะใน Dashboard) · การ์ด FSC จัดเรียงตามขนาดจริง */
+@media screen {
+html body #tab-dashboard table tbody tr:hover > td, html body #tab-dashboard table tbody tr:hover > td:first-child { box-shadow: none !important; }
+html body #tab-dashboard .gs-t tbody tr.gs-click:hover > td:first-child { border-left: 0; }
 
-  // ---------- สัดส่วนผู้ขายแยกเกรดแกรม (จากรายงานรับม้วนเข้าคลัง) ----------
-  const GS_TABS = [['ALL', 'ภาพรวมเกรด'], ['CA', 'CA'], ['KA', 'KA'], ['KI', 'KI'], ['KK', 'KK'], ['KW', 'KW'], ['FSC', 'FSC']];
-  const famOf = g => { const m = String(g || '').match(/^([A-Za-z]+)/); const p = m ? m[1].toUpperCase() : ''; if (p.includes('F')) return 'FSC'; return ['CA', 'KA', 'KI', 'KK', 'KW'].includes(p) ? p : 'อื่นๆ'; };
-  const gsV = (o, s) => (o && o[s]) || { n: 0, kg: 0 };
-  function gradeCard(C) {
-    if (!C.useR) return '';
-    const sups = C.sups, tab = S.gtab;
-    const fams = {}; Object.keys(C.sg).forEach(g => { (fams[famOf(g)] = fams[famOf(g)] || []).push(g); });
-    const tabs = GS_TABS.concat(fams['อื่นๆ'] ? [['อื่นๆ', 'อื่นๆ']] : []);
-    const sumOf = gs => { const o = {}; sups.forEach(s => { o[s] = { n: 0, kg: 0 }; }); gs.forEach(g => sups.forEach(s => { const v = gsV(C.sg[g], s); o[s].n += v.n; o[s].kg += v.kg; })); return o; };
-    const totOf = o => sups.reduce((a, s) => { a.n += o[s].n; a.kg += o[s].kg; return a; }, { n: 0, kg: 0 });
-    const leader = o => { let b = '', m = 0; sups.forEach(s => { if (o[s].kg > m) { m = o[s].kg; b = s; } }); return b; };
-    const cell = (v, bold) => v.n ? `<td class="${bold ? 'gs-b' : ''}"><b>${fmt(v.kg / 1000, 3)}</b> <small>ตัน</small><div class="gs-r">${v.n.toLocaleString()} ม้วน</div></td>` : '<td class="gs-nil">–</td>';
-    const bar = (o, t) => `<div class="gs-bar">${sups.map(s => o[s].kg ? `<i style="width:${o[s].kg / (t.kg || 1) * 100}%;background:${supCol(s)}"></i>` : '').join('')}</div>`;
-    const chip = s => s ? `<span class="gs-chip" style="border-color:${supCol(s)};background:${supBg(s)}">${esc(s)}</span>` : '–';
-    const row = (name, o, sub, cls) => {
-      const t = totOf(o), ld = leader(o);
-      return `<tr class="${cls || ''}"><td class="gs-g">${name}</td>${sups.map(s => cell(o[s], s === ld)).join('')}${cell(t, true)}<td class="gs-bc">${bar(o, t)}${sub ? `<div class="gs-pc">${sups.map(s => esc(s) + ' ' + (t.kg ? Math.round(o[s].kg / t.kg * 100) : 0) + '%').join(' · ')}</div>` : ''}</td><td>${chip(ld)}</td></tr>`;
-    };
-    const head = `<thead><tr><th class="gs-gh">${tab === 'ALL' ? 'กลุ่มเกรด' : 'เกรดแกรม'}</th>${sups.map(s => `<th><i style="background:${supCol(s)}"></i> ${esc(s)}</th>`).join('')}<th>รวม</th><th>สัดส่วนผู้ขาย</th><th>สั่งซื้อมากที่สุด</th></tr></thead>`;
-    let body = '', kpis = '';
-    if (tab === 'ALL') {
-      const order = ['CA', 'KA', 'KI', 'KK', 'KW', 'FSC', 'อื่นๆ'].filter(f => fams[f]);
-      body = order.map(f => row('▸ ' + (f === 'FSC' ? 'FSC (เกรดที่มี F)' : f), sumOf(fams[f]), true, 'gs-sub gs-click" data-gt="' + esc(f))).join('')
-        + row('รวมทุกเกรด', sumOf(Object.keys(C.sg)), true, 'gs-all');
-    } else {
-      const gs = (fams[tab] || []).slice().sort();
-      if (!gs.length) body = `<tr><td colspan="${sups.length + 4}" class="gs-empty">ไม่มีข้อมูลรับเข้าของกลุ่ม ${esc(tab)} ในช่วงที่เลือก</td></tr>`;
-      else {
-        const all = sumOf(gs), T = totOf(all);
-        kpis = `<div class="gs-kp"><div class="gs-k0"><div>รวมเกรด ${esc(tab)}${S.months.size ? '' : ' ทั้งปี'}</div><b>${fmt(T.kg / 1000, 3)} <small>ตัน</small></b><div>${T.n.toLocaleString()} ม้วน · ${gs.length} เกรดแกรม</div></div>`
-          + sups.map(s => `<div class="gs-k" style="border-left-color:${supCol(s)}"><div><i style="background:${supCol(s)}"></i> ${esc(s)}</div><b>${fmt(all[s].kg / 1000, 3)} <small>ตัน</small></b><div>${all[s].n.toLocaleString()} ม้วน · ${T.kg ? fmt(all[s].kg / T.kg * 100, 1) : '0.0'}%</div></div>`).join('') + '</div>';
-        body = gs.map(g => { const o = {}; sups.forEach(s => { o[s] = gsV(C.sg[g], s); }); return row(esc(g), o, true); }).join('') + row('รวมเกรด ' + esc(tab), all, true, 'gs-sub');
-      }
-    }
-    return `<div class="card" id="dbGradeCard"><div class="ch"><h3>สัดส่วนผู้ขายแยกเกรดแกรม</h3><div class="gs-tabs">${tabs.map(([k, t]) => `<span class="${tab === k ? 'on' : ''}" data-gt="${esc(k)}">${esc(t)}</span>`).join('')}</div></div>`
-      + (tab === 'ALL' ? '<div class="gs-hint">รวมตามกลุ่มเกรด · คลิกที่แถวหรือแท็บด้านบนเพื่อดูแยกเป็นเกรดแกรม</div>' : '') + kpis
-      + `<div class="gs-wrap"><table class="gs-t">${head}<tbody>${body}</tbody></table></div></div>`;
-  }
-
-  function render() {
-    const root = $('dbBody'); if (!root || !S.data) return;
-    const C = compute();
-    const buyAll = sum(C.buyTot), prodAll = sum(C.prod);
-    const supTot = C.sups.map(s => sum(C.buy[s]));
-    const supCards = C.sups.slice(0, 3).map((s, i) => kpi('s', IC_CLK, '<b class="sn">' + esc(s) + '</b><span>สั่งซื้อ' + (S.months.size ? '' : ' ทั้งปี') + '</span>', fmt(supTot[i], 3), (buyAll > 0 ? fmt(supTot[i] / buyAll * 100, 2) : '0.00') + '% ของยอดสั่งซื้อ', C.buy[s], supCol(s))).join('');
-    const fscB = buyAll > 0 ? sum(C.buyFsc) / buyAll * 100 : 0, fscP = prodAll > 0 ? sum(C.prodFsc) / prodAll * 100 : 0;
-    const suffix = S.months.size ? '' : 'ทั้งปี';
-    const supLeg = C.sups.map(s => `<span><i style="background:${supCol(s)}"></i>${esc(s)}</span>`).join('');
-    S.C = C;
-    if (S.dr && $('dbDrawer')) $('dbDrawer').innerHTML = drawerHTML();
-    const fscBt = sum(C.buyFsc), fscPt = sum(C.prodFsc);
-    const sm = (t, r) => `<small class="fsub">${fmt(t, 3)} ตัน${r != null ? ' · ' + r.toLocaleString() + ' ม้วน' : ''}</small>`;
-    const fscSupLine = C.useR && buyAll > 0 ? `<div class="fsup"><span>FSC แยกผู้ขาย</span><span>${C.sups.map(s => { const t = C.supTot[s] ? C.supTot[s].kg : 0, f = C.supFscT[s] ? C.supFscT[s].kg : 0; return `<b style="color:${supCol(s)}">${esc(s)}</b> ${t > 0 ? fmt(f / t * 100, 1) : '0.0'}%`; }).join(' · ')}</span></div>` : '';
-    const note = S.notice.length ? `<div class="db-note">⚠️ ${S.notice.map(esc).join('<br>')}</div>` : '';
-    const diffAll = buyAll - prodAll;
-
-    root.innerHTML = note + `
-      <div class="kp">
-        ${kpi('a', IC_BOX, 'สั่งซื้อรวม' + suffix, fmt(buyAll, 3), (C.useR ? 'รับเข้าคลัง ' + C.rcvRolls.toLocaleString() + ' ม้วน · ' + C.rcvDocs.toLocaleString() + ' ใบรับ' : 'PO ที่ Saved แล้ว ' + C.poCount.toLocaleString() + ' ใบ'), C.buyTot)}
-        ${kpi('b', IC_FAC, 'ใช้ม้วนรวม' + suffix, fmt(prodAll, 3), 'ผลต่าง (สั่งซื้อ − ใช้ม้วน) ' + (diffAll >= 0 ? '+' : '') + fmt(diffAll, 3) + ' ตัน', C.prod)}
-        ${supCards}
-      </div>
-      <div class="g g2">
-        <div class="card"><div class="ch"><h3>สั่งซื้อ เทียบ ใช้ม้วน รายเดือน (ตัน)</h3><div class="lg"><span><i style="background:var(--db-a)"></i>สั่งซื้อ</span><span><i style="background:var(--db-b)"></i>ใช้ม้วน</span></div></div>${lineChart(C)}<div class="lnote"><b>ผลต่าง</b> = สั่งซื้อ − ใช้ม้วน · <span class="neg">ค่าติดลบ</span> = ใช้ม้วนมากกว่าที่สั่งซื้อ (ต้องใช้จากสต็อกเดิม) · <span class="pos">ค่าบวก</span> = สั่งซื้อมากกว่าที่ใช้ (สต็อกเพิ่มขึ้น)</div></div>
-        <div class="card fsc"><div class="ch"><h3>สัดส่วน FSC (สั่งซื้อ)</h3></div>
-          <div class="fsc1"><div class="fring" style="--p:${Math.max(0, Math.min(100, fscB)).toFixed(2)}"><div><b>${fmt(fscB, 2)}%</b><small>เป็น FSC</small></div></div>
-            <div class="flg"><div><span><i class="fy"></i>FSC</span><span><b>${fmt(fscBt, 3)} ตัน</b>${C.useR ? `<em>${C.fscRolls.toLocaleString()} ม้วน</em>` : ''}</span></div>
-              <div><span><i class="fn"></i>Non-FSC</span><span><b>${fmt(buyAll - fscBt, 3)} ตัน</b>${C.useR ? `<em>${(C.rcvRolls - C.fscRolls).toLocaleString()} ม้วน</em>` : ''}</span></div></div></div>
-          ${C.useR && buyAll > 0 ? `<div class="fsb"><div class="fsbh">สัดส่วน FSC แยกผู้ขาย</div>${C.sups.map(s => { const t = C.supTot[s] ? C.supTot[s].kg : 0, f = C.supFscT[s] ? C.supFscT[s].kg : 0, p = t > 0 ? f / t * 100 : 0; return `<div class="fsr"><b style="color:${supCol(s)}">${esc(s)}</b><div class="ft"><i style="width:${p.toFixed(1)}%;background:${supCol(s)}"></i></div><b>${fmt(p, 1)}%</b></div>`; }).join('')}</div>` : ''}</div>
-      </div>
-      <div class="g g2">
-        <div class="card"><div class="ch"><h3>สั่งซื้อรายเดือน แยกผู้ขาย (ตัน)</h3><div class="lg">${supLeg}</div></div>${barChart(C)}</div>
-        <div class="card"><div class="ch"><h3>สัดส่วนผู้ขาย${suffix}</h3></div><div class="dwrap">${donut(C)}</div></div>
-      </div>
-      ${gradeCard(C)}
-      <div class="g g3">
-        <div class="card"><div class="ch"><h3>Top 5 เกรดที่สั่งซื้อมากสุด</h3><button type="button" class="dall" data-dall="G">ดูทั้งหมด ›</button></div>${rank(C.topGrade, 'c1', 'G', C)}</div>
-        <div class="card"><div class="ch"><h3>Top 5 Size ที่สั่งซื้อมากสุด</h3><button type="button" class="dall" data-dall="S">ดูทั้งหมด ›</button></div>${rank(C.topSize, 'c3', 'S', C)}</div>
-        <div class="card"><div class="ch"><h3>Top 5 ลูกค้าที่ใช้ม้วนมากสุด</h3><button type="button" class="dall" data-dall="C">ดูทั้งหมด ›</button></div>${rank(C.topCust, 'c2', 'C', C)}</div>
-      </div>
-      <div class="card"><div class="ch"><h3>เปรียบเทียบราคาเกรด-แกรม ทุกเดือน (บาท/กก.)</h3><div class="lg"><span class="g1">● ถูกสุดในช่วง</span><span class="g2">● แพงสุดในช่วง</span><span>คอลัมน์เข้ม = เดือนล่าสุดที่มีราคา</span></div></div>${priceTable(C)}</div>`;
-  }
-
-  // ---------- ตัวกรอง ----------
-  function renderFilters() {
-    const cy = new Date().getFullYear();
-    const ys = []; for (let y = cy + 1; y >= cy - 5; y--) ys.push(y);
-    const yearSel = $('dbYear');
-    if (yearSel) yearSel.innerHTML = ys.map(y => `<option value="${y}"${y === S.year ? ' selected' : ''}>${y + 543}</option>`).join('');
-    const mo = $('dbMonths');
-    if (mo) mo.innerHTML = `<span class="${S.months.size ? '' : 'on'}" data-m="0">ทั้งหมด</span>` + TH_M.map((m, i) => `<span class="${S.months.has(i + 1) ? 'on' : ''}" data-m="${i + 1}">${m}</span>`).join('');
-    const pos = S.data ? S.data.pos : [];
-    const sups = S.data && Array.isArray(S.data.rcv) ? [...new Set(S.data.rcv.map(r => supN(r.supplier)).filter(x => x && x !== '-'))].sort() : [...new Set(pos.map(p => p.sup).filter(Boolean))].sort();
-    const ss = $('dbSup');
-    if (ss) ss.innerHTML = '<option value="ALL">ทั้งหมด</option>' + sups.map(s => `<option value="${esc(s)}"${s === S.sup ? ' selected' : ''}>${esc(s)}</option>`).join('');
-    // ให้ dropdown สวยเหมือนหน้าอื่น (ถ้ามีตัวช่วย)
-    if (typeof window.enhanceSelect === 'function') { try { [yearSel, ss].forEach(el => { if (el) { const w = el.closest('.dd'); if (!w) window.enhanceSelect(el); } }); } catch (e) { } }
-  }
-
-  async function load(force) {
-    if (S.loading) return;
-    if (!force && S.data && S.loadedYear === S.year) { render(); return; }
-    S.loading = true;
-    const body = $('dbBody'); if (body) body.innerHTML = '<div class="db-loading">⏳ กำลังโหลดข้อมูล Dashboard…</div>';
-    try {
-      if (typeof window.ensureFreshSession === 'function') await window.ensureFreshSession();
-      const r = await fetchAll(S.year);
-      S.data = { pos: r.pos, usage: r.usage, rcv: r.rcv, det: r.det || [] }; S.notice = r.notice; S.loadedYear = S.year; S.updated = new Date();
-      const up = $('dbUpdated');
-      if (up) up.textContent = 'ข้อมูลล่าสุด · ' + S.updated.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + S.updated.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-      renderFilters(); render();
-    } catch (e) {
-      console.error('[dashboard]', e);
-      if (body) body.innerHTML = `<div class="db-note">❌ โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)} <button type="button" class="db-retry" id="dbRetry">🔄 ลองใหม่</button></div>`;
-      const rb = $('dbRetry'); if (rb) rb.onclick = () => load(true);
-    } finally { S.loading = false; }
-  }
-
-  function bind() {
-    const root = $('tab-dashboard'); if (!root || root.dataset.bound) return; root.dataset.bound = '1';
-    $('dbYear').addEventListener('change', e => { S.year = Number(e.target.value); S.months.clear(); S.sup = 'ALL'; renderFilters(); load(true); });
-    $('dbSup').addEventListener('change', e => { S.sup = e.target.value; render(); });
-    $('dbMonths').addEventListener('click', e => {
-      const t = e.target.closest('[data-m]'); if (!t) return; const m = Number(t.dataset.m);
-      if (!m) S.months.clear(); else if (S.months.has(m)) S.months.delete(m); else S.months.add(m);
-      renderFilters(); render();
-    });
-    root.addEventListener('click', e => {
-      const t = e.target.closest && e.target.closest('#dbGradeCard [data-gt]'); if (!t || !S.C) return;
-      S.gtab = t.dataset.gt; const old = $('dbGradeCard'); if (!old) return;
-      const tmp = document.createElement('div'); tmp.innerHTML = gradeCard(S.C); if (tmp.firstElementChild) old.replaceWith(tmp.firstElementChild);
-    });
-    root.addEventListener('click', e => {   // แผงรายละเอียด
-      const t = e.target; if (!t.closest) return;
-      const all = t.closest('[data-dall]'), card = t.closest('.rk[data-dk]'), row = t.closest('#dbDrawer .dr.ck'), dn = t.closest('#dbDrawer [data-dn]');
-      if (all) { S.dr = { kind: all.dataset.dall, key: null, n: 10, from: 'list' }; openDrawer(); }
-      else if (card) { S.dr = { kind: card.dataset.dk, key: card.dataset.dv, n: card.dataset.dk === 'C' ? 8 : 10, from: 'card' }; openDrawer(); }
-      else if (row) { S.dr = { kind: row.dataset.dk, key: row.dataset.dv, n: S.dr.kind === 'C' ? 8 : 10, from: 'list' }; openDrawer(); }
-      else if (dn) { S.dr.n = Number(dn.dataset.dn); const el = $('dbDrawer'); el.innerHTML = drawerHTML(); }
-      else if (t.closest('[data-dback]')) { S.dr = { kind: S.dr.kind, key: null, n: 10, from: 'list' }; $('dbDrawer').innerHTML = drawerHTML(); }
-      else if (t.closest('[data-dclose]')) closeDrawer();
-    });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.dr) closeDrawer(); });
-    $('dbRefresh').onclick = () => load(true);
-    $('dbImg').onclick = exportImage;
-    // ป้ายบอกค่าเมื่อชี้เมาส์ที่กราฟ
-    const tip = document.createElement('div'); tip.id = 'dbTip'; document.body.appendChild(tip);
-    root.addEventListener('mousemove', e => {
-      const h = e.target.closest && e.target.closest('[data-tip]');
-      if (!h) { tip.style.display = 'none'; return; }
-      tip.innerHTML = h.getAttribute('data-tip'); tip.style.display = 'block';
-      const w = tip.offsetWidth, x = Math.min(e.clientX + 16, window.innerWidth - w - 10);
-      tip.style.left = x + 'px'; tip.style.top = Math.max(e.clientY - tip.offsetHeight - 12, 8) + 'px';
-    });
-    root.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
-  }
-
-  // ---------- Export เป็นรูปภาพ (ทั้งหน้าต่าง) ----------
-  function loadLib() {
-    return new Promise((res, rej) => {
-      if (window.htmlToImage) return res();
-      const sc = document.createElement('script');
-      sc.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
-      sc.onload = () => window.htmlToImage ? res() : rej(new Error('โหลดตัวสร้างรูปไม่สำเร็จ'));
-      sc.onerror = () => rej(new Error('โหลดตัวสร้างรูปไม่สำเร็จ (ตรวจอินเทอร์เน็ต)'));
-      document.head.appendChild(sc);
-    });
-  }
-  async function exportImage() {
-    const btn = $('dbImg'), node = $('tab-dashboard'); if (!btn || !node) return;
-    const old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ กำลังสร้างรูป…';
-    try {
-      await loadLib();
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const PAD = 32, w = node.offsetWidth, h = node.offsetHeight;   // เว้นขอบรอบรูป ไม่ให้เนื้อหาชิดขอบ
-      const url = await window.htmlToImage.toPng(node, {
-        pixelRatio: 2, cacheBust: true, backgroundColor: dark ? '#060c22' : '#eaf1fd',
-        width: w + PAD * 2, height: h + PAD * 2,
-        style: { boxSizing: 'content-box', width: w + 'px', margin: '0', padding: PAD + 'px', transform: 'none' },
-        filter: n => !(n.classList && (n.classList.contains('db-btns') || n.id === 'dbTip'))
-      });
-      const a = document.createElement('a');
-      const d = new Date(), pad = x => String(x).padStart(2, '0');
-      a.download = 'Dashboard_PaperRoll_' + S.year + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.png';
-      a.href = url; document.body.appendChild(a); a.click(); a.remove();
-      if (typeof showToast === 'function') showToast('✅ บันทึกรูป Dashboard แล้ว', 'ok', 2500);
-    } catch (e) {
-      console.error('[dashboard] export image', e);
-      if (typeof showToast === 'function') showToast('❌ สร้างรูปไม่สำเร็จ: ' + (e.message || e), 'err', 4000); else alert('สร้างรูปไม่สำเร็จ: ' + (e.message || e));
-    } finally { btn.disabled = false; btn.textContent = old; }
-  }
-
-  window.initDashboardTab = function () { bind(); renderFilters(); load(false); };
-})();
+html body #tab-dashboard .fsc1 { display: block; margin-top: 2px; }
+html body #tab-dashboard .fring { width: 150px; height: 150px; margin: 4px auto 14px; }
+html body #tab-dashboard .fring:before { inset: 15px; }
+html body #tab-dashboard .fring b { font-size: 26px; }
+html body #tab-dashboard .flg { gap: 8px; }
+html body #tab-dashboard .flg > div { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 0 10px; padding: 9px 12px; border-radius: 12px; background: var(--db-cell); border: 1px solid var(--db-grid); font-size: 14px; }
+html body #tab-dashboard .flg > div > span:first-child { display: flex; align-items: center; white-space: nowrap; grid-row: auto; font-weight: 700; }
+html body #tab-dashboard .flg > div > span:last-child { display: block; text-align: right; padding-left: 0; }
+html body #tab-dashboard .flg b { font-size: 15px; font-weight: 800; } html body #tab-dashboard .flg em { display: block; margin: 0; font-size: 12px; }
+html body #tab-dashboard .fsb { margin-top: 12px; padding-top: 0; border-top: 0; }
+}
