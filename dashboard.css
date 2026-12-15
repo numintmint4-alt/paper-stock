@@ -392,3 +392,17 @@ html body #tab-dashboard .flg > div > span:last-child { display: block; text-ali
 html body #tab-dashboard .flg b { font-size: 15px; font-weight: 800; } html body #tab-dashboard .flg em { display: block; margin: 0; font-size: 12px; }
 html body #tab-dashboard .fsb { margin-top: 12px; padding-top: 0; border-top: 0; }
 }
+
+/* FSC: ครึ่งวงแบบเดียวกับ "สัดส่วนผู้ขาย" */
+@media screen {
+html body #tab-dashboard .fgauge { margin: 2px 4px 8px; }
+html body #tab-dashboard .fgauge .db-dt2 { font-size: 26px; }
+html body #tab-dashboard .fgauge .db-dt1 { font-size: 14px; }
+}
+
+/* ตอน Export รูป: ปิดแถบลอย และให้ชื่อ/รายละเอียดใน Top 5 แสดงครบ (ขึ้นบรรทัดใหม่แทนการตัดด้วย ...) */
+html body #tab-dashboard.db-exporting .db-sticky { position: static !important; background: none !important; padding-top: 0 !important; margin-top: 0 !important; }
+html body #tab-dashboard.db-exporting .rk .rl { flex-wrap: wrap; row-gap: 1px; }
+html body #tab-dashboard.db-exporting .rk .rn b { overflow: visible; text-overflow: clip; white-space: nowrap; }
+html body #tab-dashboard.db-exporting .rk .rsub { white-space: normal; overflow: visible; text-overflow: clip; flex-basis: 100%; }
+html body #tab-dashboard.db-exporting .dall { display: none !important; }
