@@ -66,7 +66,8 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-ks.dk { opacity: .9; }
 
 /* การ์ดทั่วไป + Stock */
-#tab-wdash .wd-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+#tab-wdash .wd-grid { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 16px; }
+#tab-wdash .wd-s4 { grid-column: span 4; } #tab-wdash .wd-s6 { grid-column: span 6; } #tab-wdash .wd-s8 { grid-column: span 8; }
 #tab-wdash .wd-card { background: var(--wd-card); border: var(--wd-bd); border-radius: 20px; padding: 16px 20px; box-shadow: var(--wd-sh); backdrop-filter: blur(8px); }
 #tab-wdash .wd-card h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--wd-text); padding-left: 10px; position: relative; }
 #tab-wdash .wd-card h3:before { content: ''; position: absolute; left: 0; top: 2px; bottom: 2px; width: 4px; border-radius: 4px; background: linear-gradient(#ff8a1f,#ec4899,#a855f7); }
@@ -85,5 +86,39 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-chips span { display: block; font-size: 12px; color: var(--wd-sub); font-weight: 700; }
 #tab-wdash .wd-chips b { font-size: 16px; color: var(--wd-yel); }
 #tab-wdash .wd-loading, #tab-wdash .wd-empty { padding: 30px; text-align: center; color: var(--wd-sub); }
-@media (max-width: 1200px) { #tab-wdash .wd-kp { grid-template-columns: repeat(3,minmax(0,1fr)); } #tab-wdash .wd-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) { #tab-wdash .wd-kp { grid-template-columns: repeat(3,minmax(0,1fr)); } #tab-wdash .wd-s4, #tab-wdash .wd-s6, #tab-wdash .wd-s8 { grid-column: span 12; } }
+
+/* กราฟ / เส้นเวลา / สูญเสีย */
+#tab-wdash .wd-svg { width: 100%; height: auto; display: block; }
+#tab-wdash .wd-gl { stroke: var(--wd-track); stroke-width: 1; }
+#tab-wdash .wd-ax { fill: var(--wd-sub); font-size: 10px; }
+#tab-wdash .wd-tl { fill: var(--wd-text); font-size: 12px; font-weight: 800; }
+#tab-wdash .wd-dl { fill: var(--wd-text); font-size: 11px; font-weight: 800; }
+#tab-wdash .wd-bp { fill: #b9b3e0; opacity: .32; }
+#tab-wdash .wd-bc { fill: url(#wdG); }
+#tab-wdash .wd-bc.sel { stroke: var(--wd-text); stroke-width: 2; }
+#tab-wdash .wd-bl { fill: var(--wd-text); font-size: 8px; font-weight: 800; }
+#tab-wdash .wd-bl.p { fill: var(--wd-sub); font-weight: 600; opacity: .8; }
+#tab-wdash .wd-hit { fill: transparent; cursor: pointer; }
+#tab-wdash .wd-hit:hover { fill: rgba(168,85,247,.10); }
+#tab-wdash .wd-lg { float: right; font-size: 12px; font-weight: 700; color: var(--wd-sub); display: inline-flex; gap: 6px; align-items: center; }
+#tab-wdash .wd-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
+#tab-wdash .wd-ms { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 10px; }
+#tab-wdash .wd-m { border-radius: 14px; padding: 8px 14px; color: #fff; }
+#tab-wdash .wd-m b { display: block; font-size: 20px; font-weight: 800; }
+#tab-wdash .wd-m span { display: block; font-size: 12px; opacity: .95; }
+#tab-wdash .wd-m em { display: block; font-size: 11px; font-style: normal; opacity: .85; margin-top: 2px; }
+#tab-wdash .wd-m.b { background: linear-gradient(135deg,#22d3ee,#2563eb); }
+#tab-wdash .wd-m.p { background: linear-gradient(135deg,#ec4899,#8b5cf6); }
+#tab-wdash .wd-m.y { background: linear-gradient(135deg,#fde047,#f59e0b); color: #5a3000; }
+#tab-wdash .wd-big.o { background: linear-gradient(90deg,#ff8a1f,#ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#tab-wdash .wd-stk { display: flex; height: 26px; border-radius: 99px; overflow: hidden; background: var(--wd-track); }
+#tab-wdash .wd-stk.thin { height: 10px; }
+#tab-wdash .wd-stk i { display: block; height: 100%; }
+#tab-wdash .wd-cap { font-size: 12px; color: var(--wd-sub); margin: 10px 0 4px; font-weight: 700; }
+#tab-wdash .wd-lgd { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 12.5px; color: var(--wd-text); }
+#tab-wdash .wd-lgd i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+#tab-wdash .wd-lgd em { font-style: normal; color: var(--wd-sub); font-size: 11.5px; margin-left: 4px; }
+#tab-wdash .wd-tot { display: flex; justify-content: space-between; margin-top: 12px; background: var(--wd-cell); border-radius: 12px; padding: 8px 14px; font-weight: 800; }
+#tab-wdash .wd-tot b { color: var(--wd-yel); }
 }
