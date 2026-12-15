@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="theme3.css">
 <link rel="stylesheet" href="tables.css">
 <link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="wdash.css">
 <link rel="stylesheet" href="fifo.css">
 <link rel="stylesheet" href="idle.css">
 <link rel="stylesheet" href="usage-check.css">
@@ -110,6 +111,24 @@
       </div>
       </div>
       <div id="dbBody"><div class="db-loading">⏳ กำลังโหลดข้อมูล Dashboard…</div></div>
+    </div>
+
+    <div id="tab-wdash" class="hidden">
+      <div class="wd-sticky">
+      <section class="wd-hero">
+        <span class="wd-tag"><i></i><span id="wdUpdated">กำลังโหลดข้อมูล…</span></span>
+        <h1>Dashboard : <span>Paper Roll Stock Management</span></h1>
+        <p>ภาพรวมคลังม้วนกระดาษ · ข้อมูลจากบันทึกข้อมูลประจำวัน</p>
+        <div class="wd-btns"><button type="button" id="wdRefresh">⟳ รีเฟรช</button></div>
+      </section>
+      <div class="wd-filt">
+        <span class="wd-seg"><button type="button" class="on">รายเดือน</button><button type="button" disabled title="เร็ว ๆ นี้">รายปี</button></span>
+        <span>ปี</span><select id="wdYear"></select>
+        <span>เดือน</span><div class="wd-mo" id="wdMonths"></div>
+        <span>ณ วันที่</span><select id="wdDay"></select>
+      </div>
+      </div>
+      <div id="wdBody"><div class="wd-loading">⏳ กำลังโหลดข้อมูล…</div></div>
     </div>
 
     <div id="tab-matrix" class="hidden">
@@ -1458,6 +1477,7 @@
 <script src="usage-check.js"></script>
 <script src="daily.js"></script>
 <script src="dashboard.js"></script>
+<script src="wdash.js"></script>
 <script src="fifo.js"></script>
 <script src="idle.js"></script>
 <script src="rollin.js"></script>
