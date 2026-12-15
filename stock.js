@@ -21,6 +21,7 @@ const STOCK_STATUS_LABELS = {
 };
 
 let stockCache = [];
+let stockLastMeta = null;   // เก็บวันที่/เงื่อนไขตัวกรองของรายงานที่แสดงอยู่ (ใช้ตอนบันทึก PDF)
 
 function showSuccessModal(message) {
   let modal = document.getElementById('successModal');
@@ -356,6 +357,8 @@ async function renderStockMatrix() {
   const statusLabel = stockSelectedStatuses.length
     ? ` · ${stockSelectedStatuses.map(s => STOCK_STATUS_LABELS[s]).join(', ')}`
     : '';
+
+  stockLastMeta = { iso: stockDate, dateThai, sub: (custLabel + locLabel + statusLabel).replace(/^ · /, '').replace(/[✅♻️⏳\uFE0F]/g, '').replace(/\s+/g, ' ').trim() };
 
   $('stockReportTitle').innerHTML = `
     รายงาน Stock คงเหลือ ม้วนกระดาษ<br>
@@ -702,4 +705,105 @@ function importStock(ev) {
   };
   reader.readAsArrayBuffer(f);
   ev.target.value = '';
+}
+
+/* =====================================================================
+   บันทึกเป็น PDF — แบบฟอร์ม "รายงานสต๊อกลูกกระดาษ" (เลขเอกสารตั้งที่ config.js → docNo.stockReport)
+   แสดงเฉพาะ ม้วนเต็ม (เกรด/ไซส์ที่ไม่มีม้วนเต็มจะไม่แสดง) ตามแบบฟอร์มเดิม
+   ===================================================================== */
+async function saveStockPDF() {
+  if (!stockCache || !stockCache.length || !stockLastMeta) { alert('กรุณากด "ค้นหา" เพื่อแสดงรายงานก่อน แล้วจึงบันทึกเป็น PDF'); return; }
+  const cfg = window.APP_CONFIG || {};
+  const docNo = (cfg.docNo && cfg.docNo.stockReport) || '';
+  const company = cfg.companyName || 'บริษัท เอสแอนด์ดี อินดัสทรี จำกัด';
+
+  const cells = {}, rowTot = {}, colTot = {};
+  stockCache.forEach(r => {
+    const f = Number(r.full_count) || 0;
+    if (f <= 0) return;
+    const rk = r.gradegram || r.grade, sz = r.width;
+    cells[rk + '|' + sz] = (cells[rk + '|' + sz] || 0) + f;
+    rowTot[rk] = (rowTot[rk] || 0) + f;
+    colTot[sz] = (colTot[sz] || 0) + f;
+  });
+  const rowKeys = Object.keys(rowTot).sort();
+  const colKeys = Object.keys(colTot).sort((a, b) => a - b);
+  if (!rowKeys.length) { alert('ไม่มีม้วนเต็มในเงื่อนไขที่เลือก จึงไม่มีข้อมูลสำหรับรายงาน PDF'); return; }
+  const grand = rowKeys.reduce((a, k) => a + rowTot[k], 0);
+
+  // ขนาดแถว/ตัวอักษร ปรับตามจำนวนแถวให้พอดี 1 หน้า A4 แนวนอน (ถ้าเกินจะขึ้นหน้าใหม่และซ้ำหัวตาราง)
+  const nRows = rowKeys.length + 2;
+  const rowMm = Math.max(4.2, Math.min(6.2, 150 / nRows));
+  const fontPt = Math.max(6.5, Math.min(9, rowMm * 1.55));
+  const nCols = colKeys.length;
+
+  let h = '<table class="spdf-t"><colgroup><col style="width:19mm">';
+  colKeys.forEach(() => h += '<col>');
+  h += '<col style="width:13mm"></colgroup><thead><tr><th class="g">เกรด</th>';
+  colKeys.forEach(s => h += `<th>${esc(String(s))}</th>`);
+  h += '<th class="t">รวม</th></tr></thead><tbody>';
+  rowKeys.forEach(rk => {
+    h += `<tr><td class="g">${esc(rk)}</td>`;
+    colKeys.forEach(s => { const v = cells[rk + '|' + s]; h += `<td>${v ? v : ''}</td>`; });
+    h += `<td class="t">${rowTot[rk]}</td></tr>`;
+  });
+  h += '</tbody><tfoot><tr><td class="g">รวม</td>';
+  colKeys.forEach(s => h += `<td>${colTot[s]}</td>`);
+  h += `<td class="t">${grand}</td></tr></tfoot></table>`;
+
+  const root = document.createElement('div');
+  root.id = 'stockPdfRoot';
+  root.innerHTML = `<style>
+    #stockPdfRoot { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body.spdf-printing > *:not(#stockPdfRoot) { display: none !important; }
+      html, body { background: #fff !important; background-image: none !important; height: auto !important; overflow: visible !important; }
+      body.spdf-printing::before, body.spdf-printing::after, html::before, html::after { display: none !important; content: none !important; }
+      #stockPdfRoot { display: block !important; color: #000; font-family: 'Sarabun','Tahoma',sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #stockPdfRoot .spdf-head { position: relative; height: 24mm; margin-bottom: 2mm; }
+      #stockPdfRoot .spdf-logo { position: absolute; left: 6mm; top: 0; height: 17mm; }
+      #stockPdfRoot .spdf-doc { position: absolute; right: 0; top: 0; font-size: 8pt; font-weight: 700; text-align: right; }
+      #stockPdfRoot .spdf-date { position: fixed; right: 0; bottom: 0; font-size: 8pt; text-align: right; }
+      #stockPdfRoot .spdf-title { position: absolute; left: 0; right: 0; top: 2mm; text-align: center; line-height: 1.45; }
+      #stockPdfRoot .spdf-title b { display: block; }
+      #stockPdfRoot .spdf-title .c { font-size: 11pt; } #stockPdfRoot .spdf-title .r { font-size: 11pt; } #stockPdfRoot .spdf-title .e { font-size: 9pt; letter-spacing: .3px; }
+      #stockPdfRoot .spdf-title .s { font-size: 8pt; font-weight: 400; }
+      #stockPdfRoot .spdf-t { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${fontPt}pt; }
+      #stockPdfRoot .spdf-t thead { display: table-header-group; }
+      #stockPdfRoot .spdf-t tr { page-break-inside: avoid; height: ${rowMm}mm; }
+      #stockPdfRoot .spdf-t th, #stockPdfRoot .spdf-t td { padding: 0 1mm; text-align: center; border-bottom: .25pt solid #c6ccd4; line-height: 1; vertical-align: middle; overflow: hidden; white-space: nowrap; }
+      #stockPdfRoot .spdf-t th { background: #dbe8f6; font-weight: 700; height: ${Math.round(rowMm * 1.5 * 10) / 10}mm; vertical-align: bottom; border-bottom: .5pt solid #9fb4cc; }
+      #stockPdfRoot .spdf-t th.g { text-align: left; vertical-align: top; padding-top: 1mm; }
+      #stockPdfRoot .spdf-t td.g { text-align: left; border-right: .25pt solid #c6ccd4; border-left: .25pt solid #c6ccd4; padding-left: 2mm; }
+      #stockPdfRoot .spdf-t td.t, #stockPdfRoot .spdf-t th.t { font-weight: 700; border-left: .25pt solid #c6ccd4; border-right: .25pt solid #c6ccd4; }
+      #stockPdfRoot .spdf-t tfoot td { background: #dbe8f6; font-weight: 700; border-top: .5pt solid #9fb4cc; border-bottom: .5pt solid #9fb4cc; }
+      #stockPdfRoot .spdf-t tfoot td.g { text-align: left; }
+    }</style>
+    <div class="spdf-head">
+      <img class="spdf-logo" src="img/logo-sd.png" alt="">
+      <div class="spdf-title">
+        <b class="c">${esc(company)}</b>
+        <b class="r">รายงานสต๊อกลูกกระดาษ</b>
+        <b class="e">MILL ROLL STOCK ONHAND</b>
+        ${stockLastMeta.sub ? `<span class="s">(${esc(stockLastMeta.sub)})</span>` : ''}
+      </div>
+      <div class="spdf-doc">${esc(docNo)}</div>
+    </div>${h}<div class="spdf-date">ข้อมูล ณ วันที่ ${esc(stockLastMeta.dateThai)}</div>`;
+  document.body.appendChild(root);
+
+  const img = root.querySelector('.spdf-logo');
+  if (img && !img.complete) await new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 2000); });
+
+  const oldTitle = document.title;
+  document.title = 'รายงานสต๊อกลูกกระดาษ_' + stockLastMeta.iso;
+  document.body.classList.add('spdf-printing');
+  const cleanup = () => {
+    window.removeEventListener('afterprint', cleanup);
+    document.body.classList.remove('spdf-printing');
+    document.title = oldTitle;
+    root.remove();
+  };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(() => window.print(), 50);
 }
