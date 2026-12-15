@@ -734,7 +734,7 @@ async function saveStockPDF() {
   // ขนาดแถว/ตัวอักษร ปรับตามจำนวนแถวให้พอดี 1 หน้า A4 แนวนอน (ถ้าเกินจะขึ้นหน้าใหม่และซ้ำหัวตาราง)
   const nRows = rowKeys.length + 2;
   const rowMm = Math.max(4.2, Math.min(6.2, 150 / nRows));
-  const fontPt = Math.max(6.5, Math.min(9, rowMm * 1.55));
+  const fontPt = Math.max(7, Math.min(10, rowMm * 1.7));
   const nCols = colKeys.length;
 
   let h = '<table class="spdf-t"><colgroup><col style="width:19mm">';
@@ -760,7 +760,7 @@ async function saveStockPDF() {
       body.spdf-printing > *:not(#stockPdfRoot) { display: none !important; }
       html, body { background: #fff !important; background-image: none !important; height: auto !important; overflow: visible !important; }
       body.spdf-printing::before, body.spdf-printing::after, html::before, html::after { display: none !important; content: none !important; }
-      #stockPdfRoot { display: block !important; color: #000; font-family: 'Sarabun','Tahoma',sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #stockPdfRoot { display: block !important; color: #000; font-family: Tahoma, Arial, 'Sarabun', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       #stockPdfRoot .spdf-head { position: relative; height: 24mm; margin-bottom: 2mm; }
       #stockPdfRoot .spdf-logo { position: absolute; left: 6mm; top: 0; height: 17mm; }
       #stockPdfRoot .spdf-doc { position: absolute; right: 0; top: 0; font-size: 8pt; font-weight: 700; text-align: right; }
@@ -772,11 +772,13 @@ async function saveStockPDF() {
       #stockPdfRoot .spdf-t { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${fontPt}pt; }
       #stockPdfRoot .spdf-t thead { display: table-header-group; }
       #stockPdfRoot .spdf-t tr { page-break-inside: avoid; height: ${rowMm}mm; }
-      #stockPdfRoot .spdf-t th, #stockPdfRoot .spdf-t td { padding: 0 1mm; text-align: center; border-bottom: .25pt solid #c6ccd4; line-height: 1; vertical-align: middle; overflow: hidden; white-space: nowrap; }
+      #stockPdfRoot .spdf-t th, #stockPdfRoot .spdf-t td { padding: 0 1mm; text-align: center; border-bottom: .25pt solid #bcc7d4; border-right: .25pt solid #a3b3c6; line-height: 1; vertical-align: middle; overflow: hidden; white-space: nowrap; }
       #stockPdfRoot .spdf-t th { background: #dbe8f6; font-weight: 700; height: ${Math.round(rowMm * 1.5 * 10) / 10}mm; vertical-align: bottom; border-bottom: .5pt solid #9fb4cc; }
       #stockPdfRoot .spdf-t th.g { text-align: left; vertical-align: top; padding-top: 1mm; }
-      #stockPdfRoot .spdf-t td.g { text-align: left; border-right: .25pt solid #c6ccd4; border-left: .25pt solid #c6ccd4; padding-left: 2mm; }
-      #stockPdfRoot .spdf-t td.t, #stockPdfRoot .spdf-t th.t { font-weight: 700; border-left: .25pt solid #c6ccd4; border-right: .25pt solid #c6ccd4; }
+      #stockPdfRoot .spdf-t td.g { text-align: left; border-left: .25pt solid #a3b3c6; padding-left: 2mm; }
+      #stockPdfRoot .spdf-t th:first-child { border-left: .25pt solid #a3b3c6; }
+      #stockPdfRoot * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #stockPdfRoot .spdf-t td.t, #stockPdfRoot .spdf-t th.t { font-weight: 700; }
       #stockPdfRoot .spdf-t tfoot td { background: #dbe8f6; font-weight: 700; border-top: .5pt solid #9fb4cc; border-bottom: .5pt solid #9fb4cc; }
       #stockPdfRoot .spdf-t tfoot td.g { text-align: left; }
     }</style>
