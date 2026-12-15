@@ -406,3 +406,30 @@ html body #tab-dashboard.db-exporting .rk .rl { flex-wrap: wrap; row-gap: 1px; }
 html body #tab-dashboard.db-exporting .rk .rn b { overflow: visible; text-overflow: clip; white-space: nowrap; }
 html body #tab-dashboard.db-exporting .rk .rsub { white-space: normal; overflow: visible; text-overflow: clip; flex-basis: 100%; }
 html body #tab-dashboard.db-exporting .dall { display: none !important; }
+
+/* ปรับรอบ 5: ตารางเกรดโทนเดียวกับ "รายงานสั่งซื้อม้วนกระดาษประจำวัน" · KPI ไม่ให้ข้อความล้นกรอบ · Export แสดงตารางครบ */
+@media screen {
+#tab-dashboard { --gs-tint: #dff3fb; --gs-all: #dff3fb; --gs-vl: #bcd5f5; --gs-vh: #e3ecf8; }
+:root[data-theme="dark"] #tab-dashboard { --gs-tint: rgba(34,200,255,.16); --gs-all: rgba(34,200,255,.2); --gs-vl: rgba(130,170,255,.3); --gs-vh: rgba(130,170,255,.14); }
+html body #tab-dashboard .gs-t th { background: linear-gradient(90deg,#0b3f95,#1677ff) !important; }
+html body #tab-dashboard .gs-t th:last-child { background: linear-gradient(90deg,#0b3f95,#1677ff) !important; }
+html body #tab-dashboard .gs-t td { border-right: 1px solid var(--gs-vl); border-bottom: 1px solid var(--gs-vh); }
+html body #tab-dashboard .gs-t td:last-child { border-right: 0; }
+html body #tab-dashboard .gs-t tbody tr td.gs-g, html body #tab-dashboard .gs-t tbody tr.gs-sub td.gs-g { background: var(--db-card) !important; color: #0b57d0; font-weight: 700; }
+html body #tab-dashboard .gs-t tbody tr:nth-child(even) td.gs-g, html body #tab-dashboard .gs-t tbody tr.gs-sub:nth-child(even) td.gs-g { background: var(--db-cell) !important; }
+:root[data-theme="dark"] #tab-dashboard .gs-t tbody td.gs-g { color: #8fb8ff; }
+html body #tab-dashboard .gs-t tbody td:nth-last-child(3) b, html body #tab-dashboard .gs-t tbody tr td:nth-last-child(3) { color: #0b57d0; }
+:root[data-theme="dark"] #tab-dashboard .gs-t tbody td:nth-last-child(3) b { color: #8fb8ff; }
+html body #tab-dashboard .gs-t tbody tr.gs-sub:not(.gs-click) td.gs-g, html body #tab-dashboard .gs-t tbody tr.gs-all td.gs-g { background: var(--gs-all) !important; }
+html body #tab-dashboard .gs-t tbody tr.gs-sub:not(.gs-click) td b, html body #tab-dashboard .gs-t tbody tr.gs-all td b { color: #0b57d0; }
+:root[data-theme="dark"] #tab-dashboard .gs-t tbody tr.gs-all td b { color: #8fb8ff; }
+
+/* KPI: ข้อความรองขึ้นบรรทัดใหม่ได้ ไม่ล้นกรอบ */
+html body #tab-dashboard .k .ks { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; max-width: 100%; }
+html body #tab-dashboard .k { overflow: hidden; }
+
+/* Export รูป: ตารางแสดงครบไม่มีแถบเลื่อน · เว้นระยะระหว่างแถบตัวกรองกับการ์ดสรุป */
+html body #tab-dashboard.db-exporting .gs-wrap { overflow: visible !important; max-height: none !important; }
+html body #tab-dashboard.db-exporting .db-filt { margin-bottom: 22px !important; }
+html body #tab-dashboard.db-exporting .db-sticky { padding-bottom: 6px !important; }
+}
