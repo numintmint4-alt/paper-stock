@@ -496,7 +496,7 @@
           <div class="fsc1"><div class="fgauge">${fscGauge(fscB)}</div>
             <div class="flg"><div><span><i class="fy"></i>FSC</span><span><b>${fmt(fscBt, 3)} ตัน</b>${C.useR ? `<em>${C.fscRolls.toLocaleString()} ม้วน</em>` : ''}</span></div>
               <div><span><i class="fn"></i>Non-FSC</span><span><b>${fmt(buyAll - fscBt, 3)} ตัน</b>${C.useR ? `<em>${(C.rcvRolls - C.fscRolls).toLocaleString()} ม้วน</em>` : ''}</span></div></div></div>
-          ${C.useR && buyAll > 0 ? `<div class="fsb"><div class="fsbh">สัดส่วน FSC แยกผู้ขาย</div>${C.sups.map(s => { const t = C.supTot[s] ? C.supTot[s].kg : 0, f = C.supFscT[s] ? C.supFscT[s].kg : 0, p = t > 0 ? f / t * 100 : 0; return `<div class="fsr"><b style="color:${supCol(s)}">${esc(s)}</b><div class="ft"><i style="width:${p.toFixed(1)}%;background:${supCol(s)}"></i></div><b>${fmt(p, 1)}%</b></div>`; }).join('')}</div>` : ''}</div>
+</div>
       </div>
       <div class="g g2">
         <div class="card"><div class="ch"><h3>สั่งซื้อรายเดือน แยกผู้ขาย (ตัน)</h3><div class="lg">${supLeg}</div></div>${barChart(C)}</div>
