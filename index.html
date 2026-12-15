@@ -96,16 +96,18 @@
     </div>
 
     <div id="tab-dashboard" class="hidden">
+      <div class="db-sticky">
       <section class="db-hero"><div class="db-ring"></div>
         <span class="db-tag"><i></i><span id="dbUpdated">กำลังโหลดข้อมูล…</span></span>
         <h1>Dashboard : <span>Paper Roll Purchasing</span></h1>
         <p>ภาพรวมการสั่งซื้อม้วนกระดาษ เทียบการผลิต · ฝ่ายวางแผนและผลิตแผ่นลูกฟูก</p>
-        <div class="db-btns"><button type="button" id="dbRefresh">⟳ รีเฟรช</button><button type="button" id="dbImg">🖼 Export รูป</button><button type="button" id="dbPrint">⭳ Export PDF</button></div>
+        <div class="db-btns"><button type="button" id="dbRefresh">⟳ รีเฟรช</button><button type="button" id="dbImg">🖼 Export รูป</button></div>
       </section>
       <div class="db-filt ui-filters">
         <span>ปี</span><select id="dbYear"></select>
         <span>เดือน</span><div class="db-mo" id="dbMonths"></div>
         <span>ผู้ขาย</span><select id="dbSup"><option value="ALL">ทั้งหมด</option></select>
+      </div>
       </div>
       <div id="dbBody"><div class="db-loading">⏳ กำลังโหลดข้อมูล Dashboard…</div></div>
     </div>
