@@ -7,7 +7,8 @@
 // ═══════════════════════════════════════════════════════════════
 const DL = { inited: false, ym: '', sec: 'hours', cache: null, emps: null, forks: null, items: null, itemsErr: false, grades: null, poList: [], msgT: 0 };
 const DL_BUYERS = ['MKP', 'EKP'];
-const DL_SUPS = ['MKP', 'EKP', 'SCK', 'ICP', 'PJP', 'UTP'];
+const DL_SUPS_DEFAULT = ['MKP', 'EKP', 'SCK', 'ICP', 'PJP', 'UTP'];
+let DL_SUPS = DL_SUPS_DEFAULT.slice();   // รายชื่อผู้ขายของ "เที่ยวรถรับม้วน" — โหลดจากผู้ขายที่เปิด PO ได้ (paper_suppliers) ใน dlLoadSups()
 const DL_TRUCKS = ['12 ล้อ', 'พ่วง', 'เทรลเลอร์'];
 const dlF = (k, l, type, g) => ({ k, l, type: type || 'num', g });
 const dlMany = (pre, arr, g, type) => arr.map(x => dlF(pre + x, x, type, g));
@@ -21,7 +22,7 @@ const DL_SECS = [
     fields: [...dlMany('full_', ['C1/1', 'C1/2', 'C2/1', 'C2/2'], 'ยอดเบิกม้วนเต็ม'), ...dlMany('part_', ['C1/1', 'C1/2', 'C2/1', 'C2/2'], 'ยอดเบิกม้วนเศษ'), ...dlMany('feed_', ['C1/1', 'C1/2', 'C2/1', 'C2/2'], 'ป้อนผ่านราง'), dlF('cnt', 'จำนวน', 'num', 'เครื่องนับ')],
     calc: ['C1/1', 'C1/2', 'C2/1', 'C2/2'].map(m => ({ l: m, g: '% การใช้ราง', fn: g => g('full_' + m) > 0 ? (g('feed_' + m) / g('full_' + m) * 100).toFixed(2) + '%' : '' })),
     hint: '% การใช้ราง = ป้อนผ่านราง ÷ ยอดเบิกม้วนเต็ม (คำนวณให้อัตโนมัติ)' },
-  { k: 'receive', t: 'เที่ยวรถรับม้วน', kind: 'grid', po: true, fields: DL_SUPS.map(s => dlF(s, s)),
+  { k: 'receive', t: 'เที่ยวรถรับม้วน', kind: 'grid', po: true, fields: [],
     calc: [{ l: 'รวม', fn: g => { const t = DL_SUPS.reduce((a, s) => a + g(s), 0); return t ? dlFmtN(t) : ''; } }], hint: 'จำนวนเที่ยวรถ (คัน) แยกตามผู้ขาย' },
   { k: 'trips', t: 'ส่งเศษ', kind: 'trips' },
   { k: 'rewind', t: 'เบิกกรอ-รับกรอ', kind: 'grid', fields: [dlF('out_n', 'ม้วน', 'num', 'เบิกกรอ'), dlF('out_w', 'น้ำหนัก (กก.)', 'num', 'เบิกกรอ'), dlF('in_n', 'ม้วน', 'num', 'รับกรอ'), dlF('in_w', 'น้ำหนัก (กก.)', 'num', 'รับกรอ')] },
@@ -41,6 +42,20 @@ const dlIc = {
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>'
 };
 function dlSvg(n, s) { s = s || 16; return `<svg class="dl-ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${dlIc[n]}</svg>`; }
+
+
+const DL_TAB_IC = {
+  hours: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  down: '<path d="M12 3v8"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/>',
+  idle: '<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
+  waste: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 12h6M9 16h4"/>',
+  conveyer: '<rect x="3" y="9" width="18" height="6" rx="3"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>',
+  receive: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>',
+  trips: '<path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8"/>',
+  rewind: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+  fuel: '<path d="M12 3c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 9.5 9 7 12 3z"/>'
+};
+const dlTabIc = k => `<svg class="dl-tic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${DL_TAB_IC[k] || ''}</svg>`;
 
 const dlPad = n => String(n).padStart(2, '0');
 const dlNum = v => { const n = Number(v); return isNaN(n) ? 0 : n; };
@@ -101,6 +116,7 @@ function dlFields(sec, activeOnly) {
     fs.sort((a, b) => { const x = order.indexOf(a.g), y = order.indexOf(b.g); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.g.localeCompare(b.g); });
     return fs.map(o => dlF('f' + o.f.id, o.f.name, 'num', o.g));
   }
+  if (sec.k === 'receive') return DL_SUPS.map(x => dlF(x, x));
   return sec.fields || [];
 }
 async function dlLoadGrades() {
@@ -109,6 +125,20 @@ async function dlLoadGrades() {
   let more = [];
   try { const { data } = await supabase.from('price_master').select('gradegram'); more = (data || []).map(r => String(r.gradegram || '').trim()).filter(Boolean); } catch (e) { /* ใช้รายการพื้นฐาน */ }
   DL.grades = [...new Set([...base, ...more])].sort(); return DL.grades;
+}
+
+// ผู้ขายของ "เที่ยวรถรับม้วน" = ผู้ขายที่เปิด PO สั่งม้วนกระดาษได้ (paper_suppliers ที่ active) + ผู้ขายที่มีข้อมูลบันทึกไว้แล้วในเดือนนี้ (ข้อมูลเก่าไม่หาย)
+async function dlLoadSups() {
+  if (!DL.supBase) {
+    let codes = [];
+    try {
+      const { data, error } = await supabase.from('paper_suppliers').select('code').eq('is_active', true).order('code');
+      if (!error && data) codes = data.map(r => String(r.code || '').trim()).filter(Boolean);
+    } catch (e) { /* ใช้รายการเริ่มต้น */ }
+    DL.supBase = codes.length ? [...new Set(codes)] : DL_SUPS_DEFAULT.slice();
+  }
+  const used = DL.cache ? DL.cache.log.filter(r => r.section === 'receive').map(r => String(r.item || '').trim()).filter(Boolean) : [];
+  DL_SUPS = [...new Set([...DL.supBase, ...used])];
 }
 async function dlLoadPoList() {
   DL.poList = [];
@@ -142,14 +172,16 @@ function dlHasDay(sec, d) {
 async function initDailyTab() {
   if (!DL.inited) {
     DL.inited = true; DL.ym = dlNowYm();
-    $('dlMonth').addEventListener('change', () => { DL.ym = $('dlMonth').value; dlRefresh(); });
+    $('dlMonths').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m && !m.classList.contains('dis')) { DL.ym = m.dataset.m; dlRefresh(); } });
+    $('dlYear').addEventListener('click', dlYearOpen);
+    document.addEventListener('click', e => { if (!e.target.closest('#dlYear') && !e.target.closest('.dl-ypop')) document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); });
     $('dlTabs').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) { DL.sec = k.dataset.k; dlRefresh(); } });
     $('dlBody').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) dlBodyAct(b.dataset.act, b.dataset.day); });
     $('dlExcel').addEventListener('click', dlExcel);
     $('dlWho').addEventListener('click', dlOpenWho);
     $('dlItems').addEventListener('click', dlOpenItems);
     $('dlDetail').addEventListener('click', dlOpenDetail);
-    $('dlTabs').innerHTML = DL_SECS.map(s => `<span class="sub-tab dl-t" data-k="${s.k}">${s.t}</span>`).join('');
+    $('dlTabs').innerHTML = DL_SECS.map(s => `<span class="sub-tab dl-t" data-k="${s.k}">${dlTabIc(s.k)}${s.t}</span>`).join('');
   }
   dlRefresh();
 }
@@ -158,7 +190,7 @@ async function dlRefresh() {
   $('dlRoleNote').textContent = !dlCanEdit() ? 'คุณดูข้อมูลได้อย่างเดียว (ขอสิทธิ์กรอกจาก admin)' : (!dlCanModify() ? 'คุณกรอกวันที่ว่างได้ ส่วนการแก้ไขข้อมูลที่บันทึกแล้วต้องมีสิทธิ์แก้ไข' : '');
   $('dlTabs').querySelectorAll('.dl-t').forEach(t => t.classList.toggle('active', t.dataset.k === DL.sec));
   $('dlBody').innerHTML = '<div class="dl-empty">กำลังโหลด...</div>';
-  try { if (DL.sec === 'hours') await dlLoadEmps(); if (DL.sec === 'fuel') { DL.forks = null; await dlLoadForks(); } if (DL.sec === 'waste') await dlLoadItems(); await dlLoadMonth(); }
+  try { if (DL.sec === 'hours') await dlLoadEmps(); if (DL.sec === 'fuel') { DL.forks = null; await dlLoadForks(); } if (DL.sec === 'waste') await dlLoadItems(); await dlLoadMonth(); if (DL.sec === 'receive') await dlLoadSups(); }
   catch (e) { $('dlBody').innerHTML = `<div class="dl-empty">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)}<br><small>ถ้าเพิ่งเริ่มใช้งาน ให้รัน daily.sql และ daily2.sql ใน Supabase ก่อน</small></div>`; return; }
   dlFillMonths();
   $('dlItems').classList.toggle('hidden', !(dlIsAdmin() && DL.sec === 'waste'));
@@ -167,16 +199,31 @@ async function dlRefresh() {
   $('dlInfo').textContent = `${DL_TH_M[Number(DL.ym.slice(5)) - 1]} ${Number(DL.ym.slice(0, 4)) + 543}`;
   $('dlDone').textContent = `บันทึกแล้ว ${done}/${dlDaysIn(DL.ym)} วัน`;
   const M = dlModel();
-  $('dlKpi').innerHTML = M.kpi.map(([c, l, v, u]) => `<div class="dl-kc" style="--c:${c}"><small>${l}</small><b>${v}<i>${u || ''}</i></b></div>`).join('');
+  const kIc = l => /วันที่บันทึก/.test(l) ? '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2 2 4-4"/>' : '<path d="M5 20V10M12 20V4M19 20v-7"/>';
+  $('dlKpi').innerHTML = M.kpi.map(([c, l, v, u], i) => `<div class="dl-kc${i === 0 ? ' hero' : ''}" style="--c:${c}"><span class="dl-arc"></span><small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${kIc(l)}</svg>${l}</small><b>${v}<i>${u || ''}</i></b></div>`).join('');
   $('dlBody').innerHTML = dlTableHtml(M) + (DL.sec === 'receive' ? dlPoTableHtml() : '');
 }
 window.dailyChipText = () => { const el = $('dlInfo'); return el ? el.textContent : ''; };
 function dlFillMonths() {
-  const sel = $('dlMonth'), now = new Date(), opts = [];
-  for (let i = 0; i < 30; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); opts.push(`${d.getFullYear()}-${dlPad(d.getMonth() + 1)}`); }
-  if (!opts.includes(DL.ym)) opts.push(DL.ym);
-  sel.innerHTML = opts.map(v => `<option value="${v}">${DL_TH_M[Number(v.slice(5)) - 1]} ${Number(v.slice(0, 4)) + 543}</option>`).join('');
-  sel.value = DL.ym;
+  const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1, y = Number(DL.ym.slice(0, 4));
+  $('dlYear').innerHTML = `${y + 543}<span class="dl-yc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
+  const MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  $('dlMonths').innerHTML = MS.map((t, i) => { const v = `${y}-${dlPad(i + 1)}`, fut = y > cy || (y === cy && i + 1 > cm); return `<span class="dl-mch${v === DL.ym ? ' on' : ''}${fut ? ' dis' : ''}" data-m="${v}">${t}</span>`; }).join('');
+}
+function dlYearOpen() {
+  const was = document.querySelector('.dl-ypop'); document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); if (was) return;
+  const btn = $('dlYear'), r = btn.getBoundingClientRect(), cy = new Date().getFullYear(), cur = Number(DL.ym.slice(0, 4));
+  const ys = []; for (let y = cy; y >= cy - 6; y--) ys.push(y); if (!ys.includes(cur)) ys.push(cur);
+  const pop = document.createElement('div'); pop.className = 'dl-pop dl-ypop';
+  pop.innerHTML = ys.map(y => `<div class="dl-po${y === cur ? ' on' : ''}" data-y="${y}">${y + 543}</div>`).join('');
+  pop.style.minWidth = Math.max(r.width, 110) + 'px'; pop.style.left = r.left + 'px'; pop.style.top = (r.bottom + 4) + 'px';
+  document.body.appendChild(pop);
+  pop.addEventListener('click', e => {
+    const o = e.target.closest('[data-y]'); if (!o) return;
+    const y = Number(o.dataset.y), now = new Date(); let m = Number(DL.ym.slice(5));
+    if (y === now.getFullYear() && m > now.getMonth() + 1) m = now.getMonth() + 1;
+    DL.ym = `${y}-${dlPad(m)}`; pop.remove(); dlRefresh();
+  });
 }
 
 // ───────────────── โมเดลตารางรายเดือน (วันที่เป็นหัวคอลัมน์ รายการเป็นแถว) ─────────────────
@@ -236,7 +283,7 @@ function dlGridKpi(sec, sums, gs, done, nd, cnts) {
     case 'idle': return [kc('#1d6bea', 'เวลาทำงานรวม', dlFmtN(gs('work') / 60), 'ชม.'), kc('#e8700a', 'เวลาจอดรอรวม', dlFmtN(gs('wait')), 'นาที'), kc('#6d4fd6', '% จอดรอ', gs('work') ? (gs('wait') / gs('work') * 100).toFixed(2) : '-', '%'), dn];
     case 'conveyer': { const full = sm(all('full_')), feed = sm(all('feed_')); return [kc('#1d6bea', 'ยอดเบิกม้วนเต็ม', dlFmtN(full), 'ม้วน'), kc('#6d4fd6', 'ป้อนผ่านราง', dlFmtN(feed), 'ม้วน'), kc('#e8700a', '% การใช้ราง', full ? (feed / full * 100).toFixed(2) : '-', '%'), kc('#0f3b94', 'เครื่องนับจำนวน', dlFmtN(gs('cnt')), 'ม้วน')]; }
     case 'fuel': { const tot = {}; dlFields(sec).forEach(f => { tot[f.g] = (tot[f.g] || 0) + gs(f.k); }); return [...Object.entries(tot).slice(0, 3).map(([g, v], i) => kc(['#1d6bea', '#6d4fd6', '#e8700a'][i], g, dlFmtN(v), 'ลิตร')), dn]; }
-    default: { const t = sm(DL_SUPS); return [kc('#1d6bea', 'MKP', dlFmtN(gs('MKP')), 'คัน'), kc('#6d4fd6', 'EKP', dlFmtN(gs('EKP')), 'คัน'), kc('#e8700a', 'รวมทุกผู้ขาย', dlFmtN(t), 'คัน'), dn];}
+    default: { const t = sm(DL_SUPS), top = DL_SUPS.map(x => [x, gs(x)]).sort((a, b) => b[1] - a[1]).slice(0, 2), cl = ['#1d6bea', '#6d4fd6']; return [...top.map(([x, v], i) => kc(cl[i], x, dlFmtN(v), 'คัน')), kc('#e8700a', 'รวมทุกผู้ขาย', dlFmtN(t), 'คัน'), dn];}
   }
 }
 function dlDayHead(d) {
@@ -245,18 +292,19 @@ function dlDayHead(d) {
   return dlCanEdit() ? `<th class="dl-dh">${n}<button type="button" class="dl-ib add" data-act="fill" data-day="${d}" title="กรอกข้อมูลวันที่ ${dlThDate(d)}">${dlSvg('plus', 14)}</button></th>` : `<th class="dl-dh">${n}</th>`;
 }
 function dlTableHtml(M) {
-  const g = M.grouped, W1 = g ? 130 : 0, W2 = g ? 104 : 150, W3 = 104;
-  const L2 = W1, L3 = W1 + W2, days = dlDays();
-  const head = `<tr>${g ? `<th class="dl-s" style="left:0;min-width:${W1}px;max-width:${W1}px">หมวด</th>` : ''}<th class="dl-s" style="left:${L2}px;min-width:${W2}px;max-width:${W2}px">รายการ</th><th class="dl-s o" style="left:${L3}px;min-width:${W3}px;max-width:${W3}px">${esc(dlSec(DL.sec).totLabel || 'รวม')}</th>${days.map(dlDayHead).join('')}</tr>`;
-  const cnt = {}; M.rows.forEach(r => { cnt[r.g] = (cnt[r.g] || 0) + 1; });
-  const seen = new Set();
+  const g = M.grouped, W2 = g ? 150 : 170, W3 = g ? 84 : 100, days = dlDays(), L3 = W2, NC = 2 + days.length;
+  const head = `<tr><th class="dl-s" style="left:0;min-width:${W2}px;max-width:${W2}px">รายการ</th><th class="dl-s o" style="left:${L3}px;min-width:${W3}px;max-width:${W3}px">${esc(dlSec(DL.sec).totLabel || 'รวม')}</th>${days.map(dlDayHead).join('')}</tr>`;
+  const DOT = ['#1d6bea', '#e8700a', '#6d4fd6', '#14935a', '#0891b2', '#c026d3'];
+  let last = null, k = 0;
   const body = M.rows.map(r => {
-    let h = '<tr>';
-    if (g) { if (!seen.has(r.g)) { seen.add(r.g); h += `<td class="dl-s dl-g" rowspan="${cnt[r.g]}" style="left:0;min-width:${W1}px;max-width:${W1}px">${esc(r.g)}</td>`; } }
-    h += `<td class="dl-s dl-it" style="left:${L2}px;min-width:${W2}px;max-width:${W2}px">${esc(r.l)}</td><td class="dl-s dl-tt" style="left:${L3}px;min-width:${W3}px;max-width:${W3}px">${esc(r.tot)}</td>`;
+    let h = '';
+    if (g && r.g !== last) { last = r.g; k = 0; h += `<tr class="dl-bandr"><td class="dl-band" colspan="${NC}"><span class="dl-bn">${esc(r.g)}</span></td></tr>`; }
+    const dot = g ? `<span class="dl-dot2" style="background:${DOT[k % DOT.length]}"></span>` : '';
+    k++;
+    h += `<tr><td class="dl-s dl-it" style="left:0;min-width:${W2}px;max-width:${W2}px">${dot}${esc(r.l)}</td><td class="dl-s dl-tt" style="left:${L3}px;min-width:${W3}px;max-width:${W3}px">${esc(r.tot)}</td>`;
     return h + r.vals.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>';
   }).join('');
-  return `<div class="dl-wrap"><table class="data-table dl-mt"><thead>${head}</thead><tbody>${body}</tbody></table></div>${dlSec(DL.sec).hint ? `<div class="dl-hint">${esc(dlSec(DL.sec).hint)}</div>` : ''}`;
+  return `<div class="dl-wrap"><table class="data-table dl-mt${g ? ' dl-grp' : ''}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${dlSec(DL.sec).hint ? `<div class="dl-hint">${esc(dlSec(DL.sec).hint)}</div>` : ''}`;
 }
 const DL_KIND = { recv: 'Receive เที่ยวรถ', pending: 'PO ค้างส่ง', closed: 'PO ตัดจบ' };
 function dlPoTableHtml() {
