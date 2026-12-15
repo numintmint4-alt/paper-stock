@@ -221,3 +221,48 @@ html body #tab-daily .dl-mt.dl-grp td.dl-it { padding-left: 22px !important; pos
 html body #tab-daily .dl-mt tr.dl-bandr td.dl-band { position: sticky; left: 0; z-index: 2; text-align: left !important; background: linear-gradient(90deg,#e4eefc,#f1f6fe) !important; border-bottom: 1px solid #bcd3f7; border-right: 0; font-weight: 800; color: #0b3f95; padding: 2px 12px !important; height: 30px !important; }
 #tab-daily .dl-bn { position: sticky; left: 12px; display: inline-block; max-width: 70vw; white-space: normal; }
 html body #tab-daily .dl-mt tr.dl-bandr + tr td { border-top: 0; }
+
+/* ===== หมวด สุ่มชั่งน้ำหนักม้วนรับเข้า ===== */
+#tab-daily .dl-wbar { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+#tab-daily .dl-wgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; align-items: start; }
+#tab-daily .dl-wsh { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: #fff; padding: 8px 14px; border-radius: 12px 12px 0 0; }
+#tab-daily .dl-wsh.m { background: linear-gradient(90deg,#0f9d6b,#19c28b); }
+#tab-daily .dl-wsh.e { background: linear-gradient(90deg,#d97a00,#f5a623); }
+#tab-daily .dl-wsh.o { background: linear-gradient(90deg,#475569,#64748b); }
+#tab-daily .dl-wsh em { font-style: normal; font-weight: 600; font-size: 12px; opacity: .95; margin-left: auto; }
+html body #tab-daily .dl-wblk .dl-wrap2 { max-height: calc(100vh - 470px); min-height: 120px; border-radius: 0 0 12px 12px; }
+html body #tab-daily .dl-wt th.l, html body #tab-daily .dl-wt td.l { text-align: left; padding-left: 14px !important; }
+html body #tab-daily .dl-wt td.r { text-align: right; padding-right: 14px !important; font-variant-numeric: tabular-nums; }
+#tab-daily .dl-wsn2 { font-weight: 700; color: #0f3b94; }
+html body #tab-daily .dl-wt tr.dl-bandr td.dl-band { position: static; display: table-cell; background: linear-gradient(90deg,#e4eefc,#f1f6fe) !important; text-align: left !important; padding: 2px 12px !important; height: 28px !important; }
+#tab-daily .dl-wt .dl-bn em { font-style: normal; font-weight: 600; color: #64748b; font-size: 12px; margin-left: 6px; }
+#tab-daily .dl-ib2 { float: right; width: 22px; height: 22px; border: 0 !important; background: transparent !important; color: #1d56c8 !important; cursor: pointer; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; box-shadow: none !important; display: inline-flex; align-items: center; justify-content: center; }
+.dl-df { display: inline-block; min-width: 38px; padding: 1px 9px; border-radius: 6px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dl-df.neg { background: #fde8e8; color: #c62828; } .dl-df.pos { background: #e3f6ec; color: #14935a; } .dl-df.zer { background: #fff4d6; color: #a16207; } .dl-df.none { color: #9aa8c0; font-weight: 400; background: none; }
+.dl-sc { font-weight: 800; font-size: 12px; border-radius: 20px; padding: 1px 10px; }
+.dl-sc.m { background: #e1f6ee; color: #0f9d6b; } .dl-sc.e { background: #fff1e0; color: #d97a00; } .dl-sc.o { background: #eef2f7; color: #475569; }
+/* หน้าต่างกรอก */
+.dl-ov .dl-wscroll { max-height: 52vh; overflow: auto; margin-top: 8px; border-radius: 10px; }
+.dl-ov .dl-wtab { width: 100%; } .dl-ov .dl-wtab th.l, .dl-ov .dl-wtab td.l { text-align: left; }
+.dl-ov .dl-wtab td { padding: 3px 6px; height: 40px; } .dl-ov .dl-wtab td.r { text-align: right; padding-right: 12px; }
+.dl-ov .dl-wtab th { position: sticky; top: 0; z-index: 2; }
+.dl-ov .dl-wn { color: #8a99b3; }
+html body .dl-ov .dl-wi { height: 32px !important; text-align: left; font-weight: 700; }
+html body .dl-ov .dl-wi.r { text-align: right; }
+.dl-ov .dl-wi.bad { border-color: #e53935 !important; background: #fff5f5; color: #c62828; }
+.dl-ov tr.dl-wneg td { background: #fff7f7; }
+.dl-ov #dlWSum { margin-left: auto; font-size: 13px; color: #475569; }
+.dl-ov .dl-wta { height: 70px !important; padding: 8px 11px; font-family: inherit; resize: vertical; width: 100%; margin-top: 8px; font-weight: 400; }
+.dl-sg { position: fixed; z-index: 10002; width: 360px; background: #fff; border: 1px solid #d5e2f7; border-radius: 12px; box-shadow: 0 14px 34px rgba(15,59,148,.28); padding: 4px; max-height: 280px; overflow: auto; }
+.dl-sgi { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; font-size: 13.5px; cursor: pointer; }
+.dl-sgi b { color: #0f3b94; width: 112px; } .dl-sgi span:not(.dl-sc) { color: #64748b; flex: 1; } .dl-sgi i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dl-sgi.h, .dl-sgi:hover { background: #eaf2ff; } .dl-sgn { padding: 10px; color: #c62828; font-weight: 700; font-size: 13px; }
+/* ตัวเลือกวันที่ */
+.dl-dpick { width: 290px; padding: 10px; }
+.dl-dph { font-weight: 800; font-size: 13px; color: #0b2a66; margin: 2px 2px 8px; }
+.dl-dpg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.dl-dpg b { font-size: 11.5px; color: #8a99b3; font-weight: 700; }
+.dl-dpd { height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #0f3b94; background: #f4f8ff; cursor: pointer; position: relative; }
+.dl-dpd:hover:not(.dis) { background: #dcebff; } .dl-dpd.dis { opacity: .3; cursor: default; }
+.dl-dpd.has { background: #e3f6ec; color: #11743f; } .dl-dpd.has::after { content: ''; position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: #14935a; }
+.dl-dpn { font-size: 12px; color: #64748b; margin-top: 8px; display: flex; align-items: center; gap: 6px; } .dl-dpn i.has { width: 9px; height: 9px; border-radius: 50%; background: #14935a; display: inline-block; }
