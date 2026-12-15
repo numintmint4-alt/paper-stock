@@ -375,3 +375,20 @@ html body #tab-dashboard .gs-tabs span { background: var(--db-card); border-colo
 :root[data-theme="dark"] #tab-dashboard .gs-tabs span { background: var(--db-chip); border-color: var(--db-grid); color: var(--db-chipc); }
 html body #tab-dashboard .gs-tabs span.on { background: linear-gradient(90deg,#0d47a8,#1677ff); color: #fff; border-color: transparent; }
 }
+
+/* ปรับรอบ 4: ตารางเกรดไม่ให้มีเส้น/แถบตอนชี้เมาส์ (ยกเลิกเอฟเฟกต์ hover กลางของเว็บเฉพาะใน Dashboard) · การ์ด FSC จัดเรียงตามขนาดจริง */
+@media screen {
+html body #tab-dashboard table tbody tr:hover > td, html body #tab-dashboard table tbody tr:hover > td:first-child { box-shadow: none !important; }
+html body #tab-dashboard .gs-t tbody tr.gs-click:hover > td:first-child { border-left: 0; }
+
+html body #tab-dashboard .fsc1 { display: block; margin-top: 2px; }
+html body #tab-dashboard .fring { width: 150px; height: 150px; margin: 4px auto 14px; }
+html body #tab-dashboard .fring:before { inset: 15px; }
+html body #tab-dashboard .fring b { font-size: 26px; }
+html body #tab-dashboard .flg { gap: 8px; }
+html body #tab-dashboard .flg > div { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 0 10px; padding: 9px 12px; border-radius: 12px; background: var(--db-cell); border: 1px solid var(--db-grid); font-size: 14px; }
+html body #tab-dashboard .flg > div > span:first-child { display: flex; align-items: center; white-space: nowrap; grid-row: auto; font-weight: 700; }
+html body #tab-dashboard .flg > div > span:last-child { display: block; text-align: right; padding-left: 0; }
+html body #tab-dashboard .flg b { font-size: 15px; font-weight: 800; } html body #tab-dashboard .flg em { display: block; margin: 0; font-size: 12px; }
+html body #tab-dashboard .fsb { margin-top: 12px; padding-top: 0; border-top: 0; }
+}
