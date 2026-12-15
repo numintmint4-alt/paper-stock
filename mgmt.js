@@ -253,8 +253,7 @@
   function renderNav() {
     const cnt = { E: M.emp.length, F: M.fk.length, D: M.docs.length, O: M.ord.length };
     $('mgNav').innerHTML = '<div class="mg-nav-h">หมวดงานบริหารจัดการ</div>' +
-      CATS.map(c => `<button type="button" class="mg-it${M.cat === c.id ? ' on' : ''}" data-act="cat" data-id="${c.id}"><span class="mg-ic">${c.ico}</span><span class="mg-tx">${c.t}<small>${c.s}</small></span><em>${cnt[c.id]}</em></button>`).join('') +
-      '<div class="mg-add">＋ หมวดอื่นในอนาคต</div>';
+      CATS.map(c => `<button type="button" class="mg-it mg-cd${M.cat === c.id ? ' on' : ''}" data-act="cat" data-id="${c.id}"><span class="mg-ic">${c.ico}</span><span class="mg-tx">${c.t}<small>${c.s}</small></span><em>${cnt[c.id]}</em></button>`).join('');
   }
   function render() {
     if (!M.built) return;
