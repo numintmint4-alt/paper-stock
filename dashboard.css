@@ -353,3 +353,25 @@ html body #tab-dashboard .flg b { font-size: 15px; } html body #tab-dashboard .f
 html body #tab-dashboard .dx { background: rgba(255,255,255,.18) !important; color: #fff !important; border: 0 !important; }
 html body #tab-dashboard .dx:hover { background: rgba(255,255,255,.32) !important; }
 }
+
+/* ปรับรอบ 3: ตารางผู้ขายแยกเกรด — ขนาด/ข้อมูลเท่าเดิม แต่โทนสีแบบตารางหน้า "ใช้ม้วนรายเดือน" */
+@media screen {
+#tab-dashboard { --gs-tint: #e3efff; --gs-tintc: #1d63e0; --gs-all: #d3e4ff; --gs-vl: #e1eaf7; }
+:root[data-theme="dark"] #tab-dashboard { --gs-tint: rgba(77,141,255,.16); --gs-tintc: #8fb8ff; --gs-all: rgba(77,141,255,.26); --gs-vl: rgba(130,170,255,.16); }
+html body #tab-dashboard .gs-t th { background: linear-gradient(90deg,#0d47a8,#1677ff) !important; border-right: 1px solid rgba(255,255,255,.28); }
+html body #tab-dashboard .gs-t th:last-child { background: linear-gradient(90deg,#0d47a8,#1677ff) !important; border-right: 0; }
+html body #tab-dashboard .gs-t td { border-right: 1px solid var(--gs-vl); border-bottom: 1px solid var(--gs-vl); }
+html body #tab-dashboard .gs-t td:last-child { border-right: 0; }
+html body #tab-dashboard .gs-t tbody tr td { background: var(--db-card); }
+html body #tab-dashboard .gs-t tbody tr:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tbody td.gs-g { background: var(--gs-tint) !important; color: var(--gs-tintc); font-weight: 700; }
+html body #tab-dashboard .gs-t tbody td:nth-last-child(3) { background: var(--gs-tint) !important; }
+html body #tab-dashboard .gs-t tbody td:nth-last-child(3) b { color: var(--gs-tintc); }
+html body #tab-dashboard .gs-t tr.gs-sub td, html body #tab-dashboard .gs-t tr.gs-sub:nth-child(even) td { background: var(--db-card); font-weight: 600; }
+html body #tab-dashboard .gs-t tr.gs-sub:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tr.gs-sub td.gs-g, html body #tab-dashboard .gs-t tr.gs-sub td:nth-last-child(3) { background: var(--gs-tint) !important; }
+html body #tab-dashboard .gs-t tr.gs-sub:not(.gs-click) td, html body #tab-dashboard .gs-t tr.gs-all td { background: var(--gs-all) !important; font-weight: 800; }
+html body #tab-dashboard .gs-tabs span { background: var(--db-card); border-color: #cfe0fb; color: #1d63e0; }
+:root[data-theme="dark"] #tab-dashboard .gs-tabs span { background: var(--db-chip); border-color: var(--db-grid); color: var(--db-chipc); }
+html body #tab-dashboard .gs-tabs span.on { background: linear-gradient(90deg,#0d47a8,#1677ff); color: #fff; border-color: transparent; }
+}
