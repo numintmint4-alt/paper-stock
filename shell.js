@@ -104,6 +104,7 @@
     const bc = document.getElementById('tbCrumb'); if (bc) bc.innerHTML = g ? '<span>' + g.title + '</span><i>›</i><b>' + title + '</b>' : '<b>' + title + '</b>';
     document.body.classList.toggle('is-home', btn.dataset.tab === 'home');
     document.body.classList.toggle('is-dash', btn.dataset.tab === 'dashboard');
+    document.body.classList.toggle('is-wdash', btn.dataset.tab === 'wdash');
     const im = document.getElementById('bnImg'); if (im && g) im.style.backgroundImage = 'url(' + g.img + ')';
     const grp = btn.closest('.sb-group'); if (grp) grp.classList.add('open');
     if (btn.dataset.tab === 'home') document.querySelectorAll('.sb-group').forEach(x => x.classList.remove('open'));   // หน้าหลัก: พับเมนูย่อยทั้งหมด เห็นแต่ Tab ใหญ่
