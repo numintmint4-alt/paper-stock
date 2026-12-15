@@ -24,6 +24,7 @@ const DL_SECS = [
     hint: '% การใช้ราง = ป้อนผ่านราง ÷ ยอดเบิกม้วนเต็ม (คำนวณให้อัตโนมัติ)' },
   { k: 'receive', t: 'เที่ยวรถรับม้วน', kind: 'grid', po: true, fields: [],
     calc: [{ l: 'รวม', fn: g => { const t = DL_SUPS.reduce((a, s) => a + g(s), 0); return t ? dlFmtN(t) : ''; } }], hint: 'จำนวนเที่ยวรถ (คัน) แยกตามผู้ขาย' },
+  { k: 'weigh', t: 'สุ่มชั่งน้ำหนักม้วนรับเข้า', kind: 'weigh' },
   { k: 'trips', t: 'ส่งเศษ', kind: 'trips' },
   { k: 'rewind', t: 'เบิกกรอ-รับกรอ', kind: 'grid', fields: [dlF('out_n', 'ม้วน', 'num', 'เบิกกรอ'), dlF('out_w', 'น้ำหนัก (กก.)', 'num', 'เบิกกรอ'), dlF('in_n', 'ม้วน', 'num', 'รับกรอ'), dlF('in_w', 'น้ำหนัก (กก.)', 'num', 'รับกรอ')] },
   { k: 'fuel', t: 'เชื้อเพลิง', kind: 'grid',
@@ -51,6 +52,7 @@ const DL_TAB_IC = {
   waste: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 12h6M9 16h4"/>',
   conveyer: '<rect x="3" y="9" width="18" height="6" rx="3"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>',
   receive: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>',
+  weigh: '<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a2.8 2.8 0 0 0 5 0zM19 8l-2.5 6a2.8 2.8 0 0 0 5 0z"/>',
   trips: '<path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8"/>',
   rewind: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
   fuel: '<path d="M12 3c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 9.5 9 7 12 3z"/>'
@@ -176,7 +178,7 @@ async function initDailyTab() {
     $('dlYear').addEventListener('click', dlYearOpen);
     document.addEventListener('click', e => { if (!e.target.closest('#dlYear') && !e.target.closest('.dl-ypop')) document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); });
     $('dlTabs').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) { DL.sec = k.dataset.k; dlRefresh(); } });
-    $('dlBody').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) dlBodyAct(b.dataset.act, b.dataset.day); });
+    $('dlBody').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) dlBodyAct(b.dataset.act, b.dataset.day, b); });
     $('dlExcel').addEventListener('click', dlExcel);
     $('dlWho').addEventListener('click', dlOpenWho);
     $('dlItems').addEventListener('click', dlOpenItems);
@@ -201,7 +203,7 @@ async function dlRefresh() {
   const M = dlModel();
   const kIc = l => /วันที่บันทึก/.test(l) ? '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2 2 4-4"/>' : '<path d="M5 20V10M12 20V4M19 20v-7"/>';
   $('dlKpi').innerHTML = M.kpi.map(([c, l, v, u], i) => `<div class="dl-kc${i === 0 ? ' hero' : ''}" style="--c:${c}"><span class="dl-arc"></span><small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${kIc(l)}</svg>${l}</small><b>${v}<i>${u || ''}</i></b></div>`).join('');
-  $('dlBody').innerHTML = dlTableHtml(M) + (DL.sec === 'receive' ? dlPoTableHtml() : '');
+  $('dlBody').innerHTML = DL.sec === 'weigh' ? dlWeighHtml() : dlTableHtml(M) + (DL.sec === 'receive' ? dlPoTableHtml() : '');
 }
 window.dailyChipText = () => { const el = $('dlInfo'); return el ? el.textContent : ''; };
 function dlFillMonths() {
@@ -231,6 +233,7 @@ function dlYearOpen() {
 function dlModel() {
   const days = dlDays(), sec = dlSec(DL.sec), kc = (c, l, v, u) => [c, l, v, u];
   const daysDone = days.filter(d => dlHasDay(sec.k, d)).length;
+  if (sec.kind === 'weigh') return { grouped: false, rows: [], kpi: dlWeighKpi(daysDone, days.length) };
   if (sec.kind === 'trips') {
     const T = DL.cache.trips, f = (b, k, d) => T.filter(t => t.buyer === b && (!d || t.log_date === d)).reduce((s, t) => s + dlNum(t[k]), 0);
     const rows = [];
@@ -318,9 +321,10 @@ function dlOverlay(html, w) {
   ov.innerHTML = `<div class="dl-md" style="width:${w || 640}px">${html}</div>`;
   document.body.appendChild(ov); return ov;
 }
-function dlBodyAct(act, day) {
+function dlBodyAct(act, day, btn) {
   if (act === 'fill') dlOpenEntry(day, false);
   else if (act === 'edit') dlOpenEntry(day, true);
+  else if (act === 'pick') dlWeighPick(btn);
 }
 
 // ───────────────── รายการเลือกแบบกำหนดเอง (ไม่ใช้ select ของเบราว์เซอร์) ─────────────────
@@ -434,6 +438,7 @@ async function dlConvAuto(day) {
 
 // ───────────────── หน้าต่างกรอก ─────────────────
 async function dlOpenEntry(day, editing) {
+  if (DL.sec === 'weigh') return dlWeighEntry(day, editing);
   const sec = dlSec(DL.sec), F = dlFields(sec, true);
   let body = '', wide = 600;
   if (sec.k === 'rewind') await dlLoadGrades();
@@ -530,6 +535,191 @@ async function dlOpenEntry(day, editing) {
       ov.remove(); await dlRefresh(); dlMsg('ลบข้อมูลแล้ว', false);
     }
   });
+}
+
+// ═══════════════ สุ่มชั่งน้ำหนักม้วนรับเข้า (เก็บใน daily_log: item = เลขม้วน, sub = real/sys/grade/size/sup) ═══════════════
+const dlSupOf = x => { const u = String(x || '').toUpperCase(); return u.includes('MKP') ? 'MKP' : u.includes('EKP') ? 'EKP' : (String(x || '').trim() || 'อื่น ๆ'); };
+function dlWeighRows() {
+  const m = new Map();
+  DL.cache.log.filter(r => r.section === 'weigh').forEach(r => {
+    const k = r.log_date + '|' + r.item; let o = m.get(k);
+    if (!o) { o = { d: r.log_date, sn: r.item, sup: '', g: '', z: null, sys: null, real: null }; m.set(k, o); }
+    if (r.sub === 'real') o.real = r.value_num == null ? null : Number(r.value_num);
+    else if (r.sub === 'sys') o.sys = r.value_num == null ? null : Number(r.value_num);
+    else if (r.sub === 'grade') o.g = r.value_text || '';
+    else if (r.sub === 'size') o.z = r.value_num == null ? null : Number(r.value_num);
+    else if (r.sub === 'sup') o.sup = r.value_text || '';
+  });
+  return [...m.values()].filter(o => o.real != null).sort((a, b) => a.d.localeCompare(b.d));
+}
+const dlDiff = (real, sys) => { if (real == null || sys == null || real === '' || isNaN(real)) return '<span class="dl-df none">—</span>'; const v = Math.round((real - sys) * 100) / 100; return v < 0 ? `<span class="dl-df neg">- ${dlFmtN(Math.abs(v))}</span>` : v > 0 ? `<span class="dl-df pos">+ ${dlFmtN(v)}</span>` : '<span class="dl-df zer">0</span>'; };
+function dlWeighKpi(done, nd) {
+  const rows = dlWeighRows(), n = s => rows.filter(r => r.sup === s).length, neg = rows.filter(r => r.sys != null && r.real < r.sys).length;
+  return [['#0f9d6b', 'สุ่มชั่ง MKP', n('MKP'), 'ม้วน'], ['#e8700a', 'สุ่มชั่ง EKP', n('EKP'), 'ม้วน'], ['#c62828', 'ระบบมากกว่าชั่งจริง', neg, 'ม้วน'], ['#1d6bea', 'วันที่บันทึกแล้ว', done, `/ ${nd} วัน`]];
+}
+function dlWeighHtml() {
+  const rows = dlWeighRows(), canFill = dlCanEdit(), canMod = dlCanModify();
+  const groups = [{ n: 'MKP', c: 'm', rows: rows.filter(r => r.sup === 'MKP') }, { n: 'EKP', c: 'e', rows: rows.filter(r => r.sup === 'EKP') }];
+  const oth = rows.filter(r => r.sup !== 'MKP' && r.sup !== 'EKP'); if (oth.length) groups.push({ n: 'อื่น ๆ', c: 'o', rows: oth });
+  const blk = g => {
+    const neg = g.rows.filter(r => r.sys != null && r.real < r.sys).length, tot = g.rows.reduce((a, r) => a + (r.sys == null ? 0 : r.real - r.sys), 0);
+    let h = `<div class="dl-wblk"><div class="dl-wsh ${g.c}">${g.n}<em>สุ่มชั่ง ${g.rows.length} ม้วน · ระบบมากกว่า ${neg} ม้วน · ผลต่างรวม ${tot > 0 ? '+' : ''}${dlFmtN(tot)} กก.</em></div>
+      <div class="dl-wrap dl-wrap2"><table class="data-table dl-wt"><thead><tr><th class="l">เลขม้วน</th><th>เกรด</th><th>ขนาด</th><th>นน.ในระบบ</th><th>ชั่งจริง</th><th>ผลต่าง</th></tr></thead><tbody>`;
+    if (!g.rows.length) h += '<tr><td colspan="6" class="dl-empty" style="padding:22px">ยังไม่มีข้อมูล</td></tr>';
+    let last = '';
+    g.rows.forEach(r => {
+      if (r.d !== last) { last = r.d; const c = g.rows.filter(x => x.d === r.d).length;
+        h += `<tr class="dl-bandr"><td class="dl-band" colspan="6"><span class="dl-bn">วันที่ ${Number(r.d.slice(8))} <em>${c} ม้วน</em></span>${canMod ? `<button type="button" class="dl-ib2" data-act="edit" data-day="${r.d}" title="แก้ไขข้อมูลวันที่ ${dlThDate(r.d)}">${dlSvg('pen', 14)}</button>` : ''}</td></tr>`; }
+      h += `<tr><td class="l dl-wsn2">${esc(r.sn)}</td><td>${esc(r.g)}</td><td>${r.z == null ? '' : r.z}</td><td class="r">${r.sys == null ? '' : dlFmtN(r.sys)}</td><td class="r"><b>${dlFmtN(r.real)}</b></td><td>${dlDiff(r.real, r.sys)}</td></tr>`;
+    });
+    return h + '</tbody></table></div></div>';
+  };
+  return `<div class="dl-wbar">${canFill ? `<button type="button" class="dl-b fill" data-act="pick">${dlSvg('plus')}กรอกข้อมูลสุ่มชั่ง</button>` : ''}<span class="dl-hint" style="margin:0">เลือกวันที่ แล้วพิมพ์เลขม้วนทีละบรรทัด · ผลต่าง = ชั่งจริง − น้ำหนักในระบบ (ระบบมากกว่า = สีแดง)</span></div><div class="dl-wgrid">${groups.map(blk).join('')}</div>`;
+}
+function dlWeighPick(btn) {
+  const was = document.querySelector('.dl-ypop'); document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); if (was) return;
+  const r = btn.getBoundingClientRect(), days = dlDays(), today = new Date().toISOString().slice(0, 10), off = (new Date(DL.ym + '-01').getDay() + 6) % 7;
+  const pop = document.createElement('div'); pop.className = 'dl-pop dl-ypop dl-dpick';
+  pop.innerHTML = '<div class="dl-dph">เลือกวันที่ต้องการกรอก / แก้ไข</div><div class="dl-dpg">' + ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(x => `<b>${x}</b>`).join('') + '<i></i>'.repeat(off) +
+    days.map(d => { const has = dlHasDay('weigh', d), fut = d > today; return `<span class="dl-dpd${has ? ' has' : ''}${fut ? ' dis' : ''}" data-d="${d}">${Number(d.slice(8))}</span>`; }).join('') + '</div><div class="dl-dpn"><i class="has"></i> บันทึกแล้ว</div>';
+  pop.style.left = Math.min(r.left, window.innerWidth - 300) + 'px'; pop.style.top = (r.bottom + 4) + 'px';
+  document.body.appendChild(pop);
+  pop.addEventListener('click', e => {
+    const o = e.target.closest('[data-d]'); if (!o || o.classList.contains('dis')) return;
+    const d = o.dataset.d, has = dlHasDay('weigh', d); pop.remove();
+    if (has && !dlCanModify()) { dlMsg(DL_ERR.NO_EDIT_PERMISSION, true); return; }
+    dlOpenEntry(d, has);
+  });
+}
+async function dlWeighEntry(day, editing) {
+  const sec = dlSec('weigh');
+  let rolls = [];
+  try { rolls = await fetchAllRows(() => supabase.from('receive_rolls').select('sn,supplier,grade,width,kgs').eq('rec_date', day).order('sn')); }
+  catch (e) { dlMsg('ดึงรายการรับเข้าของวันนี้ไม่สำเร็จ: ' + (e.message || e), true); return; }
+  const key = x => String(x || '').trim().toUpperCase(), idx = new Map();
+  rolls.forEach(r => { const sn = String(r.sn || '').trim(); if (sn) idx.set(key(sn), { sn, sup: dlSupOf(r.supplier), g: r.grade || '', z: r.width == null ? '' : Number(r.width), sys: r.kgs == null ? null : Number(r.kgs) }); });
+  const old = editing ? dlWeighRows().filter(r => r.d === day) : [];
+  old.forEach(r => { if (!idx.has(key(r.sn))) idx.set(key(r.sn), { sn: r.sn, sup: r.sup, g: r.g, z: r.z == null ? '' : r.z, sys: r.sys }); });
+  const all = [...idx.values()];
+  const supChip = s => s ? `<span class="dl-sc ${s === 'MKP' ? 'm' : s === 'EKP' ? 'e' : 'o'}">${esc(s)}</span>` : '';
+  const rowHtml = (o, i) => {
+    o = o || {};
+    return `<tr class="dl-wr" data-sn="${esc(o.sn || '')}" data-ok="${o.sn ? 1 : ''}" data-sup="${esc(o.sup || '')}" data-g="${esc(o.g || '')}" data-z="${o.z == null ? '' : o.z}" data-sys="${o.sys == null ? '' : o.sys}">
+      <td class="dl-wn">${i + 1}</td><td class="l"><input class="dl-in dl-wi" data-wsn autocomplete="off" placeholder="พิมพ์เลขม้วน…" value="${esc(o.sn || '')}"></td>
+      <td data-c="sup">${supChip(o.sup)}</td><td data-c="g">${esc(o.g || '')}</td><td data-c="z">${o.z == null ? '' : o.z}</td><td class="r" data-c="sys">${o.sys == null ? '' : dlFmtN(o.sys)}</td>
+      <td><input class="dl-in dl-wi r" data-wreal inputmode="decimal" placeholder="กรอก" value="${o.real == null ? '' : o.real}"></td><td data-c="df">${o.real != null ? dlDiff(o.real, o.sys) : '<span class="dl-df none">—</span>'}</td>
+      <td><button type="button" class="dl-x" data-delw title="ลบบรรทัด">${dlSvg('trash', 15)}</button></td></tr>`;
+  };
+  const init = old.length ? old.map((r, i) => rowHtml(r, i)).join('') + rowHtml(null, old.length) : [0, 1, 2].map(i => rowHtml(null, i)).join('');
+  const body = `<div class="dl-sub" style="text-align:left">พิมพ์เลขม้วนทีละบรรทัด — พิมพ์ไม่กี่ตัวระบบจะแสดงเลขที่ตรงจากรายการรับเข้า ${dlThDate(day)} ให้เลือก (รับเข้าวันนี้ ${all.length} ม้วน) แล้ว ผู้ขาย / เกรด / ขนาด / นน.ในระบบ จะขึ้นเอง กด <b>Enter</b> เพื่อไปกรอก "ชั่งจริง" และ Enter อีกครั้งเพื่อขึ้นบรรทัดใหม่</div>
+    ${all.length ? '' : '<div class="dl-chk bad">ไม่พบรายการรับเข้าของวันที่นี้ในหน้ารับม้วนกระดาษเข้าคลัง — เลขม้วนจะเลือกไม่ได้ (นำเข้าไฟล์รับเข้าวันนั้นก่อน)</div>'}
+    <div class="dl-wscroll"><table class="data-table dl-wtab"><thead><tr><th style="width:34px">#</th><th class="l" style="width:190px">เลขม้วน</th><th style="width:76px">ผู้ขาย</th><th>เกรด</th><th>ขนาด</th><th>นน.ในระบบ (กก.)</th><th style="width:130px">ชั่งจริง (กก.)</th><th style="width:90px">ผลต่าง</th><th style="width:34px"></th></tr></thead><tbody id="dlWRows">${init}</tbody></table></div>
+    <div class="dl-add"><button type="button" data-waddrow>${dlSvg('plus')}เพิ่มบรรทัด</button><button type="button" data-wpaste>วางเลขม้วนหลายเลขพร้อมกัน</button><span id="dlWSum"></span></div>
+    <div id="dlWPaste" class="hidden"><textarea class="dl-in dl-wta" id="dlWTa" placeholder="วางเลขม้วนที่นี่ (คั่นด้วยเว้นวรรค จุลภาค หรือขึ้นบรรทัดใหม่)"></textarea><div class="dl-add"><button type="button" class="primary" data-wpadd>เพิ่มลงตาราง</button><span id="dlWPMsg"></span></div></div>`;
+  const ov = dlOverlay(`<div class="dl-mh">${editing ? 'แก้ไขข้อมูล' : 'กรอกข้อมูล'} · ${esc(sec.t)} · ${dlThDate(day)}</div><div class="dl-mb">${body}<div id="dlErr" class="dl-perr" style="text-align:left"></div></div>
+    <div class="dl-mf">${editing && dlCanModify() ? `<button type="button" class="dl-del" data-del>${dlSvg('trash')}ลบข้อมูลวันนี้</button>` : ''}<span class="dl-sp"></span><button type="button" data-x>ยกเลิก</button><button type="button" class="primary" data-save>${dlSvg('save')}บันทึก</button></div>`, 1000);
+  const err = m => { ov.querySelector('#dlErr').textContent = m; };
+  const tb = ov.querySelector('#dlWRows'), num = v => { const n = Number(String(v).replace(/,/g, '').trim()); return String(v).trim() === '' || isNaN(n) ? null : n; };
+  const renum = () => [...tb.children].forEach((r, i) => { r.querySelector('.dl-wn').textContent = i + 1; });
+  const closeSg = () => ov.querySelectorAll('.dl-sg').forEach(x => x.remove());
+  const apply = (tr, rec) => {
+    tr.dataset.sn = rec.sn; tr.dataset.ok = '1'; tr.dataset.sup = rec.sup; tr.dataset.g = rec.g; tr.dataset.z = rec.z; tr.dataset.sys = rec.sys == null ? '' : rec.sys;
+    tr.querySelector('[data-wsn]').value = rec.sn; tr.querySelector('[data-wsn]').classList.remove('bad');
+    tr.querySelector('[data-c="sup"]').innerHTML = supChip(rec.sup); tr.querySelector('[data-c="g"]').textContent = rec.g; tr.querySelector('[data-c="z"]').textContent = rec.z;
+    tr.querySelector('[data-c="sys"]').textContent = rec.sys == null ? '' : dlFmtN(rec.sys); refresh(tr);
+  };
+  const clear = tr => { tr.dataset.ok = ''; tr.dataset.sn = ''; ['sup', 'g', 'z', 'sys'].forEach(k => { tr.querySelector(`[data-c="${k}"]`).innerHTML = ''; tr.dataset[k] = ''; }); tr.querySelector('[data-c="df"]').innerHTML = '<span class="dl-df none">—</span>'; };
+  const refresh = tr => {
+    const real = num(tr.querySelector('[data-wreal]').value), sys = tr.dataset.sys === '' ? null : Number(tr.dataset.sys);
+    tr.querySelector('[data-c="df"]').innerHTML = tr.dataset.ok ? dlDiff(real, sys) : '<span class="dl-df none">—</span>';
+    tr.classList.toggle('dl-wneg', !!(tr.dataset.ok && real != null && sys != null && real < sys)); sum();
+  };
+  const sum = () => {
+    const rs = [...tb.children], n = rs.filter(r => r.dataset.ok && num(r.querySelector('[data-wreal]').value) != null).length, neg = rs.filter(r => r.classList.contains('dl-wneg')).length;
+    ov.querySelector('#dlWSum').innerHTML = `กรอกแล้ว <b>${n}</b> ม้วน${neg ? ` · <span class="dl-df neg">ระบบมากกว่าชั่งจริง ${neg} ม้วน</span>` : ''}`;
+  };
+  const addRow = (focus) => { tb.insertAdjacentHTML('beforeend', rowHtml(null, tb.children.length)); const tr = tb.lastElementChild; if (focus) tr.querySelector('[data-wsn]').focus(); return tr; };
+  const used = (exceptTr) => new Set([...tb.children].filter(r => r !== exceptTr && r.dataset.ok).map(r => key(r.dataset.sn)));
+  let sgIdx = -1;
+  const showSg = inp => {
+    closeSg(); const tr = inp.closest('tr'), q = key(inp.value); if (!q) return;
+    const u = used(tr), hit = all.filter(r => key(r.sn).includes(q) && !u.has(key(r.sn))).slice(0, 8); sgIdx = hit.length ? 0 : -1;
+    const b = inp.getBoundingClientRect(), box = document.createElement('div'); box.className = 'dl-sg';
+    box.innerHTML = hit.length ? hit.map((r, i) => `<div class="dl-sgi${i === 0 ? ' h' : ''}" data-sn="${esc(r.sn)}"><b>${esc(r.sn)}</b><span>${esc(r.g)} · ${r.z}</span>${supChip(r.sup)}<i>${r.sys == null ? '' : dlFmtN(r.sys)}</i></div>`).join('') : '<div class="dl-sgn">ไม่พบเลขม้วนนี้ในรับเข้าวันนี้</div>';
+    box.style.left = b.left + 'px'; box.style.top = (b.bottom + 3) + 'px'; ov.appendChild(box);
+    box.addEventListener('mousedown', e => { e.preventDefault(); const it = e.target.closest('.dl-sgi'); if (!it) return; apply(tr, idx.get(key(it.dataset.sn))); closeSg(); tr.querySelector('[data-wreal]').focus(); });
+  };
+  const settle = inp => {   // เมื่อออกจากช่องเลขม้วน: ถ้าตรงเป๊ะให้ใช้เลย ไม่ตรงให้ขึ้นแดง
+    const tr = inp.closest('tr'), v = inp.value.trim();
+    if (!v) { clear(tr); inp.classList.remove('bad'); sum(); return; }
+    if (tr.dataset.ok && key(tr.dataset.sn) === key(v)) return;
+    const rec = idx.get(key(v)); if (rec && !used(tr).has(key(rec.sn))) { apply(tr, rec); inp.classList.remove('bad'); } else { clear(tr); inp.classList.add('bad'); }
+  };
+  ov.addEventListener('input', e => {
+    const t = e.target;
+    if (t.matches('[data-wsn]')) { const tr = t.closest('tr'); if (tr.dataset.ok && key(tr.dataset.sn) !== key(t.value)) clear(tr); t.classList.remove('bad'); showSg(t); sum(); }
+    else if (t.matches('[data-wreal]')) refresh(t.closest('tr'));
+  });
+  ov.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.matches('[data-wsn]')) {
+      const items = [...ov.querySelectorAll('.dl-sgi')];
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!items.length) return; e.preventDefault(); sgIdx = (sgIdx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach((x, i) => x.classList.toggle('h', i === sgIdx)); }
+      else if (e.key === 'Enter') {
+        e.preventDefault(); const tr = t.closest('tr');
+        if (items.length && sgIdx >= 0) apply(tr, idx.get(key(items[sgIdx].dataset.sn))); else settle(t);
+        closeSg(); if (tr.dataset.ok) tr.querySelector('[data-wreal]').focus();
+      } else if (e.key === 'Escape') closeSg();
+    } else if (t.matches('[data-wreal]') && e.key === 'Enter') {
+      e.preventDefault(); const tr = t.closest('tr'), nx = tr.nextElementSibling; (nx || addRow(false)).querySelector('[data-wsn]').focus();
+    }
+  });
+  ov.addEventListener('focusout', e => { if (e.target.matches('[data-wsn]')) { closeSg(); settle(e.target); } });
+  ov.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.hasAttribute('data-x')) ov.remove();
+    else if (t.dataset.waddrow !== undefined) addRow(true);
+    else if (t.dataset.delw !== undefined) { const tr = t.closest('tr'); if (tb.children.length === 1) { clear(tr); tr.querySelector('[data-wsn]').value = ''; tr.querySelector('[data-wreal]').value = ''; refresh(tr); } else { tr.remove(); renum(); sum(); } }
+    else if (t.dataset.wpaste !== undefined) ov.querySelector('#dlWPaste').classList.toggle('hidden');
+    else if (t.dataset.wpadd !== undefined) {
+      const toks = [...new Set((ov.querySelector('#dlWTa').value || '').split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))], miss = [], u = used(null); let ok = 0;
+      toks.forEach(tk => { const rec = idx.get(key(tk)); if (!rec) { miss.push(tk); return; } if (u.has(key(rec.sn))) return; u.add(key(rec.sn));
+        let tr = [...tb.children].find(r => !r.dataset.ok && !r.querySelector('[data-wsn]').value.trim()); if (!tr) tr = addRow(false); apply(tr, rec); ok++; });
+      renum(); ov.querySelector('#dlWPMsg').innerHTML = `<span style="color:#14935a;font-weight:700">เพิ่ม ${ok} ม้วน</span>${miss.length ? ` · <span style="color:#c62828;font-weight:700">ไม่พบ ${miss.length} เลข: ${esc(miss.slice(0, 6).join(', '))}${miss.length > 6 ? ' …' : ''}</span>` : ''}`;
+      if (ok) ov.querySelector('#dlWTa').value = miss.join('\n'); const first = [...tb.children].find(r => r.dataset.ok && num(r.querySelector('[data-wreal]').value) == null); if (first && ok) first.querySelector('[data-wreal]').focus();
+    }
+    else if (t.dataset.save !== undefined) {
+      const log = [], seen = new Set();
+      for (const tr of tb.children) {
+        const inp = tr.querySelector('[data-wsn]'), v = inp.value.trim(), rawReal = tr.querySelector('[data-wreal]').value;
+        if (!v && String(rawReal).trim() === '') continue;
+        if (!tr.dataset.ok) { err(`เลขม้วน "${v || '(ว่าง)'}" ไม่พบในรายการรับเข้าวันที่ ${dlThDate(day)}`); inp.focus(); return; }
+        const real = num(rawReal);
+        if (String(rawReal).trim() !== '' && real == null) { err(`"ชั่งจริง" ของ ${tr.dataset.sn} ต้องเป็นตัวเลข`); return; }
+        if (real == null) continue;
+        if (real <= 0) { err(`"ชั่งจริง" ของ ${tr.dataset.sn} ต้องมากกว่า 0`); return; }
+        if (seen.has(key(tr.dataset.sn))) { err(`เลขม้วน ${tr.dataset.sn} ซ้ำกันในตาราง`); return; } seen.add(key(tr.dataset.sn));
+        const sn = tr.dataset.sn;
+        log.push({ item: sn, sub: 'real', num: real, text: null }, { item: sn, sub: 'sup', num: null, text: tr.dataset.sup || null }, { item: sn, sub: 'grade', num: null, text: tr.dataset.g || null });
+        if (tr.dataset.sys !== '') log.push({ item: sn, sub: 'sys', num: Number(tr.dataset.sys), text: null });
+        if (tr.dataset.z !== '' && !isNaN(Number(tr.dataset.z))) log.push({ item: sn, sub: 'size', num: Number(tr.dataset.z), text: null });
+      }
+      if (!log.length) { err('ยังไม่ได้กรอกน้ำหนักชั่งจริงของม้วนใดเลย'); return; }
+      t.disabled = true; err('');
+      const { data, error } = await supabase.rpc('daily_save_day', { p_date: day, p_section: 'weigh', p_log: log, p_trips: [], p_po: [] });
+      t.disabled = false;
+      if (error) { err('บันทึกไม่สำเร็จ: ' + error.message); return; }
+      if (data !== 'OK') { err(data === 'BAD_SECTION' ? 'ฐานข้อมูลยังไม่รู้จักหมวดนี้ — ต้องรันไฟล์ daily5.sql ใน Supabase ก่อน' : (DL_ERR[data] || data)); return; }
+      ov.remove(); await dlRefresh(); dlMsg('บันทึกแล้ว', false);
+    } else if (t.dataset.del !== undefined) {
+      if (!confirm(`ลบข้อมูล "${sec.t}" ของวันที่ ${dlThDate(day)} ทั้งหมด ?`)) return;
+      const { data, error } = await supabase.rpc('daily_delete_day', { p_date: day, p_section: 'weigh' });
+      if (error) { err('ลบไม่สำเร็จ: ' + error.message); return; }
+      if (data !== 'OK') { err(DL_ERR[data] || data); return; }
+      ov.remove(); await dlRefresh(); dlMsg('ลบข้อมูลแล้ว', false);
+    }
+  });
+  sum(); const f0 = [...tb.children].find(r => !r.dataset.ok); if (f0) f0.querySelector('[data-wsn]').focus();
 }
 
 // รวบรวมค่าจากหน้าต่างกรอก
@@ -664,6 +854,7 @@ async function dlOpenItems() {
 
 // ───────────────── Excel ─────────────────
 function dlExcel() {
+  if (DL.sec === 'weigh') { const rows = dlWeighRows(), aoa = [['วันที่', 'ผู้ขาย', 'เลขม้วน', 'เกรด', 'ขนาด', 'นน.ในระบบ (กก.)', 'ชั่งจริง (กก.)', 'ผลต่าง (ชั่งจริง-ระบบ)']]; rows.forEach(r => aoa.push([Number(r.d.slice(8)), r.sup, r.sn, r.g, r.z, r.sys, r.real, r.sys == null ? '' : r.real - r.sys])); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'สุ่มชั่งน้ำหนักม้วนรับเข้า'); XLSX.writeFile(wb, `บันทึกประจำวัน_weigh_${DL.ym}.xlsx`); return; }
   const M = dlModel(), days = dlDays(), g = M.grouped;
   const aoa = [[...(g ? ['หมวด'] : []), 'รายการ', dlSec(DL.sec).totLabel || 'รวม', ...days.map(d => Number(d.slice(8)))]];
   M.rows.forEach(r => aoa.push([...(g ? [r.g] : []), r.l, r.tot, ...r.vals]));
