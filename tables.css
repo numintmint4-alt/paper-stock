@@ -1133,3 +1133,8 @@
 .pv-st small { display: inline !important; font-size: 12px !important; }
 .pv-st b { font-size: 17px !important; line-height: 1.2; }
 .pv-st span { font-size: 12px !important; }
+
+
+/* หน้า Stock คงเหลือ: มุมขวาบนของหัวตาราง (Total) เรียบร้อย ไม่ให้หัวคอลัมน์ด้านหลังโผล่ตามมุมโค้ง */
+#stockBody .report-table thead th, #stockBody .report-table thead th.total-col { border-radius: 0 !important; }
+#stockBody .report-table thead th.total-col { background: linear-gradient(90deg,#0b3f95,#1677ff) !important; box-shadow: -6px 0 8px -6px rgba(0,0,0,.35); }
