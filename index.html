@@ -323,7 +323,7 @@
           <button class="primary" onclick="renderStockMatrix()">🔍 ค้นหา</button>
           <button class="admin-only" onclick="openStockImportModal()">📥 Import Excel</button>
           <input type="file" id="fileStock" accept=".xlsx,.xls" class="hidden" onchange="importStock(event)">
-          <button onclick="window.print()">🖨 พิมพ์ (A4 แนวนอน)</button>
+          <button onclick="saveStockPDF()">📄 บันทึกเป็น PDF</button>
         </div>
 
         <div id="stockImportMsg"></div>
