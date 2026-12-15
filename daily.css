@@ -158,3 +158,66 @@ html body #tab-daily .dl-mt th.dl-s.o{background:linear-gradient(90deg,#b8610a,#
 .dl-ov .dl-seg{display:inline-flex;border:1.5px solid #cfdcf0;border-radius:10px;overflow:hidden}.dl-ov .dl-seg button{min-width:90px !important;height:36px;border:0 !important;border-radius:0 !important;background:#fff !important;color:#1d56c8 !important;font-weight:700;box-shadow:none !important}.dl-ov .dl-seg button.on{background:#1d6bea !important;color:#fff !important}
 .dl-ov .data-table tfoot td{background:linear-gradient(90deg,#b8610a,#d97a00);color:#fff;font-weight:800;text-align:center;padding:8px}
 .dl-ov .dl-por .dl-dd{display:block}
+
+/* รอบ 7: แถวตารางสรุปให้แคบลง (ทุกหมวด + ตาราง PO) */
+html body #tab-daily .dl-mt tbody td, html body #tab-daily .dl-wrap2 .data-table tbody td { height: 30px !important; padding: 2px 8px !important; line-height: 1.25 !important; font-size: 13.5px !important; }
+html body #tab-daily .dl-mt tbody td.dl-g { padding: 2px 10px !important; }
+html body #tab-daily .dl-wrap2 .data-table thead th, html body #tab-daily .dl-mt thead th { height: 36px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+
+/* รอบ 7: หน้าต่างกรอกข้อมูล — ตัวอักษรและช่องกรอกเล็กลง */
+html body .dl-ov .dl-mh { padding: 10px 20px; font-size: 15px; }
+html body .dl-ov .dl-mb { padding: 12px 20px; }
+html body .dl-ov .dl-mf { padding: 10px 20px 12px; }
+html body .dl-ov .dl-in, html body .dl-ov select.dl-sel, html body .dl-ov button.dl-ddb { height: 34px !important; font-size: 13.5px !important; border-radius: 9px; padding-left: 11px; padding-right: 11px; }
+html body .dl-ov select.dl-sel, html body .dl-ov button.dl-ddb { padding-right: 32px; }
+html body .dl-ov .dl-g4 .dl-in { height: 32px !important; }
+html body .dl-ov .dl-ln .dl-in { height: 34px !important; }
+html body .dl-ov .dl-fl > span, html body .dl-ov .dl-g2 label > span, html body .dl-ov .dl-w > span, html body .dl-ov .dl-por label > span, html body .dl-ov .dl-g3 label > span, html body .dl-ov .dl-g4 label > span, html body .dl-ov .dl-rc .dl-lb, html body .dl-ov .dl-erh { font-size: 12px; margin-bottom: 3px; }
+html body .dl-ov .dl-fg, html body .dl-ov .dl-g2, html body .dl-ov .dl-g3 { gap: 10px; }
+html body .dl-ov .dl-tc { padding: 10px 12px; margin-bottom: 9px; }
+html body .dl-ov .dl-gh { font-size: 14px; margin: 10px 0 5px; }
+html body .dl-ov .dl-hint, html body .dl-ov .dl-sub { font-size: 12px; }
+html body .dl-ov .dl-mf button, html body .dl-ov .dl-add button, html body .dl-ov .dl-sub2 button { height: 34px; min-width: 92px; font-size: 13.5px; }
+html body .dl-ov .dl-er { gap: 10px; margin-bottom: 7px; }
+html body .dl-ov .dl-en { font-size: 13.5px; }
+html body .dl-ov .dl-en small { font-size: 11px; }
+html body .dl-ov .dl-pin { height: 42px; font-size: 21px; }
+html body .dl-pop .dl-po { height: 32px; font-size: 13.5px; }
+html body .dl-ov .dl-q { height: 34px; font-size: 13.5px; min-width: 220px; border-radius: 9px; }
+html body .dl-ov .dl-sub2 button { height: 34px; }
+
+/* รอบ 8: ฟิลเตอร์ใหม่ (ปี + ชิปเดือน) */
+#tab-daily .dl-fl { font-size: 13.5px; color: #0b2a66; margin: 0 2px 0 4px; }
+html body #tab-daily button.dl-ysel { display: inline-flex !important; align-items: center; gap: 10px; min-width: 0 !important; height: 38px !important; padding: 0 6px 0 14px !important; border-radius: 12px !important; border: 1px solid #cfe0f7 !important; background: #fff !important; color: #0b2a66 !important; font-weight: 700; font-size: 14px; box-shadow: none !important; }
+#tab-daily .dl-yc { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(180deg,#2a8bff,#1d56c8); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+#tab-daily .dl-mchs { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+#tab-daily .dl-mch { height: 32px; padding: 0 11px; border-radius: 999px; display: inline-flex; align-items: center; font-weight: 700; font-size: 13px; color: #1d56c8; background: #f2f7ff; border: 1px solid #dbe7f8; cursor: pointer; user-select: none; }
+#tab-daily .dl-mch:hover:not(.on):not(.dis) { background: #e4efff; }
+#tab-daily .dl-mch.on { background: linear-gradient(90deg,#0b3f95,#1677ff); color: #fff; border-color: #0b3f95; box-shadow: 0 6px 14px -8px #1677ff; }
+#tab-daily .dl-mch.dis { opacity: .35; cursor: default; }
+.dl-ypop { z-index: 10001; }
+
+/* รอบ 8: แท็บหัวข้อ (พิลล์ + ไอคอนเส้นบาง) */
+#tab-daily .dl-t { gap: 7px; height: 36px; padding: 0 14px; }
+#tab-daily .dl-t .dl-tic { flex: none; }
+
+/* รอบ 8: แถบสรุปแบบ K2 (ใบแรกน้ำเงินไล่เฉด ที่เหลือขาว) */
+#tab-daily .dl-kc { height: auto; min-height: 98px; padding: 14px 18px; border-radius: 18px; border: 1px solid #e3ecfa; overflow: hidden; }
+#tab-daily .dl-kc:before { display: none; }
+#tab-daily .dl-kc small { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+#tab-daily .dl-kc b { font-size: 30px; margin-top: 6px; }
+#tab-daily .dl-arc { position: absolute; right: -24px; top: -28px; width: 110px; height: 110px; border-radius: 50%; background: color-mix(in srgb, var(--c) 14%, #fff); }
+#tab-daily .dl-kc.hero { background: linear-gradient(135deg,#0b3f95,#1e8cff); border-color: #0b3f95; box-shadow: 0 12px 22px -14px #1677ff; }
+#tab-daily .dl-kc.hero small, #tab-daily .dl-kc.hero b, #tab-daily .dl-kc.hero b i { color: #fff; }
+#tab-daily .dl-kc.hero small { opacity: .92; }
+#tab-daily .dl-kc.hero b i { opacity: .8; }
+#tab-daily .dl-kc.hero .dl-arc { background: rgba(255,255,255,.12); }
+#tab-daily .dl-kc > small, #tab-daily .dl-kc > b { position: relative; z-index: 1; }
+
+/* รอบ 8: ตารางสรุปแบบ S2 (แถบชื่อเต็มความกว้าง) + ชื่อยาวขึ้นบรรทัดใหม่ ไม่ล้นช่อง */
+html body #tab-daily .dl-mt td.dl-it { white-space: normal !important; overflow-wrap: anywhere; word-break: normal; text-align: left !important; line-height: 1.2 !important; padding-left: 12px !important; }
+html body #tab-daily .dl-mt.dl-grp td.dl-it { padding-left: 22px !important; position: sticky; }
+#tab-daily .dl-dot2 { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 7px 0 -12px; vertical-align: 1px; }
+html body #tab-daily .dl-mt tr.dl-bandr td.dl-band { position: sticky; left: 0; z-index: 2; text-align: left !important; background: linear-gradient(90deg,#e4eefc,#f1f6fe) !important; border-bottom: 1px solid #bcd3f7; border-right: 0; font-weight: 800; color: #0b3f95; padding: 2px 12px !important; height: 30px !important; }
+#tab-daily .dl-bn { position: sticky; left: 12px; display: inline-block; max-width: 70vw; white-space: normal; }
+html body #tab-daily .dl-mt tr.dl-bandr + tr td { border-top: 0; }
