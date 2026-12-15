@@ -248,3 +248,108 @@ html body #tab-dashboard .k.s .kt b.sn { font-size: 22px; font-weight: 800; colo
 html body #tab-dashboard .lnote { margin-top: 6px; padding: 7px 12px; border-radius: 10px; background: var(--db-cell); color: var(--db-sub); font-size: 13px; line-height: 1.5; }
 html body #tab-dashboard .lnote b { color: var(--db-strong); }
 html body #tab-dashboard .lnote .neg { color: var(--db-bad); font-weight: 700; } html body #tab-dashboard .lnote .pos { color: var(--db-good); font-weight: 700; }
+
+/* ===== Dashboard รอบปรับปรุง (15 ธ.ค.) ===== */
+@media screen {
+/* 1) แถบใหญ่ (หัว + ตัวกรอง) ค้างบนสุดตอนเลื่อน */
+html body #tab-dashboard .db-sticky { position: sticky; top: var(--tb-h, 62px); z-index: 45; padding-top: 8px; margin-top: -8px; background: linear-gradient(var(--bg, #eaf2fc) 0, var(--bg, #eaf2fc) 88%, transparent); }
+html body #tab-dashboard .db-sticky .db-hero { margin-bottom: 0; }
+
+/* 2) สัดส่วน FSC: วงแหวนเดียว (สั่งซื้อ) + เทาสว่าง */
+#tab-dashboard { --db-nf: #d3d9e3; }
+:root[data-theme="dark"] #tab-dashboard { --db-nf: rgba(255,255,255,.3); }
+html body #tab-dashboard .fsc { display: block; }
+html body #tab-dashboard .fsc1 { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 18px; align-items: center; margin-top: 4px; }
+html body #tab-dashboard .fring { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; position: relative; background: conic-gradient(#13c58e calc(var(--p) * 1%), var(--db-nf) 0); }
+html body #tab-dashboard .fring:before { content: ''; position: absolute; inset: 15px; border-radius: 50%; background: var(--db-fin, #f8fbff); }
+:root[data-theme="dark"] #tab-dashboard .fring:before { background: #0d1a40; }
+html body #tab-dashboard .fring > div { position: relative; text-align: center; }
+html body #tab-dashboard .fring b { display: block; font-size: 27px; line-height: 1.1; color: var(--db-strong); }
+html body #tab-dashboard .fring small { font-size: 12px; color: var(--db-sub); }
+html body #tab-dashboard .flg { display: grid; gap: 12px; }
+html body #tab-dashboard .flg > div { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 10px; align-items: baseline; font-size: 14px; color: var(--db-text); }
+html body #tab-dashboard .flg > div > span:first-child { white-space: nowrap; grid-row: 1 / 3; align-self: center; }
+html body #tab-dashboard .flg > div > span:last-child { text-align: right; white-space: nowrap; }
+html body #tab-dashboard .flg b { color: var(--db-strong); font-size: 15px; } html body #tab-dashboard .flg em { display: block; font-style: normal; font-size: 12px; color: var(--db-mut); }
+html body #tab-dashboard .flg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; position: static; }
+html body #tab-dashboard .flg i.fy { background: #13c58e; } html body #tab-dashboard .flg i.fn { background: var(--db-nf); }
+html body #tab-dashboard .fsb { margin-top: 16px; padding-top: 10px; border-top: 1px dashed var(--db-dash); }
+html body #tab-dashboard .fsbh { font-size: 13px; color: var(--db-sub); margin-bottom: 4px; }
+html body #tab-dashboard .fsr { display: grid; grid-template-columns: 46px minmax(0,1fr) 54px; gap: 8px; align-items: center; margin: 7px 0; font-size: 13px; }
+html body #tab-dashboard .fsr .ft { height: 8px; border-radius: 5px; background: var(--db-track); overflow: hidden; }
+html body #tab-dashboard .fsr .ft i { display: block; height: 100%; position: static; border-radius: 5px; }
+html body #tab-dashboard .fsr b:last-child { text-align: right; color: var(--db-strong); }
+
+/* 3) ตารางผู้ขายแยกเกรด: โทนเดียวกับตารางหน้าอื่น (หัวน้ำเงิน หัวสุดท้ายส้ม · แถวขาว/ฟ้าอ่อนสลับ) */
+html body #tab-dashboard .gs-t th { background: linear-gradient(90deg,#0d47a8,#1677ff) !important; }
+html body #tab-dashboard .gs-t th:last-child { background: linear-gradient(90deg,#f97316,#fb923c) !important; }
+html body #tab-dashboard .gs-t tbody tr td { background: var(--db-card); }
+html body #tab-dashboard .gs-t tbody tr:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tr.gs-sub td { background: var(--db-card); font-weight: 600; }
+html body #tab-dashboard .gs-t tr.gs-sub:nth-child(even) td { background: var(--db-cell); }
+html body #tab-dashboard .gs-t tr.gs-sub:not(.gs-click) td { background: var(--db-th); font-weight: 800; }
+html body #tab-dashboard .gs-t tr.gs-all td { background: var(--db-th); font-weight: 800; }
+
+/* 5-6) Top 5: แถวแคบ ทันสมัย */
+html body #tab-dashboard .rk { grid-template-columns: 26px minmax(0,1fr) auto; gap: 10px; padding: 5px 6px; border: 0; border-radius: 10px; cursor: pointer; }
+html body #tab-dashboard .rk:hover { background: var(--db-cell); }
+html body #tab-dashboard .rk .no { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+html body #tab-dashboard .rk .rl { display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: 1.15; }
+html body #tab-dashboard .rk .rn b { font-size: 15px; display: inline; flex: none; }
+html body #tab-dashboard .rk .rsub { font-size: 12px; color: var(--db-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html body #tab-dashboard .rk .rsub u { text-decoration: none; color: #1d63e0; font-weight: 700; }
+:root[data-theme="dark"] #tab-dashboard .rk .rsub u { color: #8fb8ff; }
+html body #tab-dashboard .rk .bar { height: 5px; margin-top: 4px; }
+html body #tab-dashboard .rk .rv { font-size: 15px; font-weight: 700; white-space: nowrap; } html body #tab-dashboard .rk .rv small { display: inline; font-size: 12px; margin-left: 3px; }
+html body #tab-dashboard .dall { border: 1px solid var(--db-grid); background: var(--db-chip); color: #1d63e0; border-radius: 10px; padding: 3px 12px; font-weight: 700; font-size: 13px; cursor: pointer; height: auto; box-shadow: none; }
+:root[data-theme="dark"] #tab-dashboard .dall { color: #8fb8ff; }
+html body #tab-dashboard .dall:hover { filter: brightness(.96); }
+
+/* 4) แผงรายละเอียด */
+#tab-dashboard #dbDrawer { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
+#tab-dashboard #dbDrawer.on { pointer-events: auto; }
+#tab-dashboard .dveil { position: absolute; inset: 0; background: rgba(8,28,77,.38); opacity: 0; transition: opacity .2s; }
+#tab-dashboard #dbDrawer.on .dveil { opacity: 1; }
+#tab-dashboard .dpanel { position: absolute; right: 0; top: 0; bottom: 0; width: min(660px, 96vw); background: var(--db-card, #fff); background-color: #fff; box-shadow: -18px 0 40px rgba(8,28,77,.25); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .22s ease; color: var(--db-text); }
+:root[data-theme="dark"] #tab-dashboard .dpanel { background: #0d1a40; }
+#tab-dashboard #dbDrawer.on .dpanel { transform: none; }
+#tab-dashboard .dhead { background: linear-gradient(120deg,#081c4d,#0b3a9e); color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; gap: 12px; }
+#tab-dashboard .dhead h2 { margin: 0; font-size: 19px; color: #fff; line-height: 1.25; } #tab-dashboard .dhead p { margin: 3px 0 0; opacity: .85; font-size: 13px; }
+#tab-dashboard .dx { width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; flex: none; padding: 0; font-size: 15px; box-shadow: none; }
+#tab-dashboard .dback { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 9px; padding: 2px 10px; font-size: 12px; cursor: pointer; margin-bottom: 6px; height: auto; box-shadow: none; }
+#tab-dashboard .dseg { display: flex; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--db-grid); flex-wrap: wrap; }
+#tab-dashboard .dseg span { padding: 4px 13px; border-radius: 14px; background: var(--db-chip); color: var(--db-chipc); font-weight: 700; font-size: 13px; cursor: pointer; }
+#tab-dashboard .dseg span.on { background: var(--db-on); color: #fff; box-shadow: var(--db-onsh); }
+#tab-dashboard .dbody { padding: 8px 20px 24px; overflow-y: auto; flex: 1; }
+#tab-dashboard .dr { display: grid; grid-template-columns: 26px 150px minmax(0,1fr) 140px; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--db-grid); }
+#tab-dashboard .dr.ck { cursor: pointer; border-radius: 8px; } #tab-dashboard .dr.ck:hover { background: var(--db-cell); }
+#tab-dashboard .dr b { font-size: 14px; color: var(--db-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tab-dashboard .dr .bar { height: 7px; margin: 0; }
+#tab-dashboard .dr .no { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; }
+#tab-dashboard .drv { text-align: right; font-weight: 700; font-size: 14px; white-space: nowrap; color: var(--db-strong); } #tab-dashboard .drv small { font-weight: 500; color: var(--db-mut); font-size: 12px; }
+#tab-dashboard .dtwo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+#tab-dashboard .dtwo h4 { margin: 8px 0 4px; font-size: 14px; color: var(--db-sub); }
+#tab-dashboard .dtwo .dr { grid-template-columns: 24px minmax(0,1fr) 78px; row-gap: 2px; }
+#tab-dashboard .dtwo .dr .bar { grid-column: 2; grid-row: 2; } #tab-dashboard .dtwo .dr b { grid-column: 2; grid-row: 1; } #tab-dashboard .dtwo .dr .no { grid-row: 1 / 3; } #tab-dashboard .dtwo .dr .drv { grid-column: 3; grid-row: 1 / 3; font-size: 13px; }
+#tab-dashboard .dnote { margin-top: 14px; font-size: 12px; color: var(--db-mut); line-height: 1.6; }
+
+/* 8) ตารางราคา: แถวเล็กลงอีกนิด */
+html body #tab-dashboard table.db-pt { border-spacing: 0 2px; }
+html body #tab-dashboard .db-pt th { padding: 4px 12px; }
+html body #tab-dashboard .db-pt td { padding: 3px 4px; }
+html body #tab-dashboard .db-pt .chg span { padding: 1px 10px; }
+}
+
+/* ปรับรอบ 2: การ์ด FSC แคบกว่าภาพตัวอย่าง → ย่อวง + ตัวเลขขึ้นบรรทัดใหม่ ไม่ให้หลุดขอบ ; ปุ่มปิดแผง */
+@media screen {
+html body #tab-dashboard .fsc1 { grid-template-columns: 124px minmax(0,1fr); gap: 14px; }
+html body #tab-dashboard .fring { width: 124px; height: 124px; }
+html body #tab-dashboard .fring:before { inset: 13px; }
+html body #tab-dashboard .fring b { font-size: 22px; }
+html body #tab-dashboard .flg > div { display: block; font-size: 13px; line-height: 1.3; }
+html body #tab-dashboard .flg > div > span:first-child { display: block; white-space: nowrap; }
+html body #tab-dashboard .flg > div > span:last-child { display: block; text-align: left; padding-left: 16px; }
+html body #tab-dashboard .flg b { font-size: 15px; } html body #tab-dashboard .flg em { display: inline; margin-left: 6px; }
+html body #tab-dashboard .dx { background: rgba(255,255,255,.18) !important; color: #fff !important; border: 0 !important; }
+html body #tab-dashboard .dx:hover { background: rgba(255,255,255,.32) !important; }
+}
