@@ -448,3 +448,52 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-kp .wd-sb { margin-top: 6px; height: 6px; }
 #tab-wdash .wd-kp .wd-k:after { width: 100px; height: 100px; right: -30px; top: -34px; }
 #tab-wdash .wd-card h3 { font-size: 18px; }
+
+/* ---- รอบ 9: หัวหน้า · แถบวัน · หัวกราฟ · Stock · จอดรอ ---- */
+#tab-wdash .wd-hero h1, #tab-wdash .wd-hero h1 span { font-weight: 900 !important; font-size: 31px; letter-spacing: .2px; }
+#tab-wdash .wd-hero h1 span { -webkit-text-stroke: .5px rgba(255,190,120,.55); }
+#tab-wdash .wd-daybar { align-items: baseline; gap: 12px; }
+#tab-wdash .wd-daybar .k { font-size: 21px; font-weight: 800; opacity: 1; color: #fff; }
+#tab-wdash .wd-chd { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+#tab-wdash .wd-chd h3 { margin: 0; }
+#tab-wdash .wd-chd .wd-ctw { margin: 0; }
+/* กราฟ: เตี้ยลง ตัวหนาขึ้น */
+#tab-wdash .wd-s8 .wd-qks { gap: 8px; margin: 2px 0 4px; }
+#tab-wdash .wd-s8 .wd-qk { padding: 3px 14px 4px; }
+#tab-wdash .wd-s8 .wd-qk > span { font-size: 14px; font-weight: 900; }
+#tab-wdash .wd-s8 .wd-qk b { font-size: 29px; font-weight: 900; line-height: 1.1; }
+#tab-wdash .wd-s8 .wd-qk b small { font-size: 14px; font-weight: 800; }
+#tab-wdash .wd-s8 .wd-qk em { font-size: 12.5px; font-weight: 800; }
+#tab-wdash .wd-s8 .wd-lgr { font-size: 13px; font-weight: 800; margin: 0; }
+#tab-wdash .wd-s8 .wd-ax { font-weight: 800; } #tab-wdash .wd-s8 .wd-bl { font-weight: 900; } #tab-wdash .wd-s8 .wd-pl { font-weight: 900; }
+#tab-wdash .wd-ctab b { font-weight: 800; }
+/* Stock คงเหลือ */
+#tab-wdash .wd-stt { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+#tab-wdash .wd-stt .wd-big { margin: 0; }
+#tab-wdash .wd-smax { text-align: right; padding: 4px 12px 5px; border-radius: 12px; background: var(--wd-cell); line-height: 1.2; }
+#tab-wdash .wd-smax span { display: block; font-size: 12.5px; font-weight: 800; color: var(--wd-sub); }
+#tab-wdash .wd-smax b { font-size: 22px; font-weight: 900; color: var(--wd-text); } #tab-wdash .wd-smax b small { font-size: 12px; margin-left: 4px; color: var(--wd-sub); }
+#tab-wdash .wd-smax em { display: block; font-style: normal; font-size: 12px; font-weight: 800; color: #c2410c; }
+:root[data-theme="dark"] #tab-wdash .wd-smax em { color: #ffb36b; }
+#tab-wdash .wd-stb { display: flex; height: 34px; border-radius: 12px; overflow: hidden; background: var(--wd-track); gap: 3px; }
+#tab-wdash .wd-stb i { display: flex; align-items: center; justify-content: center; min-width: 6px; }
+#tab-wdash .wd-stb i b { color: #fff; font-size: 14px; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+#tab-wdash .wd-stb i.b1 { background: linear-gradient(90deg,#22d3ee,#2563eb); } #tab-wdash .wd-stb i.b2 { background: linear-gradient(90deg,#34d399,#0f9d8a); } #tab-wdash .wd-stb i.b3 { background: linear-gradient(90deg,#fde047,#f59e0b); } #tab-wdash .wd-stb i.b3 b { color: #5a3000; text-shadow: none; }
+#tab-wdash .wd-stls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+#tab-wdash .wd-stl { background: var(--wd-cell); border-radius: 12px; padding: 6px 10px 7px; border-top: 4px solid var(--c); }
+#tab-wdash .wd-stl.b1 { --c: #2f7bf0; } #tab-wdash .wd-stl.b2 { --c: #17a98f; } #tab-wdash .wd-stl.b3 { --c: #f2a516; }
+#tab-wdash .wd-stl span { display: block; font-size: 13px; font-weight: 800; color: var(--wd-sub); }
+#tab-wdash .wd-stl b { display: block; font-size: 30px; font-weight: 900; line-height: 1.1; color: var(--c); } #tab-wdash .wd-stl b small { font-size: 15px; margin-left: 1px; }
+#tab-wdash .wd-stl em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--wd-text); }
+/* จอดรอ แยกเครื่อง/กะ */
+#tab-wdash .wd-ib { margin-top: 10px; }
+#tab-wdash .wd-ibt { font-size: 14px; font-weight: 900; color: var(--wd-text); margin-bottom: 4px; } #tab-wdash .wd-ibt small { font-size: 12px; font-weight: 700; color: var(--wd-sub); }
+#tab-wdash .wd-ibg { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; }
+#tab-wdash .wd-ibg > div { background: var(--wd-cell); border-radius: 10px; padding: 4px 6px 5px; text-align: center; line-height: 1.15; }
+#tab-wdash .wd-ibg span { display: block; font-size: 12px; font-weight: 800; color: var(--wd-sub); }
+#tab-wdash .wd-ibg b { display: block; font-size: 20px; font-weight: 900; color: var(--wd-sub); } #tab-wdash .wd-ibg em { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--wd-sub); }
+#tab-wdash .wd-ibg > div.on { background: rgba(236,72,153,.10); } #tab-wdash .wd-ibg > div.on b { color: #db2777; } #tab-wdash .wd-ibg > div.on em { color: var(--wd-text); }
+#tab-wdash .wd-ibn { font-size: 12px; font-weight: 700; color: var(--wd-sub); margin-top: 4px; }
+
+#tab-wdash .wd-ibx { display: block; font-size: 12px; font-weight: 800; color: var(--wd-text); margin-top: 3px; line-height: 1.25; }
+#tab-wdash .wd-ibx.m { font-weight: 700; color: var(--wd-sub); margin-top: 0; font-size: 11.5px; }
