@@ -195,4 +195,38 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash.wd-ymode .wd-mf { display: none !important; }
 #tab-wdash .wd-note { margin-top: 14px; text-align: center; font-size: 12.5px; color: var(--wd-sub); }
 #tab-wdash.wd-exporting .wd-sticky { position: static; }
+
+/* จัดวางใหม่: การ์ดยืดเต็มความสูงของแถว เนื้อหากระจายให้พอดี */
+#tab-wdash .wd-card { display: flex; flex-direction: column; }
+#tab-wdash .wd-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+#tab-wdash .wd-stack > .wd-card { flex: 1; }
+#tab-wdash .wd-cols { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+#tab-wdash .wd-colw { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+#tab-wdash .wd-s6 .wd-scg, #tab-wdash .wd-sx .wd-scg { grid-template-columns: 1fr; gap: 14px; }
+#tab-wdash .wd-sx .wd-wg { grid-template-columns: 1fr; }
+#tab-wdash .wd-s4 .wd-chips, #tab-wdash .wd-s6 .wd-ms { margin-top: auto; }
+#tab-wdash .wd-s4 .wd-chips { padding-top: 14px; }
+#tab-wdash .wd-s6 > .wd-tot { margin-top: auto; }
+#tab-wdash .wd-ft { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+#tab-wdash .wd-s5 .wd-fr { margin-top: 0; }
+#tab-wdash .wd-sx .wd-fr { margin-top: 3px; }
+#tab-wdash .wd-rwx { flex: 1; }
+#tab-wdash .wd-cvs { flex: 1; }
+#tab-wdash .wd-cv { display: flex; flex-direction: column; justify-content: center; }
+#tab-wdash .wd-stack .wd-mr:last-child, #tab-wdash .wd-s7 > .wd-mr:last-child { margin-bottom: 0; }
+@media (max-width: 1200px) { #tab-wdash .wd-cols { grid-template-columns: 1fr; } }
+
+/* กระดาษสูญเสีย แบบ A */
+#tab-wdash .wd-wbig { display: flex; gap: 30px; align-items: baseline; flex-wrap: wrap; }
+#tab-wdash .wd-wbig .wd-big { margin-bottom: 2px; }
+#tab-wdash .wd-wbig .wd-big.m { font-size: 28px; }
+#tab-wdash .wd-wr { display: flex; align-items: center; gap: 10px; margin: 9px 0; font-size: 12.5px; }
+#tab-wdash .wd-wn { width: 104px; font-weight: 700; flex: none; }
+#tab-wdash .wd-wn i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+#tab-wdash .wd-wr .wd-tr { flex: 1; position: relative; margin: 0; height: 13px; }
+#tab-wdash .wd-wr .wd-tr i { position: absolute; left: 0; top: 0; bottom: 0; }
+#tab-wdash .wd-wr .wd-tr i.f { opacity: .35; }
+#tab-wdash .wd-wv { width: 170px; text-align: right; font-weight: 800; color: var(--wd-yel); flex: none; }
+#tab-wdash .wd-wv em { font-style: normal; color: var(--wd-sub); font-weight: 600; margin-left: 4px; }
+#tab-wdash .wd-s6 > .wd-wr:last-child { margin-bottom: 0; }
 }
