@@ -243,19 +243,19 @@
 
   // ---------- หัวข้อ 3: กราฟเบิกผลิตรายวัน ----------
   function renderDailyTon(sm) {
-    const n = lastDay(S.year, S.month), W = 880, H = 250, L = 44, R = 10, T = 14, B = 28, ph = H - T - B, pw = W - L - R;
+    const n = lastDay(S.year, S.month), W = 1500, H = 270, L = 48, R = 12, T = 14, B = 28, ph = H - T - B, pw = W - L - R;
     const cur = sm.perDay, prev = sm.prevPerDay;
     let mx = 0; for (let d = 1; d <= n; d++) mx = Math.max(mx, cur[d] || 0, prev[d] || 0);
     const stepT = mx > 0 ? Math.pow(10, Math.floor(Math.log10(mx / 1000))) : 1;   // ตัน
     let top = Math.ceil(mx / 1000 / stepT) * stepT * 1000 || 1000;
-    const slot = pw / n, bw = Math.min(14, slot * .36);
+    const slot = pw / n, bw = Math.min(20, slot * .36);
     const y = v => T + ph - v / top * ph;
     let g = '';
     for (let i = 0; i <= 4; i++) { const v = top / 4 * i, yy = y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" class="wd-gl"/><text x="${L - 6}" y="${yy + 3}" text-anchor="end" class="wd-ax">${fmt(v / 1000, 0)}</text>`; }
     const selD = Number(S.day.slice(8, 10));
     for (let d = 1; d <= n; d++) {
       const cx = L + slot * (d - .5), a = prev[d], c = cur[d];
-      if (a) g += `<rect x="${cx - bw - 1}" y="${y(a)}" width="${bw}" height="${T + ph - y(a)}" rx="3" class="wd-bp"/><text transform="translate(${cx - bw / 2 - 1},${y(a) - 4}) rotate(-90)" class="wd-bl p">${fmt(a / 1000, 3)}</text>`;
+      if (a) g += `<rect x="${cx - bw - 1}" y="${y(a)}" width="${bw}" height="${T + ph - y(a)}" rx="3" class="wd-bp"/><text transform="translate(${cx - bw / 2 - 1},${y(a) - 4}) rotate(-90)" class="wd-bl r p">${fmt(a / 1000, 3)}</text>`;
       if (c) g += `<rect x="${cx + 1}" y="${y(c)}" width="${bw}" height="${T + ph - y(c)}" rx="3" class="wd-bc ${d === selD ? 'sel' : ''}"/><text transform="translate(${cx + bw / 2 + 1},${y(c) - 4}) rotate(-90)" class="wd-bl ${d === selD ? 'sel' : ''}">${fmt(c / 1000, 3)}</text>`;
       g += `<rect x="${cx - slot / 2}" y="${T}" width="${slot}" height="${ph + B}" class="wd-hit" data-d="${d}"/>`;
       if (d % 2 === 1) g += `<text x="${cx}" y="${H - 8}" text-anchor="middle" class="wd-ax">${d}</text>`;
@@ -275,7 +275,7 @@
     const sum = o => Object.values(o).reduce((a, v) => a + v, 0);
     const mI = sum(rl.iR), mP = sum(rl.pR), kI = sum(rl.iKg), kP = sum(rl.pKg), dI = rl.iR[selD] || 0, dP = rl.pR[selD] || 0, dkI = rl.iKg[selD] || 0, dkP = rl.pKg[selD] || 0;
     const pct = (i, p) => i > 0 ? (i - p) / i * 100 : null;
-    const W = 880, H = 290, L = 44, R = 10, T = 56, B = 26, ph = H - T - B, pw = W - L - R, slot = pw / n, bw = Math.min(13, slot * .32);
+    const W = 1500, H = 300, L = 48, R = 12, T = 60, B = 28, ph = H - T - B, pw = W - L - R, slot = pw / n, bw = Math.min(18, slot * .32);
     let mx = 0; for (let d = 1; d <= n; d++) mx = Math.max(mx, rl.iR[d] || 0, rl.pR[d] || 0);
     const step = niceStep(mx), top = Math.max(step, Math.ceil(mx / step) * step), y = v => T + ph - v / top * ph;
     let g = `<defs><linearGradient id="wdRo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa24a"/><stop offset="1" stop-color="#f472b6"/></linearGradient><linearGradient id="wdRc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#818cf8"/></linearGradient><linearGradient id="wdRs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ec4899" stop-opacity=".20"/><stop offset="1" stop-color="#ec4899" stop-opacity=".04"/></linearGradient></defs>`;
@@ -290,7 +290,7 @@
       g += `<text x="${cx}" y="${H - 8}" text-anchor="middle" class="wd-ax ${dowOf(`${S.year}-${pad(S.month)}-${pad(d)}`) === 0 ? 'sun' : ''} ${sel ? 'sel' : ''}">${d}</text>`;
     }
     // เส้นโค้งส่วนต่าง %
-    const SH = 74, ST = 16, SB = 20, sph = SH - ST - SB, pts = [], vals = [];
+    const SH = 84, ST = 18, SB = 22, sph = SH - ST - SB, pts = [], vals = [];
     for (let d = 1; d <= n; d++) { const v = pct(rl.iKg[d] || 0, rl.pKg[d] || 0); if (v != null && (rl.iKg[d] || 0) > 0) vals.push([d, v]); }
     const vmax = Math.max(1, ...vals.map(v => v[1])), vmin = Math.min(0, ...vals.map(v => v[1])), sy = v => ST + sph - (v - vmin) / (vmax - vmin) * sph;
     let sg = `<line x1="${L}" x2="${W - R}" y1="${sy(0)}" y2="${sy(0)}" class="wd-gl"/><text x="2" y="${ST + 4}" class="wd-ax">ส่วนต่าง</text><text x="2" y="${ST + 16}" class="wd-ax">(%)</text>`;
@@ -466,7 +466,8 @@
   const sp = (h, c) => h.replace(/wd-s\d+/, c);
   function place(c) {
     if (S.lay === 'b') {
-      return `<div class="wd-cols"><div class="wd-colw">${[c.chart, c.down, c.receive, c.fuel, c.conv].map(h => sp(h, 'wd-sx')).join('')}</div><div class="wd-colw">${[c.stock, c.waste, c.rewind, c.scrap, c.weigh].map(h => sp(h, 'wd-sx')).join('')}</div></div>`;
+      const L = [c.stock, c.waste, c.down, c.receive], R = [c.rewind, c.conv, c.fuel, c.scrap];
+      return `<div class="wd-flow">${sp(c.chart, 'wd-sx')}<div class="wd-cols"><div class="wd-colw">${L.map(h => sp(h, 'wd-sx')).join('')}</div><div class="wd-colw">${R.map(h => sp(h, 'wd-sx')).join('')}</div></div>${sp(c.weigh, 'wd-sx')}</div>`;
     }
     return `<div class="wd-grid">${sp(c.stock, 'wd-s4')}${sp(c.chart, 'wd-s8')}${sp(c.down, 'wd-s6')}${sp(c.waste, 'wd-s6')}<div class="wd-stack wd-s7">${sp(c.receive, 'wd-sx')}${sp(c.conv, 'wd-sx')}</div>${sp(c.fuel, 'wd-s5')}${sp(c.rewind, 'wd-s6')}${sp(c.scrap, 'wd-s6')}${sp(c.weigh, 'wd-s12')}</div>`;
   }
@@ -576,7 +577,7 @@
         <div class="wd-ks dk">เฉลี่ย ${fmt(rt / n)} ม้วน/เดือน</div></div></div>`;
   }
   function renderYearChart(d) {
-    const W = 880, H = 250, L = 44, R = 10, T = 14, B = 28, ph = H - T - B, pw = W - L - R, slot = pw / 12, bw = Math.min(26, slot * .36);
+    const W = 1500, H = 270, L = 48, R = 12, T = 14, B = 28, ph = H - T - B, pw = W - L - R, slot = pw / 12, bw = Math.min(44, slot * .36);
     let mx = 0; for (let m = 1; m <= 12; m++) mx = Math.max(mx, d.mt[m], d.pm[m]);
     const stepT = mx > 0 ? Math.pow(10, Math.floor(Math.log10(mx / 1000))) : 1, top = Math.ceil(mx / 1000 / stepT) * stepT * 1000 || 1000, y = v => T + ph - v / top * ph;
     let g = '';
@@ -699,6 +700,7 @@
       $('wdModeM').onclick = () => { if (S.mode !== 'm') setMode('m'); };
       $('wdModeY').onclick = () => { if (S.mode !== 'y') setMode('y'); };
       $('wdImg').onclick = exportImage;
+      $('tab-wdash').classList.add('wd-sa');
       $('wdDayBtn').onclick = e => { e.stopPropagation(); toggleCal(); };
       $('wdPrev').onclick = () => stepDay(-1); $('wdNext').onclick = () => stepDay(1);
       $('wdYest').onclick = () => gotoDay(defDay()); $('wdLast').onclick = () => gotoDay(S.lastData);
