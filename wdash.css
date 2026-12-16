@@ -331,3 +331,58 @@ body.is-wdash .page-banner { display: none !important; }
 /* A: แถบสีด้านซ้าย */
 #tab-wdash.wd-sa :is(.wd-qk, .wd-m, .wd-cv, .wd-rb) { border-left: 5px solid var(--bc) !important; }
 }
+
+/* ===== รอบปรับแก้ 9 ข้อ ===== */
+/* ขยายตัวอักษรเล็ก / เพิ่มความหนาตัวใหญ่ */
+#tab-wdash .wd-cap { font-size: 15px; font-weight: 800; } #tab-wdash .wd-lgd { font-size: 15.5px; } #tab-wdash .wd-lgd em { font-size: 14.5px; } #tab-wdash .wd-badge { font-size: 15px; }
+#tab-wdash .wd-fsub { font-size: 13px; } #tab-wdash .wd-fn { font-size: 14px; } #tab-wdash .wd-fc { font-size: 15px; line-height: 28px; } #tab-wdash .wd-fh { font-size: 14.5px; }
+#tab-wdash .wd-cvl { font-size: 14px; } #tab-wdash .wd-rg span { font-size: 14px; } #tab-wdash .wd-rg em { font-size: 14px; font-weight: 700; }
+#tab-wdash .wd-sct em { font-size: 13.5px; } #tab-wdash .wd-sn { font-size: 14.5px; } #tab-wdash .wd-sc { font-size: 15px; line-height: 32px; }
+#tab-wdash .wd-wr { font-size: 15px; } #tab-wdash .wd-wv { font-weight: 900; width: 210px; } #tab-wdash .wd-wn { width: 118px; }
+#tab-wdash .wd-hb { font-size: 15px; } #tab-wdash .wd-hb b { font-size: 15px; } #tab-wdash .wd-mr { font-size: 15px; }
+#tab-wdash .wd-kt { font-size: 14.5px; font-weight: 800; } #tab-wdash .wd-card h3 small { font-size: 13.5px; }
+#tab-wdash .wd-big small, #tab-wdash .wd-big2 small, #tab-wdash .wd-kv small { font-size: 15px; font-weight: 800; }
+#tab-wdash .wd-big { font-size: 44px; font-weight: 900; } #tab-wdash .wd-big2 span { font-size: 38px; font-weight: 900; } #tab-wdash .wd-wbig .wd-big.m { font-size: 32px; }
+#tab-wdash .wd-cv .wd-kv { font-size: 40px; font-weight: 900; } #tab-wdash .wd-rg b { font-size: 30px; font-weight: 900; }
+#tab-wdash .wd-dl { font-size: 14px; font-weight: 900; } #tab-wdash .wd-tl { font-size: 14px; font-weight: 800; } #tab-wdash .wd-ax { font-size: 12.5px; }
+#tab-wdash .wd-tot { font-size: 18px; } #tab-wdash .wd-tot b { font-size: 21px; }
+/* ลำเลียงราง: เน้นสัดส่วนผ่านราง */
+#tab-wdash .wd-cvh { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+#tab-wdash .wd-pp { text-align: right; line-height: 1; } #tab-wdash .wd-pp b { display: block; font-size: 34px; font-weight: 900; color: #0f9d6b; } #tab-wdash .wd-pp span { font-size: 13.5px; font-weight: 800; color: #0f9d6b; }
+#tab-wdash .wd-pbar { display: flex; height: 20px; border-radius: 99px; overflow: hidden; margin-top: 12px; background: var(--wd-track); }
+#tab-wdash .wd-pbar i { display: block; height: 100%; } #tab-wdash .wd-pbar i.y { background: linear-gradient(90deg,#19c28b,#0f9d6b); } #tab-wdash .wd-pbar i.n { background: #f5c98f; }
+#tab-wdash .wd-cvl { margin-top: 10px; } #tab-wdash .wd-cvl i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+#tab-wdash .wd-cvl .y { color: #0f9d6b; font-weight: 900; } #tab-wdash .wd-cvl .y i { background: #0f9d6b; } #tab-wdash .wd-cvl .n { color: #c77a12; font-weight: 800; } #tab-wdash .wd-cvl .n i { background: #f5c98f; }
+#tab-wdash.wd-sa .wd-cvp .wd-cvl .y { color: #0f9d6b !important; } #tab-wdash.wd-sa .wd-cvp .wd-cvl .n { color: #c77a12 !important; }
+#tab-wdash.wd-sa .wd-cvp .wd-pbar { background: var(--wd-track); } #tab-wdash.wd-sa .wd-cvp .wd-pbar i.y { background: linear-gradient(90deg,#19c28b,#0f9d6b); }
+/* เชื้อเพลิง: ตัวเลข/แท่ง "/เดือน" ตามสีหัวข้อ */
+#tab-wdash .wd-fc.gD u { color: #1d4ed8; font-weight: 900; } #tab-wdash .wd-fc.gD i { background: linear-gradient(90deg,rgba(34,211,238,.45),rgba(37,99,235,.40)); }
+#tab-wdash .wd-fc.gB u { color: #d9480f; font-weight: 900; } #tab-wdash .wd-fc.gB i { background: linear-gradient(90deg,rgba(255,138,31,.45),rgba(232,64,42,.38)); }
+#tab-wdash .wd-fc.gG u { color: #0b8a68; font-weight: 900; } #tab-wdash .wd-fc.gG i { background: linear-gradient(90deg,rgba(52,211,153,.5),rgba(15,157,138,.42)); }
+:root[data-theme="dark"] #tab-wdash .wd-fc.gD u { color: #7cc4ff; } :root[data-theme="dark"] #tab-wdash .wd-fc.gB u { color: #ffb07a; } :root[data-theme="dark"] #tab-wdash .wd-fc.gG u { color: #6ee7b7; }
+
+/* ===== รอบ 2: ขยายอีกนิด · สีต้นฉบับของลำเลียงราง · แถวยอดรับเข้า + สุ่มชั่ง ===== */
+#tab-wdash .wd-fsub { font-size: 14px; } #tab-wdash .wd-fn { font-size: 15px; } #tab-wdash .wd-fc { font-size: 16px; line-height: 30px; } #tab-wdash .wd-fh { font-size: 15.5px; }
+#tab-wdash .wd-cvl { font-size: 15px; } #tab-wdash .wd-rg span { font-size: 15px; } #tab-wdash .wd-rg em { font-size: 15px; }
+#tab-wdash .wd-sct em { font-size: 14.5px; } #tab-wdash .wd-sn { font-size: 15.5px; } #tab-wdash .wd-sc { font-size: 16px; line-height: 34px; }
+#tab-wdash .wd-wr { font-size: 16px; } #tab-wdash .wd-wv { width: 225px; } #tab-wdash .wd-wn { width: 126px; }
+#tab-wdash .wd-hb { font-size: 16px; } #tab-wdash .wd-hb b { font-size: 16px; } #tab-wdash .wd-mr { font-size: 16px; }
+#tab-wdash .wd-kt { font-size: 15.5px; } #tab-wdash .wd-card h3 small { font-size: 14.5px; }
+#tab-wdash .wd-big small, #tab-wdash .wd-big2 small, #tab-wdash .wd-kv small { font-size: 16px; }
+#tab-wdash .wd-big { font-size: 46px; } #tab-wdash .wd-big2 span { font-size: 40px; } #tab-wdash .wd-wbig .wd-big.m { font-size: 34px; }
+#tab-wdash .wd-cv .wd-kv { font-size: 42px; } #tab-wdash .wd-rg b { font-size: 32px; }
+#tab-wdash .wd-dl { font-size: 15px; } #tab-wdash .wd-tl { font-size: 15px; } #tab-wdash .wd-tot { font-size: 19px; } #tab-wdash .wd-tot b { font-size: 22px; }
+#tab-wdash .wd-mc span { font-size: 13px; } #tab-wdash .wd-mc b { font-size: 17px; }
+#tab-wdash .wd-pp b, #tab-wdash .wd-cvp .wd-pp span { color: var(--bc); }
+#tab-wdash .wd-pp b { font-size: 36px; }
+#tab-wdash .wd-pbar { background: color-mix(in srgb, var(--bc) 18%, transparent); }
+#tab-wdash .wd-pbar i.y, #tab-wdash.wd-sa .wd-cvp .wd-pbar i.y { background: var(--bc); } #tab-wdash .wd-pbar i.n { background: transparent; }
+#tab-wdash .wd-cvl .y, #tab-wdash.wd-sa .wd-cvp .wd-cvl .y { color: var(--bc) !important; font-weight: 900; } #tab-wdash .wd-cvl .y i { background: var(--bc); }
+#tab-wdash .wd-cvl .n, #tab-wdash.wd-sa .wd-cvp .wd-cvl .n { color: var(--wd-sub) !important; font-weight: 800; } #tab-wdash .wd-cvl .n i { background: color-mix(in srgb, var(--bc) 25%, transparent); }
+#tab-wdash .wd-rcvrow { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 16px; margin-top: 16px; align-items: stretch; }
+#tab-wdash .wd-rcvrow > .wd-card { margin: 0; }
+#tab-wdash .wd-wi { font-size: 15px; } #tab-wdash .wd-wi.hd { font-size: 12.5px; }
+#tab-wdash .wd-wi { grid-template-columns: 1.45fr 128px .9fr 20px .9fr 62px; font-size: 15px; } #tab-wdash .wd-wi .c { font-size: 13.5px; }
+#tab-wdash .wd-sup { font-size: 16px; }
+@media (max-width: 1200px) { #tab-wdash .wd-rcvrow { grid-template-columns: 1fr; } }
+#tab-wdash .wd-cvl { font-size: 14px; gap: 8px; flex-wrap: wrap; } #tab-wdash .wd-cvl span { white-space: nowrap; }
