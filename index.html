@@ -118,14 +118,16 @@
       <section class="wd-hero">
         <span class="wd-tag"><i></i><span id="wdUpdated">กำลังโหลดข้อมูล…</span></span>
         <h1>Dashboard : <span>Paper Roll Stock Management</span></h1>
-        <p>ภาพรวมคลังม้วนกระดาษ · ข้อมูลจากบันทึกข้อมูลประจำวัน</p>
+        <div class="wd-daybar" id="wdDayBar"></div>
         <div class="wd-btns"><button type="button" id="wdRefresh">⟳ รีเฟรช</button><button type="button" id="wdImg">Export รูป</button></div>
       </section>
       <div class="wd-filt">
         <span class="wd-seg"><button type="button" class="on" id="wdModeM">รายเดือน</button><button type="button" id="wdModeY">รายปี</button></span>
-        <span>ปี</span><select id="wdYear"></select>
-        <span class="wd-mf">เดือน</span><div class="wd-mo wd-mf" id="wdMonths"></div>
-        <span class="wd-mf">ณ วันที่</span><select id="wdDay" class="wd-mf"></select>
+        <select id="wdYear" title="ปี"></select>
+        <select id="wdMonthSel" class="wd-mf" title="เดือน"></select>
+        <span class="wd-dwrap wd-mf"><button type="button" id="wdDayBtn" class="wd-daybtn">ณ วันที่</button><div id="wdCal" class="wd-cal hidden"></div></span>
+        <button type="button" id="wdPrev" class="wd-nv wd-mf" title="วันก่อนหน้า (ข้ามวันอาทิตย์)">‹</button><button type="button" id="wdNext" class="wd-nv wd-mf" title="วันถัดไป (ข้ามวันอาทิตย์)">›</button>
+        <span class="wd-mf wd-lab">ทางลัด:</span><button type="button" id="wdYest" class="wd-short wd-mf">เมื่อวาน</button><button type="button" id="wdLast" class="wd-short wd-mf">วันล่าสุดที่มีข้อมูล</button>
       </div>
       </div>
       <div id="wdBody"><div class="wd-loading">⏳ กำลังโหลดข้อมูล…</div></div>
