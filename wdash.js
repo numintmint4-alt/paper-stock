@@ -9,11 +9,11 @@
   const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const pad = n => String(n).padStart(2, '0');
   const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
-  const fmt = (v, d = 0) => num(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmt = (v, d = 0) => { v = num(v); if (d === 0 && S.yrFlag && !Number.isInteger(v) && Math.abs(v) < 100) d = 1; return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isFSC = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
   const machOf = v => { const m = /([123])/.exec(String(v || '')); return m ? 'C' + m[1] : null; };
-  const dayTxt = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${TH_M[m - 1]} ${y + 543}`; };
+  const dayTxt = iso => { if (iso === '0000-00-00') return 'ทั้งปี ' + (S.year + 543); const [y, m, d] = iso.split('-').map(Number); return `${d} ${TH_M[m - 1]} ${y + 543}`; };
   const lastDay = (y, m) => new Date(y, m, 0).getDate();
 
   const WASTE_NAMES = { w13: '1-3 ชิ้น', w4: '4 ชิ้นขึ้นไป', cut: 'ขาดกรอ', crack: 'รอยสั้นบูน', core: 'โคนแกน', inb: 'ขาเข้า', corep: 'โคนแกนผลิต' };
@@ -33,8 +33,8 @@
     } catch (e) { return null; }
   }
 
-  async function fetchMonth(y, m) {
-    const a = `${y}-${pad(m)}-01`, b = `${y}-${pad(m)}-${pad(lastDay(y, m))}`;
+  async function fetchMonth(y, m) { return fetchRange(`${y}-${pad(m)}-01`, `${y}-${pad(m)}-${pad(lastDay(y, m))}`); }
+  async function fetchRange(a, b) {
     const [usage, conv, rcv, trips] = await Promise.all([
       fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, corrugator_no, used_kgs').eq('is_valid', true).gte('usage_date', a).lte('usage_date', b)),
       fetchAllRows(() => supabase.from('daily_log').select('log_date, section, item, value_num, value_text').in('section', ['conveyer', 'down', 'idle', 'waste', 'fuel', 'rewind', 'weigh']).gte('log_date', a).lte('log_date', b)),
@@ -259,8 +259,9 @@
     for (let m = lo; m <= hi; m += step) g += `<text x="${X(m)}" y="${H - 4}" text-anchor="middle" class="wd-ax">${pad(Math.floor(m / 60) % 24)}:00</text>`;
     const id = sm.idle, dp = id.dayWork > 0 ? id.dayWait / id.dayWork * 100 : null, mp = id.monWork > 0 ? id.monWait / id.monWork * 100 : null;
     const c3 = (cls, v, l, sub) => `<div class="wd-m ${cls}"><b>${v}</b><span>${l}</span><em>${sub}</em></div>`;
-    return `<div class="wd-card wd-s6"><h3>เวลาเลิกเครื่องลูกฟูก · เครื่องจอดรอ <small>จุด = วันที่เลือก · แถบ = ช่วงของเดือน</small></h3>
-      <svg viewBox="0 0 ${W} ${H}" class="wd-svg" id="wdDown">${g}</svg>
+    const yr = S.mode === 'y';
+    return `<div class="wd-card wd-s6"><h3>${yr ? 'เครื่องจอดรอ' : 'เวลาเลิกเครื่องลูกฟูก · เครื่องจอดรอ <small>จุด = วันที่เลือก · แถบ = ช่วงของเดือน</small>'}</h3>
+      ${yr ? '' : `<svg viewBox="0 0 ${W} ${H}" class="wd-svg" id="wdDown">${g}</svg>`}
       <div class="wd-ms">${c3('b', fmt(id.dayWork) + ' นาที', 'เวลาทำงาน', 'รวมเดือน ' + fmt(id.monWork))}${c3('p', fmt(id.dayWait) + ' นาที', 'เครื่องลูกฟูกจอดรอ', 'รวมเดือน ' + fmt(id.monWait))}${c3('y', dp == null ? '-' : fmt(dp, 2) + '%', 'จอดรอ', 'รวมเดือน ' + (mp == null ? '-' : fmt(mp, 2) + '%'))}</div></div>`;
   }
 
@@ -364,10 +365,10 @@
     const c = (v, cls) => `<span class="wd-sc ${cls || ''}">${v}</span>`;
     let rows = '';
     buyers.forEach(b => { const d = sc.day[b] || z, m = sc.mon[b] || z;
-      rows += `<span class="wd-sn">${dot(b)}${nm(b)}</span>${c(d.bd || '-')}${c(d.kg ? fmt(d.kg) : '-')}${c(pc(d.kg, dt.kg), 'p')}${c(m.bd || '-')}${c(m.kg ? fmt(m.kg) : '-')}${c(pc(m.kg, mt.kg), 'p')}`; });
+      rows += `<span class="wd-sn">${dot(b)}${nm(b)}</span>${c(d.bd ? fmt(d.bd) : '-')}${c(d.kg ? fmt(d.kg) : '-')}${c(pc(d.kg, dt.kg), 'p')}${c(m.bd ? fmt(m.bd) : '-')}${c(m.kg ? fmt(m.kg) : '-')}${c(pc(m.kg, mt.kg), 'p')}`; });
     rows += `<span class="wd-sn t">รวม</span>${c(fmt(dt.bd), 't')}${c(fmt(dt.kg), 't')}${c(dt.kg ? '100%' : '-', 't')}${c(fmt(mt.bd), 't')}${c(fmt(mt.kg), 't')}${c(mt.kg ? '100%' : '-', 't')}`;
     const bar = mt.kg > 0 ? `<div class="wd-stk">${buyers.filter(b => sc.mon[b]).map(b => `<i style="width:${sc.mon[b].kg / mt.kg * 100}%;background:${NAME[b] ? NAME[b][2] : '#94a3b8'}"></i>`).join('')}</div><div class="wd-lgd">${buyers.filter(b => sc.mon[b]).map(b => `<span style="color:${NAME[b] ? NAME[b][2] : '#94a3b8'};font-weight:800">${NAME[b] ? NAME[b][0] : esc(b)} ${pc(sc.mon[b].kg, mt.kg)}</span>`).join('')}</div>` : '';
-    const trk = o => ['12 ล้อ', 'พ่วง', 'เทรลเลอร์'].filter(k => o[k]).map(k => `${k} ${o[k]}`).join(' · ') || '-';
+    const trk = o => ['12 ล้อ', 'พ่วง', 'เทรลเลอร์'].filter(k => o[k]).map(k => `${k} ${fmt(o[k])}`).join(' · ') || '-';
     return `<div class="wd-card wd-s12"><h3>ส่งเศษขายออก <small>M = มหาชัย · E = เอลีท · % คิดตามน้ำหนัก</small></h3>
       <div class="wd-scg"><div class="wd-sct"><span></span><b class="d" style="grid-column:span 3">${dayTxt(S.day)}</b><b class="m" style="grid-column:span 3">รวมทั้งเดือน</b><span></span>${['มัด', 'กก.', '%', 'มัด', 'กก.', '%'].map(x => `<em>${x}</em>`).join('')}${rows}</div>
       <div class="wd-scr"><div class="wd-cap">สัดส่วนผู้ซื้อ · รวมทั้งเดือน (ตามน้ำหนัก กก.)</div>${bar || '<div class="wd-empty">ยังไม่มีข้อมูล</div>'}
@@ -376,15 +377,15 @@
 
   // ---------- หัวข้อ 11: สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า ----------
   function renderWeigh(sm) {
-    const all = sm.wrows, dayR = all.filter(r => r.d === S.day);
+    const yr = S.mode === 'y', all = sm.wrows, dayR = yr ? all : all.filter(r => r.d === S.day);
     const dcls = d => d < 0 ? 'n' : d > 0 ? 'p' : 'z', dtx = d => d > 0 ? '+' + fmt(d) : fmt(d);
     const side = (sup, grad) => {
       const mon = all.filter(r => r.sup === sup), day = dayR.filter(r => r.sup === sup);
       const neg = mon.filter(r => r.sys != null && r.real < r.sys).length, dsum = mon.reduce((a, r) => a + (r.sys != null ? r.real - r.sys : 0), 0);
-      const list = day.slice(0, 6).map(r => { const d = r.sys != null ? r.real - r.sys : null;
+      const list = (yr ? day.slice(-6) : day.slice(0, 6)).map(r => { const d = r.sys != null ? r.real - r.sys : null;
         return `<div class="wd-wi"><b>${esc(r.sn)}</b><span class="c">${esc(r.g || '-')}${r.z != null ? ' · ' + r.z : ''}</span><span class="s">${r.sys != null ? fmt(r.sys) : '-'}</span><span class="ar">→</span><span class="r">${fmt(r.real)}</span><span class="d ${d == null ? 'z' : dcls(d)}">${d == null ? '-' : dtx(d)}</span></div>`; }).join('');
       return `<div><div class="wd-sup" style="background:${grad}">${sup}</div>
-        <div class="wd-mc"><div><span>วันนี้</span><b>${fmt(day.length)}</b></div><div><span>เดือน</span><b>${fmt(mon.length)}</b></div><div class="n"><span>ระบบมากกว่า</span><b>${fmt(neg)}</b></div><div><span>ผลต่าง</span><b>${mon.length ? dtx(dsum) + ' กก.' : '-'}</b></div></div>
+        <div class="wd-mc"><div><span>วันนี้</span><b>${fmt(day.length)}</b></div><div><span>เดือน</span><b>${fmt(yr ? mon.length / (S.yrN || 1) : mon.length)}</b></div><div class="n"><span>ระบบมากกว่า</span><b>${fmt(neg)}</b></div><div><span>ผลต่าง</span><b>${mon.length ? dtx(dsum) + ' กก.' : '-'}</b></div></div>
         <div class="wd-wi hd"><span>เลขม้วน</span><span style="text-align:center">เกรด · ขนาด</span><span style="text-align:right">ระบบ</span><span></span><span style="text-align:right">ชั่งจริง</span><span style="text-align:center">ผลต่าง</span></div>
         ${list || '<div class="wd-empty" style="padding:12px">วันนี้ไม่มีรายการสุ่มชั่ง</div>'}${day.length > 6 ? `<div class="wd-cap">…และอีก ${day.length - 6} ม้วน</div>` : ''}</div>`;
     };
@@ -440,10 +441,8 @@
   async function fetchYear(y) {
     const a = `${y}-01-01`, b = `${y}-12-31`;
     const usageQ = (aa, bb) => fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, corrugator_no, used_kgs').eq('is_valid', true).gte('usage_date', aa).lte('usage_date', bb));
-    const [usage, prev, conv] = await Promise.all([
-      usageQ(a, b), usageQ(`${y - 1}-01-01`, `${y - 1}-12-31`),
-      fetchAllRows(() => supabase.from('daily_log').select('log_date, item, value_num').eq('section', 'conveyer').gte('log_date', a).lte('log_date', b))
-    ]);
+    const [cur, prev] = await Promise.all([fetchRange(a, b), usageQ(`${y - 1}-01-01`, `${y - 1}-12-31`)]);
+    const usage = cur.usage, conv = cur.conv.filter(r => r.section === 'conveyer');
     const mt = Array.from({ length: 13 }, () => 0), pm = Array.from({ length: 13 }, () => 0), mach = { C1: 0, C2: 0, C3: 0 };
     let last = null;
     usage.forEach(r => { const m = Number(String(r.usage_date).slice(5, 7)), kg = num(r.used_kgs), c = machOf(r.corrugator_no); mt[m] += kg; if (c) mach[c] += kg; if (!last || r.usage_date > last) last = r.usage_date; });
@@ -451,7 +450,7 @@
     const roll = { full: 0, part: 0 };
     conv.forEach(r => { const it = String(r.item || ''); if (it.startsWith('full_')) roll.full += num(r.value_num); else if (it.startsWith('part_')) roll.part += num(r.value_num); });
     let st; try { st = await fetchStock(last || b); } catch (e) { console.warn('[wdash] stock', e); st = { empty: true }; }
-    return { mt, pm, mach, roll, last, st };
+    return { mt, pm, mach, roll, last, st, cur, prev };
   }
   function renderYearKpi(d) {
     const act = []; for (let m = 1; m <= 12; m++) if (d.mt[m] > 0) act.push(m);
@@ -485,13 +484,47 @@
       <span class="wd-lg"><i style="background:#b9b3e0;opacity:.5"></i>ปี ${yy(S.year - 1)}<i style="background:linear-gradient(#fde047,#ec4899)"></i>ปี ${yy(S.year)}</span></h3>
       <svg viewBox="0 0 ${W} ${H}" class="wd-svg" id="wdYearSvg"><defs><linearGradient id="wdG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset=".5" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>${g}</svg></div>`;
   }
+  // แปลงสรุปทั้งปี: "วัน" = รวมทั้งปี · "เดือน" = เฉลี่ยต่อเดือน
+  function yearSm(d) {
+    const n = Math.max(1, d.mt.filter(v => v > 0).length), keepDay = S.day;
+    S.day = '0000-00-00'; S.yrFlag = true; S.yrN = n;
+    let sm; try { sm = summarize(d.cur, d.prev); } finally { S.day = keepDay; }
+    const cp = o => JSON.parse(JSON.stringify(o)), avg = o => { const r = {}; Object.keys(o).forEach(k => { const v = o[k]; r[k] = (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, b / n])) : v / n; }); return r; };
+    const avgMap = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, b / n])) : v / n]));
+    const r = sm.roll; ['Full', 'Part', 'Feed'].forEach(k => { r['day' + k] = r['mon' + k]; r['mon' + k] = r['mon' + k] / n; });
+    const i = sm.idle; ['Work', 'Wait'].forEach(k => { i['day' + k] = i['mon' + k]; i['mon' + k] = i['mon' + k] / n; });
+    const w = sm.waste; w.day = cp(w.mon); w.dayTot = w.monTot; w.mon = avgMap(w.mon); w.monTot = w.monTot / n;
+    sm.mon = avgMap(sm.mon);
+    sm.rc.day = cp(sm.rc.mon); sm.rc.mon = avgMap(sm.rc.mon);
+    const f = sm.fuel; f.day = cp(f.mon); f.mon = avgMap(f.mon); sm.fuelOf = new Set(sm.dates).size;
+    sm.rw.day = cp(sm.rw.mon); sm.rw.gDay = {}; sm.rw.mon = avgMap(sm.rw.mon);
+    sm.sc.day = cp(sm.sc.mon); sm.sc.mon = avgMap(sm.sc.mon); sm.sc.truckDay = cp(sm.sc.truckMon); sm.sc.truckMon = avgMap(sm.sc.truckMon);
+    return sm;
+  }
+  function yearGrid(d) {
+    const sm = yearSm(d), keep = S.day; let html;
+    S.day = '0000-00-00';
+    try { html = `<div class="wd-grid">${renderStock(d.st)}${renderYearChart(d)}${renderDown(sm)}${renderWaste(sm)}${renderReceive(sm)}${renderFuel(sm)}${renderConv(sm)}${renderRewind(sm)}${renderScrap(sm)}${renderWeigh(sm)}</div>`; }
+    finally { S.day = keep; S.yrFlag = false; }
+    const R = [
+      ['เบิกกรอ แยกกลุ่มเกรด · รวมทั้งเดือน (ม้วน)', 'เบิกกรอ แยกกลุ่มเกรด · รวมทั้งปี (ม้วน)'],
+      [/\/วัน = ทั้งปี \d+ · \/เดือน = ทั้งเดือน/, '/ปี = รวมทั้งปี · /เดือน = เฉลี่ยต่อเดือน'],
+      [/ณ วันที่ ทั้งปี/g, 'ทั้งปี'], [/วันที่ ทั้งปี/g, 'ทั้งปี'], [/ลิตร\/วัน/g, 'ลิตร/ปี'], [/ถัง\/วัน/g, 'ถัง/ปี'],
+      [/รวมทั้งเดือน/g, 'เฉลี่ยต่อเดือน'], [/รวมเดือน/g, 'เฉลี่ย/เดือน'], [/เที่ยววันนี้/g, 'เที่ยวทั้งปี'], [/เที่ยวเดือนนี้/g, 'เที่ยวเฉลี่ย/เดือน'],
+      [/<span>วันนี้<\/span>/g, '<span>ทั้งปี</span>'], [/<span>เดือน<\/span>/g, '<span>เฉลี่ย/เดือน</span>'], [/วันนี้ (\d)/g, 'ทั้งปี $1'],
+      [/<em>เดือน /g, '<em>เฉลี่ย/เดือน '], [/วันนี้ไม่มีรายการสุ่มชั่ง/g, 'ปีนี้ไม่มีรายการสุ่มชั่ง']
+    ];
+    R.forEach(([a, b]) => { html = html.replace(a, b); });
+    return html;
+  }
+
   async function loadYear() {
     const tk = ++S.token, body = $('wdBody');
     body.innerHTML = '<div class="wd-loading">⏳ กำลังโหลดข้อมูลทั้งปี…</div>';
     try {
       const d = await fetchYear(S.year); if (tk !== S.token) return;
       S.y = d;
-      body.innerHTML = renderYearKpi(d) + `<div class="wd-grid">${renderStock(d.st)}${renderYearChart(d)}</div><div class="wd-note">โหมดรายปีแสดงภาพรวม ยอดเบิกผลิต · Stock · ยอดเบิกกระดาษ ส่วนหัวข้ออื่น ๆ ดูได้ในโหมดรายเดือน</div>`;
+      body.innerHTML = renderYearKpi(d) + yearGrid(d);
       $('wdUpdated').textContent = 'ข้อมูลล่าสุด · ' + (d.last ? dayTxt(d.last) : '-');
     } catch (e) { console.error('[wdash] year', e); body.innerHTML = `<div class="wd-loading">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)}</div>`; }
   }
