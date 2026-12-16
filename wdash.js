@@ -234,7 +234,7 @@
     if (st.empty) return `<div class="wd-card wd-s4"><h3>Stock คงเหลือ</h3><div class="wd-empty">ไม่มีข้อมูล Stock ณ วันที่ ${dayTxt(S.day)}</div></div>`;
     const p = v => st.total > 0 ? v / st.total * 100 : 0;
     const row = (lbl, v, cls) => `<div class="wd-sr"><span>${lbl}</span><b>${fmt(v)} <small>${fmt(p(v), 2)}%</small></b></div><div class="wd-tr"><i class="${cls}" style="width:${p(v)}%"></i></div>`;
-    return `<div class="wd-card wd-s4"><h3>Stock คงเหลือ <small>ณ วันที่ ${dayTxt(st.date)}</small></h3>
+    return `<div class="wd-card wd-s4"><h3>Stock คงเหลือ</h3>
       <div class="wd-big">${fmt(st.total)}<small>ม้วน</small></div>
       ${row('ม้วนเต็ม', st.full, 'b1')}${row('ม้วนเศษ', st.scrap, 'b2')}${row('ม้วนรอกรอ', st.wait, 'b3')}
       <div class="wd-chips"><div><span>Non-FSC</span><b>${fmt(st.nf)} ม้วน</b></div><div><span>FSC</span><b>${fmt(st.fsc)} ม้วน</b></div></div></div>`;
@@ -302,8 +302,8 @@
     const dm = pct(kI, kP), dd = pct(dkI, dkP);
     const note = rl.noStd > 0 ? `<div class="wd-cap">⚠ มี ${tonS(rl.noStd)} ตัน ที่ไม่พบน้ำหนักมาตรฐานใน Data Master — แสดงเป็นตัน แต่นับเป็นม้วนไม่ได้</div>` : '';
     return `<div class="wd-card wd-s8"><h3>จำนวนม้วน เบิกใช้ เทียบ ใช้ตามผลผลิต <small>${TH_M[S.month - 1]} ${S.year + 543} · ม้วน = กก. ÷ น้ำหนักมาตรฐาน (Data Master)</small></h3>${ctabs()}
-      <div class="wd-qks">${q('o', 'เบิกใช้ · รวมทั้งเดือน', `${fmt(mI)}<small>ม้วน</small>`, `${tonS(kI)} ตัน · วันที่เลือก ${fmt(dI)} ม้วน / ${tonS(dkI)} ตัน`)}${q('c', 'ใช้ตามผลผลิต · รวมทั้งเดือน', `${fmt(mP)}<small>ม้วน</small>`, `${tonS(kP)} ตัน · วันที่เลือก ${fmt(dP)} ม้วน / ${tonS(dkP)} ตัน`)}${q('w', 'ส่วนต่าง (ของเสีย) · รวมทั้งเดือน', `${dm == null ? '-' : fmt(dm, 2) + '%'}`, `${fmt(mI - mP)} ม้วน · ${tonS(kI - kP)} ตัน · วันที่เลือก ${dd == null ? '-' : fmt(dd, 2) + '%'}`)}</div>
-      <div class="wd-lgr"><span><i style="background:#f97316"></i>เบิกใช้</span><span><i style="background:#6366f1"></i>ใช้ตามผลผลิต</span><span class="m">แกนซ้าย = ม้วน · ตัวเลขบนแท่ง = ตัน · แถบชมพู = วันที่เลือก · คลิกเพื่อเปลี่ยนวัน</span></div>
+      <div class="wd-qks">${q('o', 'เบิกใช้ · วันที่เลือก', `${fmt(dI)}<small>ม้วน · ${tonS(dkI)} ตัน</small>`, `รวมทั้งเดือน ${fmt(mI)} ม้วน · ${tonS(kI)} ตัน`)}${q('c', 'ใช้ตามผลผลิต · วันที่เลือก', `${fmt(dP)}<small>ม้วน · ${tonS(dkP)} ตัน</small>`, `รวมทั้งเดือน ${fmt(mP)} ม้วน · ${tonS(kP)} ตัน`)}${q('w', 'ส่วนต่าง (ของเสีย) · วันที่เลือก', `${dd == null ? '-' : fmt(dd, 2) + '%'}`, `รวมทั้งเดือน ${dm == null ? '-' : fmt(dm, 2) + '%'} · ${fmt(mI - mP)} ม้วน · ${tonS(kI - kP)} ตัน`)}</div>
+      <div class="wd-lgr"><span><i style="background:#f97316"></i>เบิกใช้</span><span><i style="background:#6366f1"></i>ใช้ตามผลผลิต</span><span class="m">ตัวเลขบนแท่ง = ตัน · แถบชมพู = วันที่เลือก</span></div>
       <svg viewBox="0 0 ${W} ${H}" class="wd-svg" id="wdDaily">${g}</svg>
       <svg viewBox="0 0 ${W} ${SH}" class="wd-svg wd-sstrip">${sg}</svg>${note}</div>`;
   }
@@ -332,7 +332,7 @@
     const id = sm.idle, dp = id.dayWork > 0 ? id.dayWait / id.dayWork * 100 : null, mp = id.monWork > 0 ? id.monWait / id.monWork * 100 : null;
     const c3 = (cls, v, l, sub) => `<div class="wd-m ${cls}"><b>${v}</b><span>${l}</span><em>${sub}</em></div>`;
     const yr = S.mode === 'y';
-    return `<div class="wd-card wd-s6"><h3>${yr ? 'เครื่องจอดรอ' : 'เวลาเลิกเครื่องลูกฟูก · เครื่องจอดรอ <small>จุด = วันที่เลือก · แถบ = ช่วงของเดือน</small>'}</h3>
+    return `<div class="wd-card wd-s6"><h3>${yr ? 'เครื่องจอดรอ' : 'เวลาเลิกเครื่องลูกฟูก · เครื่องจอดรอ'}</h3>
       ${yr ? '' : `<svg viewBox="0 0 ${W} ${H}" class="wd-svg" id="wdDown">${g}</svg>`}
       <div class="wd-ms">${c3('b', fmt(id.dayWork) + ' นาที', 'เวลาทำงาน', 'รวมเดือน ' + fmt(id.monWork))}${c3('p', fmt(id.dayWait) + ' นาที', 'เครื่องลูกฟูกจอดรอ', 'รวมเดือน ' + fmt(id.monWait))}${c3('y', dp == null ? '-' : fmt(dp, 2) + '%', 'จอดรอ', 'รวมเดือน ' + (mp == null ? '-' : fmt(mp, 2) + '%'))}</div></div>`;
   }
@@ -346,9 +346,8 @@
     const pm = sm.mon.total > 0 ? w.monTot / sm.mon.total * 100 : null;
     const rows = keys.map(k => { const d = w.day[k] || 0, m = w.mon[k] || 0;
       return `<div class="wd-wr"><span class="wd-wn"><i style="background:${col(k)}"></i>${esc(nm(k))}</span><div class="wd-tr"><i class="f" style="width:${m / mx * 100}%;background:${col(k)}"></i><i style="width:${d / mx * 100}%;background:${col(k)}"></i></div><span class="wd-wv">${fmt(d)} <em>เดือน ${fmt(m)}</em></span></div>`; }).join('');
-    return `<div class="wd-card wd-s6"><h3>น้ำหนักกระดาษสูญเสีย (กก.) <small>วันที่ ${dayTxt(S.day)}</small></h3>
+    return `<div class="wd-card wd-s6"><h3>น้ำหนักกระดาษสูญเสีย (กก.)</h3>
       <div class="wd-wbig"><div class="wd-big o">${fmt(w.dayTot)}<small>กก. วันที่เลือก</small></div><div class="wd-big o m">${fmt(w.monTot)}<small>กก. รวมทั้งเดือน${pm == null ? '' : ' · ' + fmt(pm, 2) + '%'}</small></div></div>
-      <div class="wd-cap">แท่งเข้ม = วันที่เลือก · แท่งจาง = รวมทั้งเดือน (สเกลเดียวกัน)</div>
       ${rows || '<div class="wd-empty">ยังไม่มีข้อมูลกระดาษเสียในเดือนนี้</div>'}</div>`;
   }
 
@@ -361,8 +360,7 @@
       return `<div class="wd-hb"><span>${k}</span><div class="wd-tr"><i style="width:${p}%;background:${COL[k]}"></i></div><b>${fmt(d.n)} ม้วน · ${tonS(d.kg)} ตัน</b></div>`; }).join('');
     const mrows = ['MKP', 'EKP', 'อื่น ๆ'].map(k => { const m = rc.mon[k] || { n: 0, kg: 0 };
       return `<div class="wd-mr"><span><i style="background:${COL[k]}"></i>${k}</span><b>${fmt(m.n)} · ${tonS(m.kg)}</b></div>`; }).join('');
-    return `<div class="wd-card wd-s7"><h3>ยอดรับกระดาษเข้าคลัง <small>ม้วน + ตัน</small></h3>
-      <div class="wd-cap">ณ วันที่ ${dayTxt(S.day)}</div>
+    return `<div class="wd-card wd-s7"><h3>ยอดรับกระดาษเข้าคลัง</h3>
       <div class="wd-big2"><span class="o">${fmt(dt.n)}<small>ม้วน</small></span><span class="o">${tonS(dt.kg)}<small>ตัน</small></span></div>
       ${bars}<div class="wd-cap">รวมทั้งเดือน</div>
       <div class="wd-tot"><span>${fmt(mt.n)} ม้วน</span><b>${tonS(mt.kg)} ตัน</b></div>${mrows}</div>`;
@@ -405,7 +403,7 @@
         <div class="wd-cvl"><span class="y"><i></i>ผ่านราง ${fmt(feed)}${pp == null ? '' : ' (' + fmt(pp, 2) + '%)'}</span><span class="n"><i></i>ไม่ผ่าน ${fmt(non)}${np == null ? '' : ' (' + fmt(np, 2) + '%)'}</span></div></div>`;
     };
     return `<div class="wd-card wd-s7"><h3>ลำเลียงราง <small>ยอดเบิกม้วนเต็ม</small></h3>
-      <div class="wd-cvs">${blk('d', 'ณ วันที่ ' + dayTxt(S.day), r.dayFull, r.dayFeed)}${blk('m', 'รวมทั้งเดือน', r.monFull, r.monFeed)}</div></div>`;
+      <div class="wd-cvs">${blk('d', 'วันที่เลือก', r.dayFull, r.dayFeed)}${blk('m', 'รวมทั้งเดือน', r.monFull, r.monFeed)}</div></div>`;
   }
 
   // ---------- หัวข้อ 9: เบิกกรอ - รับจากกรอ ----------
@@ -420,8 +418,8 @@
       const v = rw.gMon[k] || 0, h = v / mx * ph, x = slot * (i + .5) - bw / 2;
       g += `<rect x="${x}" y="${T + ph - Math.max(h, v ? 3 : 2)}" width="${bw}" height="${Math.max(h, v ? 3 : 2)}" rx="6" fill="${v ? GCOL[k] : 'var(--wd-track)'}"/><text x="${x + bw / 2}" y="${T + ph - h - 6}" text-anchor="middle" class="wd-dl">${v ? fmt(v) : '-'}</text><text x="${x + bw / 2}" y="${H - 16}" text-anchor="middle" class="wd-tl">${k}</text>`;
     });
-    return `<div class="wd-card wd-s5"><h3>เบิกกรอ - รับจากกรอ</h3><div class="wd-rwx"><div class="wd-rbs">${box('d', 'ณ วันที่ ' + dayTxt(S.day), rw.day)}${box('m', 'รวมทั้งเดือน', rw.mon)}</div>
-      <div class="wd-rch"><div class="wd-cap">เบิกกรอ แยกกลุ่มเกรด · รวมทั้งเดือน (ม้วน)</div><svg viewBox="0 0 ${W} ${H}" class="wd-svg">${g}</svg></div></div></div>`;
+    return `<div class="wd-card wd-s5"><h3>เบิกกรอ - รับจากกรอ</h3><div class="wd-rwx"><div class="wd-rbs">${box('d', 'วันที่เลือก', rw.day)}${box('m', 'รวมทั้งเดือน', rw.mon)}</div>
+      <div class="wd-rch"><div class="wd-cap">เบิกกรอ แยกเกรด · รวมทั้งเดือน (ม้วน)</div><svg viewBox="0 0 ${W} ${H}" class="wd-svg">${g}</svg></div></div></div>`;
   }
 
   // ---------- หัวข้อ 10: ส่งเศษขายออก ----------
@@ -435,11 +433,11 @@
     const c = (v, cls) => `<span class="wd-sc ${cls || ''}">${v}</span>`;
     let rows = '';
     buyers.forEach(b => { const d = sc.day[b] || z, m = sc.mon[b] || z;
-      rows += `<span class="wd-sn">${dot(b)}${nm(b)}</span>${c(d.bd ? fmt(d.bd) : '-')}${c(d.kg ? tonS(d.kg) : '-')}${c(pc(d.kg, dt.kg), 'p')}${c(m.bd ? fmt(m.bd) : '-')}${c(m.kg ? tonS(m.kg) : '-')}${c(pc(m.kg, mt.kg), 'p')}`; });
-    rows += `<span class="wd-sn t">รวม</span>${c(fmt(dt.bd), 't')}${c(tonS(dt.kg), 't')}${c(dt.kg ? '100%' : '-', 't')}${c(fmt(mt.bd), 't')}${c(tonS(mt.kg), 't')}${c(mt.kg ? '100%' : '-', 't')}`;
+      rows += `<span class="wd-sn">${dot(b)}${nm(b)}</span>${c(d.bd ? fmt(d.bd) : '-')}${c(d.kg ? tonS(d.kg) : '-')}${c(pc(d.kg, dt.kg), 'p')}${c(m.bd ? fmt(m.bd) : '-', 'mo')}${c(m.kg ? tonS(m.kg) : '-', 'mo')}${c(pc(m.kg, mt.kg), 'p mo')}`; });
+    rows += `<span class="wd-sn t">รวม</span>${c(fmt(dt.bd), 't')}${c(tonS(dt.kg), 't')}${c(dt.kg ? '100%' : '-', 't')}${c(fmt(mt.bd), 't mo')}${c(tonS(mt.kg), 't mo')}${c(mt.kg ? '100%' : '-', 't mo')}`;
     const bar = mt.kg > 0 ? `<div class="wd-stk">${buyers.filter(b => sc.mon[b]).map(b => `<i style="width:${sc.mon[b].kg / mt.kg * 100}%;background:${NAME[b] ? NAME[b][2] : '#94a3b8'}"></i>`).join('')}</div><div class="wd-lgd">${buyers.filter(b => sc.mon[b]).map(b => `<span style="color:${NAME[b] ? NAME[b][2] : '#94a3b8'};font-weight:800">${esc(b)} ${pc(sc.mon[b].kg, mt.kg)}</span>`).join('')}</div>` : '';
     const trk = o => ['12 ล้อ', 'พ่วง', 'เทรลเลอร์'].filter(k => o[k]).map(k => `${k} ${fmt(o[k])}`).join(' · ') || '-';
-    return `<div class="wd-card wd-s12"><h3>ส่งเศษขายออก <small>MKP · EKP · % คิดตามน้ำหนัก</small></h3>
+    return `<div class="wd-card wd-s12"><h3>ส่งเศษขายออก</h3>
       <div class="wd-scg"><div class="wd-sct"><span></span><b class="d" style="grid-column:span 3">${dayTxt(S.day)}</b><b class="m" style="grid-column:span 3">รวมทั้งเดือน</b><span></span>${['มัด', 'ตัน', '%', 'มัด', 'ตัน', '%'].map(x => `<em>${x}</em>`).join('')}${rows}</div>
       <div class="wd-scr"><div class="wd-cap">สัดส่วนผู้ซื้อ · รวมทั้งเดือน (ตามน้ำหนัก ตัน)</div>${bar || '<div class="wd-empty">ยังไม่มีข้อมูล</div>'}
         <div class="wd-mr"><span>เที่ยววันนี้ ${fmt(dt.t)}</span><b>${trk(sc.truckDay)}</b></div><div class="wd-mr"><span>เที่ยวเดือนนี้ ${fmt(mt.t)}</span><b>${trk(sc.truckMon)}</b></div></div></div></div>`;
@@ -459,7 +457,7 @@
         <div class="wd-wi hd"><span>เลขม้วน</span><span style="text-align:center">เกรด · ขนาด</span><span style="text-align:right">ระบบ (กก.)</span><span></span><span style="text-align:right">ชั่งจริง (กก.)</span><span style="text-align:center">ผลต่าง</span></div>
         ${list || '<div class="wd-empty" style="padding:12px">วันนี้ไม่มีรายการสุ่มชั่ง</div>'}${day.length > 6 ? `<div class="wd-cap">…และอีก ${day.length - 6} ม้วน</div>` : ''}</div>`;
     };
-    return `<div class="wd-card wd-s12"><h3>สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า <small>ผลต่าง = ชั่งจริง − ระบบ (กก.)</small></h3>
+    return `<div class="wd-card wd-s12"><h3>สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า <small>ผลต่าง = ชั่งจริง − ระบบ</small></h3>
       <div class="wd-wg">${side('MKP', 'linear-gradient(90deg,#0f9d6b,#19c28b)')}${side('EKP', 'linear-gradient(90deg,#d97a00,#f5a623)')}</div></div>`;
   }
 
@@ -479,8 +477,26 @@
   function fillFilters() {
     $('wdYear').innerHTML = S.years.map(y => `<option value="${y}" ${y === S.year ? 'selected' : ''}>${y + 543}</option>`).join('');
     $('wdMonthSel').innerHTML = TH_FULL.map((t, i) => `<option value="${i + 1}" ${i + 1 === S.month ? 'selected' : ''}>${t}</option>`).join('');
-    fillDayBtn();
+    fillDayBtn(); buildDd('wdYear', 'ปี'); buildDd('wdMonthSel', 'เดือน');
   }
+  // ตัวเลือกปี/เดือนแบบกำหนดเอง (ซ่อน <select> เดิมไว้ ใช้ค่าและ onchange เดิม)
+  function buildDd(id, ttl) {
+    const sel = $(id); if (!sel) return;
+    let w = sel.parentNode.querySelector(`.wd-dd[data-for="${id}"]`);
+    if (!w) {
+      w = document.createElement('span'); w.className = 'wd-dd' + (sel.classList.contains('wd-mf') ? ' wd-mf' : ''); w.dataset.for = id;
+      w.innerHTML = '<button type="button" class="wd-ddb"><b></b><i>▾</i></button><div class="wd-ddp hidden"></div>';
+      sel.style.display = 'none'; sel.parentNode.insertBefore(w, sel.nextSibling);
+      w.querySelector('.wd-ddb').onclick = e => { e.stopPropagation(); const p = w.querySelector('.wd-ddp'), was = p.classList.contains('hidden'); closeDds(); if (was) p.classList.remove('hidden'); };
+      w.querySelector('.wd-ddp').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; e.stopPropagation(); closeDds(); sel.value = b.dataset.v; if (sel.onchange) sel.onchange(); };
+      if (!window.__wdDdClose) { window.__wdDdClose = 1; document.addEventListener('click', closeDds); }
+    }
+    const cur = sel.value, opts = [...sel.options];
+    w.querySelector('.wd-ddb b').textContent = (opts.find(o => o.value === cur) || {}).textContent || ttl;
+    const p = w.querySelector('.wd-ddp'); p.className = 'wd-ddp hidden ' + (id === 'wdMonthSel' ? 'mon' : 'yr');
+    p.innerHTML = `<div class="wd-ddg">${opts.map(o => `<button type="button" data-v="${o.value}" title="${o.textContent}" class="${o.value === cur ? 'on' : ''}">${id === 'wdMonthSel' ? TH_M[Number(o.value) - 1] : o.textContent}</button>`).join('')}</div>`;
+  }
+  function closeDds() { document.querySelectorAll('#tab-wdash .wd-ddp').forEach(p => p.classList.add('hidden')); }
   function fillDayBtn() {
     const b = $('wdDayBtn'); if (!b || !S.day || S.day.startsWith('0000')) return;
     b.innerHTML = `<span>ณ วันที่</span><b>${WDS[dowOf(S.day)]} ${dayTxt(S.day)}</b><i>▾</i>`;
@@ -617,7 +633,7 @@
     try { html = place({ stock: renderStock(d.st), chart: renderYearChart(d), down: renderDown(sm), waste: renderWaste(sm), receive: renderReceive(sm), fuel: renderFuel(sm), conv: renderConv(sm), rewind: renderRewind(sm), scrap: renderScrap(sm), weigh: renderWeigh(sm) }); }
     finally { S.day = keep; S.yrFlag = false; }
     const R = [
-      ['เบิกกรอ แยกกลุ่มเกรด · รวมทั้งเดือน (ม้วน)', 'เบิกกรอ แยกกลุ่มเกรด · รวมทั้งปี (ม้วน)'],
+      ['เบิกกรอ แยกเกรด · รวมทั้งเดือน (ม้วน)', 'เบิกกรอ แยกกลุ่มเกรด · รวมทั้งปี (ม้วน)'],
       [/\/วัน = ทั้งปี \d+ · \/เดือน = ทั้งเดือน/, '/ปี = รวมทั้งปี · /เดือน = เฉลี่ยต่อเดือน'],
       [/ณ วันที่ ทั้งปี/g, 'ทั้งปี'], [/วันที่ ทั้งปี/g, 'ทั้งปี'], [/ลิตร\/วัน/g, 'ลิตร/ปี'], [/ถัง\/วัน/g, 'ถัง/ปี'],
       [/รวมทั้งเดือน/g, 'เฉลี่ยต่อเดือน'], [/รวมเดือน/g, 'เฉลี่ย/เดือน'], [/เที่ยววันนี้/g, 'เที่ยวทั้งปี'], [/เที่ยวเดือนนี้/g, 'เที่ยวเฉลี่ย/เดือน'],
