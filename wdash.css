@@ -436,3 +436,15 @@ body.is-wdash .page-banner { display: none !important; }
 /* ส่งเศษ: คอลัมน์วันเด่น · เดือนเล็ก */
 #tab-wdash .wd-sc { font-size: 18px; font-weight: 900; } #tab-wdash .wd-sc.mo { font-size: 13.5px; font-weight: 700; opacity: .85; }
 #tab-wdash .wd-sct b.m { opacity: .85; }
+
+/* ---- รอบปรับ: ป้ายข้อมูลล่าสุดแบบหน้าจัดซื้อ · KPI เตี้ยลง · หัวข้อการ์ดใหญ่ขึ้น ---- */
+#tab-wdash .wd-tag { gap: 8px; font-size: 13px; font-weight: 400; padding: 3px 12px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); color: #fff; }
+#tab-wdash .wd-tag i { background: #3dffb0; box-shadow: 0 0 10px #3dffb0; }
+#tab-wdash .wd-kp { gap: 12px; margin-bottom: 12px; }
+#tab-wdash .wd-kp .wd-k { min-height: 0; padding: 9px 16px 10px; border-radius: 16px; }
+#tab-wdash .wd-kp .wd-kv { font-size: 28px; margin-top: 1px; }
+#tab-wdash .wd-kp .wd-kv small { font-size: 13px; }
+#tab-wdash .wd-kp .wd-ks { margin-top: 3px; }
+#tab-wdash .wd-kp .wd-sb { margin-top: 6px; height: 6px; }
+#tab-wdash .wd-kp .wd-k:after { width: 100px; height: 100px; right: -30px; top: -34px; }
+#tab-wdash .wd-card h3 { font-size: 18px; }
