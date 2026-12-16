@@ -18,7 +18,7 @@
 
   const WASTE_NAMES = { w13: '1-3 ชิ้น', w4: '4 ชิ้นขึ้นไป', cut: 'ขาดกรอ', crack: 'รอยสั้นบูน', core: 'โคนแกน', inb: 'ขาเข้า', corep: 'โคนแกนผลิต' };
   const WASTE_COL = ['#ec4899', '#ff8a1f', '#a855f7', '#22d3ee', '#fde047', '#34d399', '#2563eb', '#f472b6'];
-  const S = { wasteNames: null, year: null, month: null, day: null, years: [], days: [], d: null, loading: false, inited: false, token: 0 };
+  const S = { mode: 'm', y: null, wasteNames: null, year: null, month: null, day: null, years: [], days: [], d: null, loading: false, inited: false, token: 0 };
 
   async function latestUsageDate() {
     try {
@@ -436,6 +436,99 @@
     }
   }
 
+  // ---------- โหมดรายปี ----------
+  async function fetchYear(y) {
+    const a = `${y}-01-01`, b = `${y}-12-31`;
+    const usageQ = (aa, bb) => fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, corrugator_no, used_kgs').eq('is_valid', true).gte('usage_date', aa).lte('usage_date', bb));
+    const [usage, prev, conv] = await Promise.all([
+      usageQ(a, b), usageQ(`${y - 1}-01-01`, `${y - 1}-12-31`),
+      fetchAllRows(() => supabase.from('daily_log').select('log_date, item, value_num').eq('section', 'conveyer').gte('log_date', a).lte('log_date', b))
+    ]);
+    const mt = Array.from({ length: 13 }, () => 0), pm = Array.from({ length: 13 }, () => 0), mach = { C1: 0, C2: 0, C3: 0 };
+    let last = null;
+    usage.forEach(r => { const m = Number(String(r.usage_date).slice(5, 7)), kg = num(r.used_kgs), c = machOf(r.corrugator_no); mt[m] += kg; if (c) mach[c] += kg; if (!last || r.usage_date > last) last = r.usage_date; });
+    prev.forEach(r => { pm[Number(String(r.usage_date).slice(5, 7))] += num(r.used_kgs); });
+    const roll = { full: 0, part: 0 };
+    conv.forEach(r => { const it = String(r.item || ''); if (it.startsWith('full_')) roll.full += num(r.value_num); else if (it.startsWith('part_')) roll.part += num(r.value_num); });
+    let st; try { st = await fetchStock(last || b); } catch (e) { console.warn('[wdash] stock', e); st = { empty: true }; }
+    return { mt, pm, mach, roll, last, st };
+  }
+  function renderYearKpi(d) {
+    const act = []; for (let m = 1; m <= 12; m++) if (d.mt[m] > 0) act.push(m);
+    const tot = d.mt.reduce((a, x) => a + x, 0), n = act.length || 1, avg = tot / n;
+    const prevSame = act.reduce((a, m) => a + d.pm[m], 0), yoy = prevSame > 0 ? (tot - prevSame) / prevSame * 100 : null;
+    const yoyTxt = yoy == null ? '' : `<span class="wd-yoy ${yoy >= 0 ? 'up' : 'dn'}">${yoy >= 0 ? '▲' : '▼'} ${fmt(Math.abs(yoy), 1)}% จากปีก่อน</span>`;
+    const mach = (c, cls) => { const v = d.mach[c], has = v > 0, p = tot > 0 ? v / tot * 100 : 0;
+      return kpi(cls, 'เครื่องลูกฟูก : ' + c, has ? fmt(v) : '-', 'กก.', has ? `<div class="wd-ks">เฉลี่ย <b>${fmt(v / n)}</b> กก./เดือน</div>` : `<div class="wd-ks">ไม่มีการผลิตในปีนี้</div>`, shareBar(has ? p : 0, has ? `สัดส่วนของยอดเบิกผลิตรวม ${fmt(p, 0)}%` : 'ไม่มีข้อมูลในปีนี้')); };
+    const rt = d.roll.full + d.roll.part, fp = rt > 0 ? d.roll.full / rt * 100 : 0;
+    return `<div class="wd-kp">
+      ${kpi('o', 'ยอดเบิกผลิตทั้งปี', fmt(tot), 'กก.', `<div class="wd-ks">เฉลี่ย <b>${fmt(avg)}</b> กก./เดือน (${act.length} เดือน) ${yoyTxt}</div>`, shareBar(tot > 0 ? 100 : 0, 'ทุกเครื่องรวมกัน · เทียบเดือนเดียวกันของปีก่อน'))}
+      ${mach('C1', 'p')}${mach('C2', 'c')}${mach('C3', 'g')}
+      <div class="wd-k y"><div class="wd-kt">ยอดเบิกกระดาษทั้งปี (จำนวนม้วน)</div><div class="wd-sb dk"><i style="width:${fp}%"></i></div>
+        <div class="wd-3"><div><span>ม้วนเต็ม</span><b>${fmt(d.roll.full)}</b></div><div><span>ม้วนเศษ</span><b>${fmt(d.roll.part)}</b></div><div><span>รวมทั้งปี</span><b>${fmt(rt)}</b></div></div>
+        <div class="wd-ks dk">เฉลี่ย ${fmt(rt / n)} ม้วน/เดือน</div></div></div>`;
+  }
+  function renderYearChart(d) {
+    const W = 880, H = 330, L = 44, R = 10, T = 14, B = 28, ph = H - T - B, pw = W - L - R, slot = pw / 12, bw = Math.min(26, slot * .36);
+    let mx = 0; for (let m = 1; m <= 12; m++) mx = Math.max(mx, d.mt[m], d.pm[m]);
+    const stepT = mx > 0 ? Math.pow(10, Math.floor(Math.log10(mx / 1000))) : 1, top = Math.ceil(mx / 1000 / stepT) * stepT * 1000 || 1000, y = v => T + ph - v / top * ph;
+    let g = '';
+    for (let i = 0; i <= 4; i++) { const v = top / 4 * i, yy = y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" class="wd-gl"/><text x="${L - 6}" y="${yy + 3}" text-anchor="end" class="wd-ax">${fmt(v / 1000, 0)}</text>`; }
+    for (let m = 1; m <= 12; m++) {
+      const cx = L + slot * (m - .5), a = d.pm[m], c = d.mt[m];
+      if (a) g += `<rect x="${cx - bw - 1}" y="${y(a)}" width="${bw}" height="${T + ph - y(a)}" rx="4" class="wd-bp"/><text transform="translate(${cx - bw / 2 - 1},${y(a) - 4}) rotate(-90)" class="wd-bl p">${fmt(a / 1000, 3)}</text>`;
+      if (c) g += `<rect x="${cx + 1}" y="${y(c)}" width="${bw}" height="${T + ph - y(c)}" rx="4" class="wd-bc"/><text transform="translate(${cx + bw / 2 + 1},${y(c) - 4}) rotate(-90)" class="wd-bl">${fmt(c / 1000, 3)}</text>`;
+      g += `<rect x="${cx - slot / 2}" y="${T}" width="${slot}" height="${ph + B}" class="wd-hit" data-m="${m}"/><text x="${cx}" y="${H - 8}" text-anchor="middle" class="wd-ax">${TH_M[m - 1]}</text>`;
+    }
+    const yy = n => String(n + 543).slice(2);
+    return `<div class="wd-card wd-s8"><h3>จำนวนเบิกผลิต (ตัน) รายเดือน <small>ปี ${S.year + 543} · คลิกแท่งเพื่อดูรายเดือน</small>
+      <span class="wd-lg"><i style="background:#b9b3e0;opacity:.5"></i>ปี ${yy(S.year - 1)}<i style="background:linear-gradient(#fde047,#ec4899)"></i>ปี ${yy(S.year)}</span></h3>
+      <svg viewBox="0 0 ${W} ${H}" class="wd-svg" id="wdYearSvg"><defs><linearGradient id="wdG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset=".5" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>${g}</svg></div>`;
+  }
+  async function loadYear() {
+    const tk = ++S.token, body = $('wdBody');
+    body.innerHTML = '<div class="wd-loading">⏳ กำลังโหลดข้อมูลทั้งปี…</div>';
+    try {
+      const d = await fetchYear(S.year); if (tk !== S.token) return;
+      S.y = d;
+      body.innerHTML = renderYearKpi(d) + `<div class="wd-grid">${renderStock(d.st)}${renderYearChart(d)}</div><div class="wd-note">โหมดรายปีแสดงภาพรวม ยอดเบิกผลิต · Stock · ยอดเบิกกระดาษ ส่วนหัวข้ออื่น ๆ ดูได้ในโหมดรายเดือน</div>`;
+      $('wdUpdated').textContent = 'ข้อมูลล่าสุด · ' + (d.last ? dayTxt(d.last) : '-');
+    } catch (e) { console.error('[wdash] year', e); body.innerHTML = `<div class="wd-loading">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)}</div>`; }
+  }
+  function setMode(m) {
+    S.mode = m; $('tab-wdash').classList.toggle('wd-ymode', m === 'y');
+    $('wdModeM').classList.toggle('on', m === 'm'); $('wdModeY').classList.toggle('on', m === 'y');
+    if (m === 'y') loadYear(); else load(false);
+  }
+  const LIB = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+  function loadLib() {
+    return new Promise((res, rej) => {
+      if (window.htmlToImage) return res();
+      const sc = document.createElement('script'); sc.src = LIB;
+      sc.onload = () => window.htmlToImage ? res() : rej(new Error('โหลดตัวสร้างรูปไม่สำเร็จ'));
+      sc.onerror = () => rej(new Error('โหลดตัวสร้างรูปไม่สำเร็จ (ตรวจอินเทอร์เน็ต)'));
+      document.head.appendChild(sc);
+    });
+  }
+  async function exportImage() {
+    const btn = $('wdImg'), node = $('tab-wdash'); if (!btn || !node) return;
+    const old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้างรูป…';
+    const sy = window.scrollY; node.classList.add('wd-exporting');
+    try {
+      await loadLib();
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark', PAD = 24, w = node.offsetWidth, h = node.offsetHeight;
+      const url = await window.htmlToImage.toPng(node, { pixelRatio: 2, cacheBust: true, backgroundColor: dark ? '#0e0a24' : '#fbf7ff', width: w + PAD * 2, height: h + PAD * 2,
+        style: { boxSizing: 'content-box', width: w + 'px', margin: '0', padding: PAD + 'px', transform: 'none' }, filter: n => !(n.classList && n.classList.contains('wd-btns')) });
+      const a = document.createElement('a'), d = new Date();
+      a.download = 'Dashboard_Warehouse_' + S.year + (S.mode === 'm' ? pad(S.month) : '') + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.png';
+      a.href = url; document.body.appendChild(a); a.click(); a.remove();
+      if (typeof showToast === 'function') showToast('✅ บันทึกรูป Dashboard แล้ว', 'ok', 2500);
+    } catch (e) {
+      console.error('[wdash] export', e);
+      if (typeof showToast === 'function') showToast('❌ สร้างรูปไม่สำเร็จ: ' + (e.message || e), 'err', 4000); else alert('สร้างรูปไม่สำเร็จ: ' + (e.message || e));
+    } finally { node.classList.remove('wd-exporting'); btn.disabled = false; btn.textContent = old; window.scrollTo(0, sy); }
+  }
+
   async function onDayChange() {
     S.day = $('wdDay').value;
     const tk = ++S.token;
@@ -457,11 +550,15 @@
       S.year = ly; S.month = last ? Number(last.slice(5, 7)) : now.getMonth() + 1; S.day = last;
       await loadWasteNames();
       fillFilters();
-      $('wdYear').onchange = () => { S.year = Number($('wdYear').value); fillFilters(); load(false); };
+      $('wdYear').onchange = () => { S.year = Number($('wdYear').value); fillFilters(); S.mode === 'y' ? loadYear() : load(false); };
+      $('wdModeM').onclick = () => { if (S.mode !== 'm') setMode('m'); };
+      $('wdModeY').onclick = () => { if (S.mode !== 'y') setMode('y'); };
+      $('wdImg').onclick = exportImage;
       $('wdMonths').onclick = e => { const t = e.target.closest('span[data-m]'); if (!t) return; S.month = Number(t.dataset.m); fillFilters(); load(false); };
       $('wdDay').onchange = onDayChange;
-      $('wdBody').onclick = e => { const h = e.target.closest('.wd-hit'); if (!h) return; const iso = `${S.year}-${pad(S.month)}-${pad(Number(h.dataset.d))}`; $('wdDay').value = iso; onDayChange(); };
-      $('wdRefresh').onclick = () => load(true);
+      $('wdBody').onclick = e => { const h = e.target.closest('.wd-hit'); if (!h) return;
+        if (h.dataset.m) { S.month = Number(h.dataset.m); fillFilters(); setMode('m'); return; } const iso = `${S.year}-${pad(S.month)}-${pad(Number(h.dataset.d))}`; $('wdDay').value = iso; onDayChange(); };
+      $('wdRefresh').onclick = () => S.mode === 'y' ? loadYear() : load(true);
       await load(true);
     }
   };
