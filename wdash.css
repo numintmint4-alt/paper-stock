@@ -509,3 +509,50 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-filt .wd-ddb, #tab-wdash .wd-filt .wd-daybtn, #tab-wdash .wd-filt .wd-short, #tab-wdash .wd-filt .wd-seg button { font-size: 15px; }
 #tab-wdash .wd-filt .wd-seg button.on, #tab-wdash .wd-filt .wd-daybtn b { font-weight: 700; }
 #tab-wdash .wd-filt .wd-ddb, #tab-wdash .wd-filt .wd-ddb * { font-weight: 500; }
+
+/* ---- รอบ 10 ---- */
+/* กราฟ: สรุปซ้าย กราฟขวา */
+#tab-wdash .wd-cbody { display: grid; grid-template-columns: 262px minmax(0,1fr); gap: 14px; align-items: stretch; }
+#tab-wdash .wd-cbody .wd-qks { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+#tab-wdash .wd-cbody .wd-qk { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 6px 14px; }
+#tab-wdash .wd-cbody .wd-qk b { font-size: 30px; } #tab-wdash .wd-cbody .wd-qk em { font-size: 12.5px; line-height: 1.3; }
+#tab-wdash .wd-cbody .wd-qk b small { display: block; margin: 0; font-size: 13.5px; }
+#tab-wdash .wd-cmain { min-width: 0; } #tab-wdash .wd-cmain .wd-lgr { margin-bottom: 0; }
+#tab-wdash .wd-s8 .wd-bl { font-size: 11.5px; } #tab-wdash .wd-s8 .wd-ax { font-size: 12.5px; } #tab-wdash .wd-s8 .wd-pl { font-size: 12px; }
+/* Stock */
+#tab-wdash .wd-stt { align-items: baseline; justify-content: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
+#tab-wdash .wd-big { font-size: 40px; }
+#tab-wdash .wd-smx { font-size: 15px; font-weight: 800; color: var(--wd-sub); } #tab-wdash .wd-smx b { font-size: 20px; font-weight: 900; color: var(--wd-text); margin-left: 4px; } #tab-wdash .wd-smx em { font-style: normal; font-size: 13px; font-weight: 700; margin-left: 5px; color: #c2410c; }
+:root[data-theme="dark"] #tab-wdash .wd-smx em { color: #ffb36b; }
+#tab-wdash .wd-stb { height: 26px; border-radius: 10px; } #tab-wdash .wd-stb i b { font-size: 13px; }
+#tab-wdash .wd-stls { margin-top: 8px; gap: 6px; } #tab-wdash .wd-stl { padding: 4px 10px 5px; border-top-width: 3px; }
+#tab-wdash .wd-stl span { font-size: 12.5px; display: inline; } #tab-wdash .wd-stl b { font-size: 24px; } #tab-wdash .wd-stl em { font-size: 12.5px; }
+#tab-wdash .wd-s4 .wd-chips { margin-top: 8px; padding-top: 0; } #tab-wdash .wd-s4 .wd-chips div { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 12px; } #tab-wdash .wd-s4 .wd-chips b { font-size: 15px; }
+/* จอดรอ: กล่องเล็กลง */
+#tab-wdash .wd-s6 .wd-ms .wd-m { padding: 4px 12px 5px; } #tab-wdash .wd-s6 .wd-ms .wd-m b { font-size: 20px; } #tab-wdash .wd-s6 .wd-ms .wd-m span { font-size: 12.5px; } #tab-wdash .wd-s6 .wd-ms .wd-m em { font-size: 12px; }
+/* กระดาษสูญเสีย */
+#tab-wdash .wd-wb2 { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 6px; }
+#tab-wdash .wd-wb2 .d { font-size: 42px; font-weight: 900; line-height: 1.1; background: linear-gradient(90deg,#ff8a1f,#ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; } #tab-wdash .wd-wb2 .d small { font-size: 16px; margin-left: 5px; font-weight: 800; -webkit-text-fill-color: var(--wd-sub); }
+#tab-wdash .wd-wb2 .m { font-size: 14.5px; font-weight: 800; color: var(--wd-sub); } #tab-wdash .wd-wb2 .m b { font-size: 18px; font-weight: 900; color: var(--wd-text); }
+/* เบิกกรอ: เตี้ยลง */
+#tab-wdash .wd-rb { padding: 6px 12px; } #tab-wdash .wd-rb .wd-rg b { font-size: 26px; } #tab-wdash .wd-rb.d .wd-rg b { font-size: 28px; } #tab-wdash .wd-rb.m .wd-rg b { font-size: 20px; }
+/* สุ่มชั่ง: ตัวเล็กลง */
+#tab-wdash .wd-wi { font-size: 11.5px; padding-top: 0; padding-bottom: 0; } #tab-wdash .wd-wi b { font-size: 12px; } #tab-wdash .wd-wi .c { font-size: 10.5px; padding: 0 7px; }
+/* เชื้อเพลิงแบบใหม่ */
+#tab-wdash .wd-fxs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 2px 0 8px; }
+#tab-wdash .wd-fx { border-radius: 12px; padding: 6px 12px 7px; color: #fff; }
+#tab-wdash .wd-fx.gD { background: linear-gradient(135deg,#22d3ee,#2563eb); } #tab-wdash .wd-fx.gB { background: linear-gradient(135deg,#ff8a1f,#e8402a); } #tab-wdash .wd-fx.gG { background: linear-gradient(135deg,#34d399,#0f9d8a); }
+#tab-wdash .wd-fx .h { font-size: 13px; font-weight: 800; opacity: .95; } #tab-wdash .wd-fx .v b { font-size: 28px; font-weight: 900; line-height: 1.1; } #tab-wdash .wd-fx .v small { font-size: 12.5px; font-weight: 700; margin-left: 5px; opacity: .92; } #tab-wdash .wd-fx .s { font-size: 12.5px; font-weight: 700; opacity: .96; } #tab-wdash .wd-fx .s b { font-weight: 900; font-size: 14px; }
+#tab-wdash .wd-fl { display: grid; grid-template-columns: 112px minmax(0,1fr) 84px 92px; align-items: center; gap: 8px; padding: 2px 0; }
+#tab-wdash .wd-fl .n { font-size: 13.5px; font-weight: 800; color: var(--wd-text); } #tab-wdash .wd-fl .bar { height: 12px; border-radius: 99px; background: var(--wd-track); overflow: hidden; } #tab-wdash .wd-fl .bar i { display: block; height: 100%; border-radius: 99px; }
+#tab-wdash .wd-fl.gD .bar i { background: linear-gradient(90deg,#22d3ee,#2563eb); } #tab-wdash .wd-fl.gB .bar i { background: linear-gradient(90deg,#ff8a1f,#e8402a); } #tab-wdash .wd-fl.gG .bar i { background: linear-gradient(90deg,#34d399,#0f9d8a); }
+#tab-wdash .wd-fl b { text-align: right; font-size: 15px; font-weight: 900; color: var(--wd-text); } #tab-wdash .wd-fl b small { font-size: 11.5px; font-weight: 700; color: var(--wd-sub); margin-left: 3px; }
+#tab-wdash .wd-fl .dy { text-align: center; font-size: 12px; font-weight: 700; color: var(--wd-sub); border-radius: 99px; padding: 1px 6px; } #tab-wdash .wd-fl .dy.on { background: rgba(255,138,31,.16); color: #c2410c; font-weight: 900; }
+:root[data-theme="dark"] #tab-wdash .wd-fl .dy.on { color: #ffb36b; }
+#tab-wdash .wd-fidle { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--wd-sub); line-height: 1.5; }
+
+#tab-wdash .wd-stl .mx { display: inline; font-style: normal; font-size: 12.5px; font-weight: 800; color: var(--c); margin-left: 7px; } #tab-wdash .wd-stl .mx:before { content: '· '; color: var(--wd-sub); }
+#tab-wdash .wd-stt { margin-bottom: 6px; }
+/* เวลาเลิกเครื่อง: เตี้ยลง */
+#tab-wdash .wd-s6 .wd-ms { gap: 8px; } #tab-wdash .wd-s6 .wd-ms .wd-m { padding: 2px 12px 3px; } #tab-wdash .wd-s6 .wd-ms .wd-m b { font-size: 18px; }
+#tab-wdash .wd-s6 .wd-ms .wd-m span, #tab-wdash .wd-s6 .wd-ms .wd-m em { font-size: 12px; line-height: 1.25; }
