@@ -35,12 +35,23 @@
 
   async function fetchMonth(y, m) {
     const a = `${y}-${pad(m)}-01`, b = `${y}-${pad(m)}-${pad(lastDay(y, m))}`;
-    const [usage, conv] = await Promise.all([
+    const [usage, conv, rcv] = await Promise.all([
       fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, corrugator_no, used_kgs').eq('is_valid', true).gte('usage_date', a).lte('usage_date', b)),
-      fetchAllRows(() => supabase.from('daily_log').select('log_date, section, item, value_num, value_text').in('section', ['conveyer', 'down', 'idle', 'waste']).gte('log_date', a).lte('log_date', b))
+      fetchAllRows(() => supabase.from('daily_log').select('log_date, section, item, value_num, value_text').in('section', ['conveyer', 'down', 'idle', 'waste', 'fuel']).gte('log_date', a).lte('log_date', b)),
+      fetchAllRows(() => supabase.from('receive_rolls').select('rec_date, supplier, kgs').gte('rec_date', a).lte('rec_date', b)).catch(e => { console.warn('[wdash] receive_rolls', e); return []; })
     ]);
-    return { usage, conv };
+    return { usage, conv, rcv };
   }
+  async function fetchPrevUsage(y, m) {
+    const a = `${y}-${pad(m)}-01`, b = `${y}-${pad(m)}-${pad(lastDay(y, m))}`;
+    return fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, corrugator_no, used_kgs').eq('is_valid', true).gte('usage_date', a).lte('usage_date', b));
+  }
+  async function loadForks() {
+    if (S.forks) return;
+    try { const { data } = await supabase.from('mg_forklifts').select('id, name, fuel, sort_order').order('sort_order').order('id'); S.forks = data || []; } catch (e) { S.forks = []; }
+  }
+  const fuelGroup = f => { const t = String(f || ''); if (/ดีเซล/.test(t)) return 'D'; if (/แก๊ส|LPG/i.test(t)) return 'G'; if (/เบนซิน/.test(t)) return 'B'; return 'B'; };
+  const supOf = x => { const u = String(x || '').toUpperCase(); return u.includes('MKP') ? 'MKP' : u.includes('EKP') ? 'EKP' : 'อื่น ๆ'; };
 
   function summarize(cur, prevUsage) {
     const day = S.day;
@@ -52,11 +63,12 @@
       if (r.usage_date === day) { dd.total += kg; if (mc) dd[mc] += kg; }
       dates.add(r.usage_date);
     });
-    const roll = { dayFull: 0, dayPart: 0, monFull: 0, monPart: 0 };
+    const roll = { dayFull: 0, dayPart: 0, monFull: 0, monPart: 0, dayFeed: 0, monFeed: 0 };
     cur.conv.forEach(r => {
       if (r.section !== 'conveyer') return;
       const it = String(r.item || ''), v = num(r.value_num);
       const isF = it.startsWith('full_'), isP = it.startsWith('part_');
+      if (it.startsWith('feed_')) { roll.monFeed += v; if (r.log_date === day) roll.dayFeed += v; return; }
       if (!isF && !isP) return;
       if (isF) roll.monFull += v; else roll.monPart += v;
       if (r.log_date === day) { if (isF) roll.dayFull += v; else roll.dayPart += v; }
@@ -83,7 +95,20 @@
         if (r.log_date === day) { waste.day[r.item] = (waste.day[r.item] || 0) + v; waste.dayTot += v; }
       }
     });
-    return { mon, dd, roll, prevTotal, perDay, prevPerDay, down, downDay, idle, waste, dates: [...dates].sort() };
+    const rc = { day: {}, mon: {} };
+    (cur.rcv || []).forEach(r => {
+      const k = supOf(r.supplier), kg = num(r.kgs);
+      const m = rc.mon[k] = rc.mon[k] || { n: 0, kg: 0 }; m.n++; m.kg += kg;
+      if (r.rec_date === day) { const d = rc.day[k] = rc.day[k] || { n: 0, kg: 0 }; d.n++; d.kg += kg; }
+    });
+    const fuel = { day: {}, mon: {}, days: new Set() };
+    cur.conv.forEach(r => {
+      if (r.section !== 'fuel' || !/^f\d+$/.test(r.item || '')) return;
+      const v = num(r.value_num); fuel.days.add(r.log_date);
+      fuel.mon[r.item] = (fuel.mon[r.item] || 0) + v; if (r.log_date === day) fuel.day[r.item] = (fuel.day[r.item] || 0) + v;
+    });
+    const lastD = [...dates].sort().pop();
+    return { rc, fuel, fuelOf: lastD ? Number(lastD.slice(8, 10)) : 0, mon, dd, roll, prevTotal, perDay, prevPerDay, down, downDay, idle, waste, dates: [...dates].sort() };
   }
 
   async function loadWasteNames() {
@@ -222,8 +247,65 @@
       <div class="wd-tot"><span>รวมทั้งเดือน</span><b>${fmt(w.monTot)} กก.${pm == null ? '' : ' · ' + fmt(pm, 2) + '% ของยอดผลิต'}</b></div></div>`;
   }
 
+
+  // ---------- หัวข้อ 6: ยอดรับกระดาษเข้าคลัง ----------
+  const tonS = kg => fmt(kg / 1000, 3);
+  function renderReceive(sm) {
+    const rc = sm.rc, sum = o => Object.values(o).reduce((a, x) => ({ n: a.n + x.n, kg: a.kg + x.kg }), { n: 0, kg: 0 });
+    const dt = sum(rc.day), mt = sum(rc.mon);
+    const COL = { MKP: '#34d399', EKP: '#ff8a1f', 'อื่น ๆ': '#22d3ee' };
+    const bars = ['MKP', 'EKP'].map(k => { const d = rc.day[k] || { n: 0, kg: 0 }, p = dt.kg > 0 ? d.kg / dt.kg * 100 : 0;
+      return `<div class="wd-hb"><span>${k}</span><div class="wd-tr"><i style="width:${p}%;background:${COL[k]}"></i></div><b>${fmt(d.n)} ม้วน · ${tonS(d.kg)} ตัน</b></div>`; }).join('');
+    const mrows = ['MKP', 'EKP', 'อื่น ๆ'].map(k => { const m = rc.mon[k] || { n: 0, kg: 0 };
+      return `<div class="wd-mr"><span><i style="background:${COL[k]}"></i>${k}</span><b>${fmt(m.n)} · ${tonS(m.kg)}</b></div>`; }).join('');
+    return `<div class="wd-card wd-s7"><h3>ยอดรับกระดาษเข้าคลัง <small>ม้วน + ตัน</small></h3>
+      <div class="wd-cap">ณ วันที่ ${dayTxt(S.day)}</div>
+      <div class="wd-big2"><span class="o">${fmt(dt.n)}<small>ม้วน</small></span><span class="o">${tonS(dt.kg)}<small>ตัน</small></span></div>
+      ${bars}<div class="wd-cap">รวมทั้งเดือน</div>
+      <div class="wd-tot"><span>${fmt(mt.n)} ม้วน</span><b>${tonS(mt.kg)} ตัน</b></div>${mrows}</div>`;
+  }
+
+  // ---------- หัวข้อ 7: เชื้อเพลิง ----------
+  function renderFuel(sm) {
+    const forks = S.forks || [], f = sm.fuel;
+    const G = [['D', 'ดีเซล', 'ลิตร', 'wd-fd'], ['B', 'เบนซิน', 'ลิตร', 'wd-fb'], ['G', 'แก๊ส', 'ถัง', 'wd-fg']];
+    if (!forks.length) return `<div class="wd-card wd-s5"><h3>เชื้อเพลิง</h3><div class="wd-empty">ยังไม่มีรายชื่อรถโฟล์คลิฟท์ (ตั้งที่ บริหารจัดการคลัง)</div></div>`;
+    const colMax = {}; G.forEach(([g]) => { colMax[g] = Math.max(0, ...forks.filter(x => fuelGroup(x.fuel) === g).map(x => f.mon['f' + x.id] || 0)); });
+    const tot = {}; G.forEach(([g]) => { tot[g] = { d: 0, m: 0 }; });
+    let rows = '';
+    forks.forEach(x => {
+      const g = fuelGroup(x.fuel), k = 'f' + x.id, d = f.day[k] || 0, m = f.mon[k] || 0;
+      tot[g].d += d; tot[g].m += m; rows += `<div class="wd-fr"><span class="wd-fn">#${esc(x.name)}</span>`;
+      G.forEach(([gg]) => {
+        if (gg !== g) { rows += '<span class="wd-fc z">-</span><span class="wd-fc z">-</span>'; return; }
+        rows += `<span class="wd-fc ${d ? 'dy' : 'z'}">${d ? fmt(d) : '-'}</span><span class="wd-fc ${m ? '' : 'z'}">${m ? `<i style="width:${colMax[g] ? m / colMax[g] * 100 : 0}%"></i><u>${fmt(m)}</u>` : '-'}</span>`;
+      });
+      rows += '</div>';
+    });
+    const head = G.map(([g, n, u, c]) => `<div class="wd-fh ${c}">${n}</div>`).join('');
+    const sub = G.map(([g, n, u]) => `<span>${u}/วัน</span><span>${u}/เดือน</span>`).join('');
+    const totRow = G.map(([g]) => `<span class="wd-fc t">${tot[g].d ? fmt(tot[g].d) : '-'}</span><span class="wd-fc t">${tot[g].m ? fmt(tot[g].m) : '-'}</span>`).join('');
+    return `<div class="wd-card wd-s5"><h3>เชื้อเพลิง <small>/วัน = ${dayTxt(S.day)} · /เดือน = ทั้งเดือน</small></h3>
+      <div class="wd-badge">● บันทึกแล้ว ${f.days.size} / ${sm.fuelOf} วัน</div>
+      <div class="wd-ft"><div class="wd-fhr"><span></span>${head}</div><div class="wd-fsub"><span>รถ</span>${sub}</div>${rows}
+      <div class="wd-fr tot"><span class="wd-fn">TOTAL</span>${totRow}</div></div></div>`;
+  }
+
+  // ---------- หัวข้อ 8: ลำเลียงราง ----------
+  function renderConv(sm) {
+    const r = sm.roll;
+    const blk = (cls, ttl, full, feed) => {
+      const non = Math.max(0, full - feed), pp = full > 0 ? feed / full * 100 : null, np = full > 0 ? non / full * 100 : null;
+      return `<div class="wd-cv ${cls}"><div class="wd-kt">${ttl}</div><div class="wd-kv">${fmt(full)}<small>ม้วน</small></div>
+        <div class="wd-sb"><i style="width:${pp == null ? 0 : Math.min(100, pp)}%"></i></div>
+        <div class="wd-cvl"><span>ผ่านราง ${fmt(feed)}${pp == null ? '' : ' (' + fmt(pp, 2) + '%)'}</span><span>ไม่ผ่าน ${fmt(non)}${np == null ? '' : ' (' + fmt(np, 2) + '%)'}</span></div></div>`;
+    };
+    return `<div class="wd-card wd-s7"><h3>ลำเลียงราง <small>ยอดเบิกม้วนเต็ม</small></h3>
+      <div class="wd-cvs">${blk('d', 'ณ วันที่ ' + dayTxt(S.day), r.dayFull, r.dayFeed)}${blk('m', 'รวมทั้งเดือน', r.monFull, r.monFeed)}</div></div>`;
+  }
+
   function renderAll(sm, st) {
-    return renderKpi(sm) + `<div class="wd-grid">${renderStock(st)}${renderDaily(sm)}${renderDown(sm)}${renderWaste(sm)}</div>`;
+    return renderKpi(sm) + `<div class="wd-grid">${renderStock(st)}${renderDaily(sm)}${renderDown(sm)}${renderWaste(sm)}${renderReceive(sm)}${renderFuel(sm)}${renderConv(sm)}</div>`;
   }
 
   function fillFilters() {
@@ -245,9 +327,9 @@
     const tk = ++S.token, body = $('wdBody');
     body.innerHTML = '<div class="wd-loading">⏳ กำลังโหลดข้อมูล…</div>';
     try {
-      const [cur, prev] = await Promise.all([fetchMonth(S.year, S.month), fetchMonth(S.year - 1, S.month)]);
+      const [cur, prevU] = await Promise.all([fetchMonth(S.year, S.month), fetchPrevUsage(S.year - 1, S.month), loadForks()]);
       if (tk !== S.token) return;
-      const tmp = summarize({ usage: cur.usage, conv: cur.conv }, prev.usage);
+      const prev = { usage: prevU }, tmp = summarize(cur, prev.usage);
       S.days = tmp.dates;
       if (!keepDay || !S.day || S.day.slice(0, 7) !== `${S.year}-${pad(S.month)}`) {
         S.day = S.days.length ? S.days[S.days.length - 1] : `${S.year}-${pad(S.month)}-01`;
