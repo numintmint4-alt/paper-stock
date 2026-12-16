@@ -242,21 +242,19 @@
   }
   function renderStock(st) {
     if (st.empty) return `<div class="wd-card wd-s4"><h3>Stock คงเหลือ</h3><div class="wd-empty">ไม่มีข้อมูล Stock ณ วันที่ ${dayTxt(S.day)}</div></div>`;
-    const p = v => st.total > 0 ? v / st.total * 100 : 0;
-    const seg = [['ม้วนเต็ม', st.full, 'b1'], ['ม้วนเศษ', st.scrap, 'b2'], ['ม้วนรอกรอ', st.wait, 'b3']];
-    const bar = seg.map(([l, v, c]) => p(v) > 0 ? `<i class="${c}" style="width:${p(v)}%"><b>${p(v) >= 9 ? fmt(p(v), 1) + '%' : ''}</b></i>` : '').join('');
-    const MK = { b1: 'full', b2: 'scrap', b3: 'waiting' };
-    const tile = ([l, v, c]) => `<div class="wd-stl ${c}"><span><u></u>${l}</span><b>${fmt(p(v), 1)}<small>%</small></b><em>${fmt(v)} ม้วน<i class="mx" data-mk="${MK[c]}">สูงสุด …</i></em></div>`;
+    const p = v => st.total > 0 ? v / st.total * 100 : 0, p2 = v => (st.nf + st.fsc) > 0 ? v / (st.nf + st.fsc) * 100 : 0;
+    const seg = [['ม้วนเต็ม', st.full, 'b1', 'full'], ['ม้วนเศษ', st.scrap, 'b2', 'scrap'], ['ม้วนรอกรอ', st.wait, 'b3', 'waiting']];
+    const col = ([l, v, c, k]) => `<div class="wd-sc3 ${c}"><span>${l}</span><b>${fmt(p(v), 1)}<small>%</small></b><em>${fmt(v)} ม้วน</em>
+      <div class="lv"><i style="width:0%"></i></div><div class="mx" data-mk="${k}" data-cnt="${v}">สูงสุด …</div></div>`;
     return `<div class="wd-card wd-s4"><h3>Stock คงเหลือ</h3>
-      <div class="wd-stt"><div class="wd-big">${fmt(st.total)}<small>ม้วน</small></div></div>
-      <div class="wd-stb">${bar}</div>
-      <div class="wd-stls">${seg.map(tile).join('')}</div>
-      <div class="wd-chips"><div><span>Non-FSC</span><b>${fmt(st.nf)} ม้วน</b></div><div><span>FSC</span><b>${fmt(st.fsc)} ม้วน</b></div></div></div>`;
+      <div class="wd-stt"><div class="wd-big o">${fmt(st.total)}<small>ม้วน</small></div>
+        </div>
+      <div class="wd-sc3s">${seg.map(col).join('')}</div><div class="wd-fsb"><div class="bar"><i class="nf" style="width:${p2(st.nf)}%"></i><i class="fs" style="width:${p2(st.fsc)}%"></i></div><div class="lg"><span class="nf"><u></u>Non-FSC <b>${fmt(p2(st.nf), 1)}%</b><em>${fmt(st.nf)} ม้วน</em></span><span class="fs"><u></u>FSC <b>${fmt(p2(st.fsc), 1)}%</b><em>${fmt(st.fsc)} ม้วน</em></span></div></div></div>`;
   }
   // Stock สูงสุดของเดือน แยกตามสถานะ (เต็ม/เศษ/รอกรอ): นับแถวใน stock_balance รายวัน (1 แถว = 1 ม้วน) แล้วเลือกวันที่มากสุด · เก็บผลไว้ไม่ดึงซ้ำ
   async function loadStkMax() {
     const ym = `${S.year}-${pad(S.month)}`, tk = S.token, ST = ['full', 'scrap', 'waiting'];
-    const set = r => document.querySelectorAll('#tab-wdash .wd-stl .mx').forEach(el => { const o = r && r[el.dataset.mk]; el.textContent = o && o.d ? `สูงสุด ${fmt(o.v)}` : 'สูงสุด -'; if (o && o.d) el.title = `สูงสุดในเดือนนี้ เมื่อวันที่ ${Number(o.d.slice(8, 10))} ${TH_M[S.month - 1]}`; });
+    const set = r => document.querySelectorAll('#tab-wdash .wd-sc3 .mx').forEach(el => { const o = r && r[el.dataset.mk]; el.textContent = o && o.d ? `สูงสุด ${fmt(o.v)}` : 'สูงสุด -'; const li = el.parentNode.querySelector('.lv i'); if (li) li.style.width = o && o.v ? Math.min(100, Number(el.dataset.cnt) / o.v * 100) + '%' : '0%'; if (o && o.d) el.title = `สูงสุดในเดือนนี้ เมื่อวันที่ ${Number(o.d.slice(8, 10))} ${TH_M[S.month - 1]}`; });
     S.stkMax = S.stkMax || {};
     try {
       let r = S.stkMax[ym];
@@ -407,7 +405,8 @@
     const forks = S.forks || [], f = sm.fuel;
     const G = { D: ['ดีเซล', 'ลิตร', 'gD'], B: ['เบนซิน', 'ลิตร', 'gB'], G: ['แก๊ส', 'ถัง', 'gG'] };
     const rows = forks.map(x => { const k = 'f' + x.id; return { n: String(x.name), g: fuelGroup(x.fuel), d: f.day[k] || 0, m: f.mon[k] || 0 }; });
-    const act = rows.filter(r => r.m > 0 || r.d > 0).sort((a, b) => b.m - a.m), idle = rows.filter(r => !(r.m > 0 || r.d > 0));
+    const numOf = n => { const m = String(n).match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9; };
+    const act = rows.filter(r => r.m > 0 || r.d > 0).sort((a, b) => numOf(a.n) - numOf(b.n) || String(a.n).localeCompare(String(b.n))), idle = rows.filter(r => !(r.m > 0 || r.d > 0)).sort((a, b) => numOf(a.n) - numOf(b.n));
     const tot = {}; Object.keys(G).forEach(g => { tot[g] = { d: 0, m: 0 }; }); rows.forEach(r => { if (tot[r.g]) { tot[r.g].d += r.d; tot[r.g].m += r.m; } });
     if (!act.length) return `<div class="wd-card wd-s5"><h3>เชื้อเพลิง <small>${dayTxt(S.day)}</small></h3><div class="wd-empty">ยังไม่มีข้อมูลเชื้อเพลิงในเดือนนี้</div></div>`;
     const sp = n => { const i = n.lastIndexOf('-'); return i > 0 ? [n.slice(0, i), n.slice(i + 1)] : ['', n]; };
