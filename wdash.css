@@ -606,3 +606,10 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-s4 > .wd-fsb { margin-top: 10px; } #tab-wdash .wd-fsb .bar { height: 14px; }
 #tab-wdash .wd-fsb .lg span { white-space: nowrap; } #tab-wdash .wd-card > .wd-fsb { margin-top: 12px; }
 #tab-wdash .wd-stt .wd-fsb { width: 370px; max-width: 62%; }
+/* Stock: กล่องสถานะให้เป็นพื้นขาวมีเงา เหมือนกล่องอื่น · กันตัวอักษรขึ้นบรรทัดใหม่ (ตอน Export รูป) */
+#tab-wdash .wd-sc3 { background: var(--wd-box); box-shadow: var(--wd-boxsh); }
+#tab-wdash .wd-tag, #tab-wdash .wd-tag *, #tab-wdash .wd-daybar, #tab-wdash .wd-daybar *, #tab-wdash .wd-filt *, #tab-wdash .wd-ctab b { white-space: nowrap; }
+
+/* ตอน Export รูป: กันข้อความขึ้นบรรทัดใหม่ทับกัน */
+#tab-wdash.wd-exporting { letter-spacing: 0; }
+#tab-wdash.wd-exporting :is(h1, h3, .wd-kt, .wd-ks, .wd-sn, .wd-wn, .wd-fn, .wd-lgr span, .wd-mr span, .wd-sbl span, .wd-strk span, .wd-cap, .wd-dp, .wd-short, .wd-ddb) { white-space: nowrap; }
