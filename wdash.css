@@ -157,4 +157,38 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-cv.d { background: linear-gradient(135deg,#ff8a1f,#ec4899); } #tab-wdash .wd-cv.m { background: linear-gradient(135deg,#8b5cf6,#2563eb); }
 #tab-wdash .wd-cv .wd-kv { font-size: 36px; }
 #tab-wdash .wd-cvl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-top: 7px; }
+
+#tab-wdash .wd-s12 { grid-column: span 12; }
+/* เบิกกรอ */
+#tab-wdash .wd-rwx { display: flex; gap: 14px; align-items: stretch; }
+#tab-wdash .wd-rbs { display: flex; flex-direction: column; gap: 10px; width: 210px; flex: none; }
+#tab-wdash .wd-rb { border-radius: 16px; padding: 9px 14px; color: #fff; flex: 1; }
+#tab-wdash .wd-rb.d { background: linear-gradient(135deg,#ff8a1f,#ec4899); } #tab-wdash .wd-rb.m { background: linear-gradient(135deg,#8b5cf6,#2563eb); }
+#tab-wdash .wd-rg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+#tab-wdash .wd-rg span { display: block; font-size: 11px; opacity: .85; } #tab-wdash .wd-rg b { font-size: 21px; font-weight: 800; } #tab-wdash .wd-rg small { font-size: 10.5px; margin-left: 3px; opacity: .9; } #tab-wdash .wd-rg em { display: block; font-size: 11px; font-style: normal; opacity: .9; }
+#tab-wdash .wd-rch { flex: 1; min-width: 0; }
+/* ส่งเศษ */
+#tab-wdash .wd-scg { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 22px; align-items: start; }
+#tab-wdash .wd-sct { display: grid; grid-template-columns: 1.7fr repeat(6,1fr); gap: 5px; align-items: center; font-size: 12.5px; }
+#tab-wdash .wd-sct b { text-align: center; color: #fff; border-radius: 10px; padding: 4px; font-size: 13px; }
+#tab-wdash .wd-sct b.d { background: linear-gradient(90deg,#ff8a1f,#ec4899); } #tab-wdash .wd-sct b.m { background: linear-gradient(90deg,#8b5cf6,#2563eb); }
+#tab-wdash .wd-sct em { font-style: normal; text-align: center; font-size: 10.5px; font-weight: 800; color: var(--wd-sub); }
+#tab-wdash .wd-sn { font-weight: 800; font-size: 12px; } #tab-wdash .wd-sn.t { color: var(--wd-yel); }
+#tab-wdash .wd-sc { text-align: center; font-weight: 800; border-radius: 9px; line-height: 28px; background: var(--wd-cell); }
+#tab-wdash .wd-sc.p { color: var(--wd-yel); } #tab-wdash .wd-sc.t { background: rgba(255,138,31,.2); color: var(--wd-yel); }
+/* สุ่มชั่ง */
+#tab-wdash .wd-wg { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+#tab-wdash .wd-sup { color: #fff; font-weight: 800; border-radius: 10px; padding: 5px 12px; margin-bottom: 8px; }
+#tab-wdash .wd-mc { display: flex; gap: 6px; margin-bottom: 8px; }
+#tab-wdash .wd-mc div { flex: 1; border-radius: 9px; padding: 4px 9px; background: var(--wd-cell); display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
+#tab-wdash .wd-mc b { font-size: 14px; } #tab-wdash .wd-mc span { font-size: 10.5px; color: var(--wd-sub); } #tab-wdash .wd-mc .n { background: rgba(255,61,110,.14); } #tab-wdash .wd-mc .n b { color: #e11d58; }
+:root[data-theme="dark"] #tab-wdash .wd-mc .n b { color: #ff7a9c; }
+#tab-wdash .wd-wi { display: grid; grid-template-columns: 1.5fr 112px 1fr 22px 1fr 54px; align-items: center; gap: 6px; background: var(--wd-cell); border-radius: 11px; padding: 5px 11px; font-size: 12px; margin-bottom: 4px; }
+#tab-wdash .wd-wi.hd { background: none; padding: 0 11px; color: var(--wd-sub); font-size: 10.5px; font-weight: 800; margin-bottom: 2px; }
+#tab-wdash .wd-wi .c { background: var(--wd-track); font-weight: 800; border-radius: 12px; padding: 1px 8px; text-align: center; font-size: 11.5px; white-space: nowrap; }
+#tab-wdash .wd-wi .ar { text-align: center; color: var(--wd-sub); } #tab-wdash .wd-wi .s { text-align: right; color: var(--wd-sub); } #tab-wdash .wd-wi .r { text-align: right; font-weight: 800; }
+#tab-wdash .wd-wi .d { text-align: center; border-radius: 8px; font-weight: 800; padding: 1px 0; }
+#tab-wdash .wd-wi .d.n { background: rgba(255,61,110,.2); color: #e11d58; } #tab-wdash .wd-wi .d.p { background: rgba(61,220,151,.2); color: #0f9d6b; } #tab-wdash .wd-wi .d.z { background: rgba(255,194,51,.22); color: #b45309; }
+:root[data-theme="dark"] #tab-wdash .wd-wi .d.n { color: #ff7a9c; } :root[data-theme="dark"] #tab-wdash .wd-wi .d.p { color: #5eeab0; } :root[data-theme="dark"] #tab-wdash .wd-wi .d.z { color: #ffd166; }
+@media (max-width: 1200px) { #tab-wdash .wd-scg, #tab-wdash .wd-wg { grid-template-columns: 1fr; } }
 }
