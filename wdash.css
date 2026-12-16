@@ -556,3 +556,21 @@ body.is-wdash .page-banner { display: none !important; }
 /* เวลาเลิกเครื่อง: เตี้ยลง */
 #tab-wdash .wd-s6 .wd-ms { gap: 8px; } #tab-wdash .wd-s6 .wd-ms .wd-m { padding: 2px 12px 3px; } #tab-wdash .wd-s6 .wd-ms .wd-m b { font-size: 18px; }
 #tab-wdash .wd-s6 .wd-ms .wd-m span, #tab-wdash .wd-s6 .wd-ms .wd-m em { font-size: 12px; line-height: 1.25; }
+#tab-wdash .wd-fy { display: grid; grid-template-columns: 62px repeat(var(--n), minmax(0,1fr)); gap: 3px 4px; align-items: center; }
+#tab-wdash .wd-fy .lb { font-size: 12.5px; font-weight: 800; color: var(--wd-sub); }
+#tab-wdash .wd-fy .nm { text-align: center; line-height: 1.05; background: var(--wd-cell); border-radius: 10px; padding: 4px 0 3px; } #tab-wdash .wd-fy .nm small { display: block; font-size: 9.5px; font-weight: 800; color: var(--wd-sub); } #tab-wdash .wd-fy .nm b { font-size: 19px; font-weight: 900; color: var(--wd-text); }
+#tab-wdash .wd-fy .ty { text-align: center; } #tab-wdash .wd-fy .ty u { text-decoration: none; display: inline-block; font-size: 11px; font-weight: 800; color: #fff; border-radius: 99px; padding: 0 7px; }
+#tab-wdash .wd-fy .ty.gD u { background: linear-gradient(90deg,#22d3ee,#2563eb); } #tab-wdash .wd-fy .ty.gB u { background: linear-gradient(90deg,#ff8a1f,#e8402a); } #tab-wdash .wd-fy .ty.gG u { background: linear-gradient(90deg,#34d399,#0f9d8a); }
+#tab-wdash .wd-fy .dv, #tab-wdash .wd-fy .mv { text-align: center; font-weight: 900; line-height: 1.1; border-radius: 10px; padding: 3px 0 2px; } #tab-wdash .wd-fy small { display: block; font-size: 9.5px; font-weight: 700; color: var(--wd-sub); }
+#tab-wdash .wd-fy .dv { font-size: 19px; color: #c2410c; background: rgba(255,138,31,.13); } #tab-wdash .wd-fy .mv { font-size: 16px; color: var(--wd-text); background: var(--wd-cell); }
+#tab-wdash .wd-fsum { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--wd-track); font-size: 12.5px; font-weight: 700; color: var(--wd-sub); } #tab-wdash .wd-fsum b { color: var(--wd-text); font-weight: 900; font-size: 14px; }
+#tab-wdash .wd-fsum i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; background: var(--c); } #tab-wdash .wd-fsum .gD { --c: #2f7bf0; } #tab-wdash .wd-fsum .gB { --c: #f2662a; } #tab-wdash .wd-fsum .gG { --c: #17a98f; }
+
+/* ส่งเศษขายออก (ใหม่) */
+#tab-wdash .wd-sps { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); gap: 10px; margin: 2px 0 8px; }
+#tab-wdash .wd-sp { border-radius: 14px; background: var(--wd-cell); border-left: 6px solid var(--c); padding: 6px 12px 8px; }
+#tab-wdash .wd-sph { display: flex; align-items: baseline; gap: 8px; } #tab-wdash .wd-sph b { font-size: 17px; font-weight: 900; color: var(--c); } #tab-wdash .wd-sph span { font-size: 11.5px; font-weight: 700; color: var(--wd-sub); }
+#tab-wdash .wd-spd { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 1px 0 2px; } #tab-wdash .wd-spd b { font-size: 34px; font-weight: 900; line-height: 1.1; color: var(--wd-text); } #tab-wdash .wd-spd small { font-size: 14px; font-weight: 800; color: var(--wd-sub); } #tab-wdash .wd-spd em { font-style: normal; font-size: 13px; font-weight: 800; color: var(--c); margin-left: 4px; }
+#tab-wdash .wd-spm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; border-top: 1px dashed var(--wd-track); padding-top: 4px; font-size: 12.5px; font-weight: 700; color: var(--wd-sub); } #tab-wdash .wd-spm b { font-size: 15px; font-weight: 900; color: var(--wd-text); } #tab-wdash .wd-spm u { text-decoration: none; margin-left: auto; font-size: 15px; font-weight: 900; color: var(--c); }
+#tab-wdash .wd-spb .wd-stk { height: 14px; border-radius: 99px; } #tab-wdash .wd-sbl { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--wd-sub); margin-top: 3px; } #tab-wdash .wd-sbl b { font-weight: 900; margin-left: 8px; font-size: 14px; }
+#tab-wdash .wd-strk { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--wd-sub); } #tab-wdash .wd-strk b { color: var(--wd-text); font-weight: 900; margin-left: 4px; }
