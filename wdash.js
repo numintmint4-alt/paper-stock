@@ -13,6 +13,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isFSC = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
   const machOf = v => { const m = /([123])/.exec(String(v || '')); return m ? 'C' + m[1] : null; };
+  const nowTxt = () => { const n = new Date(); return n.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + n.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); };
   const dayTxt = iso => { if (iso === '0000-00-00') return 'ทั้งปี ' + (S.year + 543); const [y, m, d] = iso.split('-').map(Number); return `${d} ${TH_M[m - 1]} ${y + 543}`; };
   const lastDay = (y, m) => new Date(y, m, 0).getDate();
   const TH_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -555,7 +556,7 @@
       S.d = { sm, st, cur, prev: prev.usage };
       body.innerHTML = renderAll(sm, st);
       const latest = S.days.length ? dayTxt(S.days[S.days.length - 1]) : '-';
-      $('wdUpdated').textContent = 'ข้อมูลล่าสุด · ' + latest;
+      $('wdUpdated').textContent = 'ข้อมูลล่าสุด · ' + nowTxt(); $('wdUpdated').title = 'วันที่มีข้อมูลเบิกใช้ล่าสุด ' + latest;
     } catch (e) {
       console.error('[wdash]', e);
       body.innerHTML = `<div class="wd-loading">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)}</div>`;
@@ -651,7 +652,7 @@
       const d = await fetchYear(S.year); if (tk !== S.token) return;
       S.y = d;
       body.innerHTML = renderYearKpi(d) + yearGrid(d); updDayBar();
-      $('wdUpdated').textContent = 'ข้อมูลล่าสุด · ' + (d.last ? dayTxt(d.last) : '-');
+      $('wdUpdated').textContent = 'ข้อมูลล่าสุด · ' + nowTxt(); $('wdUpdated').title = 'วันที่มีข้อมูลเบิกใช้ล่าสุด ' + (d.last ? dayTxt(d.last) : '-');
     } catch (e) { console.error('[wdash] year', e); body.innerHTML = `<div class="wd-loading">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)}</div>`; }
   }
   function setMode(m) {
