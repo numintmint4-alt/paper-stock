@@ -497,3 +497,15 @@ body.is-wdash .page-banner { display: none !important; }
 
 #tab-wdash .wd-ibx { display: block; font-size: 12px; font-weight: 800; color: var(--wd-text); margin-top: 3px; line-height: 1.25; }
 #tab-wdash .wd-ibx.m { font-weight: 700; color: var(--wd-sub); margin-top: 0; font-size: 11.5px; }
+
+/* ---- ฟอนต์ส่วนหัวให้ตรงกับหน้าจัดซื้อ: ตัวปกติ 500 · หัวข้อ/ปุ่ม 700 ---- */
+#tab-wdash .wd-hero, #tab-wdash .wd-hero *, #tab-wdash .wd-filt, #tab-wdash .wd-filt * { font-weight: 500; }
+#tab-wdash .wd-hero h1, #tab-wdash .wd-hero h1 span { font-weight: 700 !important; font-size: 28px; letter-spacing: 0; -webkit-text-stroke: 0; }
+#tab-wdash .wd-hero .wd-btns button { font-weight: 700; }
+#tab-wdash .wd-hero .wd-tag { font-weight: 500; font-size: 13px; }
+#tab-wdash .wd-daybar .k { font-weight: 500; } #tab-wdash .wd-daybar b { font-weight: 700; }
+#tab-wdash .wd-daybar .wd-dp { font-weight: 500; }
+#tab-wdash .wd-filt { font-size: 15px; }
+#tab-wdash .wd-filt .wd-ddb, #tab-wdash .wd-filt .wd-daybtn, #tab-wdash .wd-filt .wd-short, #tab-wdash .wd-filt .wd-seg button { font-size: 15px; }
+#tab-wdash .wd-filt .wd-seg button.on, #tab-wdash .wd-filt .wd-daybtn b { font-weight: 700; }
+#tab-wdash .wd-filt .wd-ddb, #tab-wdash .wd-filt .wd-ddb * { font-weight: 500; }
