@@ -121,4 +121,40 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-lgd em { font-style: normal; color: var(--wd-sub); font-size: 11.5px; margin-left: 4px; }
 #tab-wdash .wd-tot { display: flex; justify-content: space-between; margin-top: 12px; background: var(--wd-cell); border-radius: 12px; padding: 8px 14px; font-weight: 800; }
 #tab-wdash .wd-tot b { color: var(--wd-yel); }
+
+#tab-wdash .wd-s5 { grid-column: span 5; } #tab-wdash .wd-s7 { grid-column: span 7; }
+@media (max-width: 1200px) { #tab-wdash .wd-s5, #tab-wdash .wd-s7 { grid-column: span 12; } }
+/* รับเข้า */
+#tab-wdash .wd-big2 { display: flex; gap: 26px; align-items: baseline; margin: 4px 0 10px; }
+#tab-wdash .wd-big2 span { font-size: 34px; font-weight: 800; line-height: 1.1; }
+#tab-wdash .wd-big2 span.o { background: linear-gradient(90deg,#ff8a1f,#ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#tab-wdash .wd-big2 small { font-size: 13px; margin-left: 5px; color: var(--wd-sub); -webkit-text-fill-color: var(--wd-sub); font-weight: 700; }
+#tab-wdash .wd-hb { display: grid; grid-template-columns: 48px 1fr 210px; gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; font-weight: 800; }
+#tab-wdash .wd-hb b { text-align: right; color: var(--wd-yel); font-size: 12.5px; }
+#tab-wdash .wd-hb .wd-tr { margin: 0; height: 12px; }
+#tab-wdash .wd-mr { display: flex; justify-content: space-between; margin-top: 6px; background: var(--wd-cell); border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 800; }
+#tab-wdash .wd-mr i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 8px; }
+/* เชื้อเพลิง */
+#tab-wdash .wd-badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 12px; border-radius: 99px; background: rgba(52,211,153,.16); color: #0f9d6b; margin-bottom: 8px; }
+:root[data-theme="dark"] #tab-wdash .wd-badge { color: #5eeab0; }
+#tab-wdash .wd-fhr, #tab-wdash .wd-fsub, #tab-wdash .wd-fr { display: grid; grid-template-columns: 1.5fr repeat(6,1fr); gap: 4px; align-items: center; }
+#tab-wdash .wd-fhr { margin-bottom: 4px; }
+#tab-wdash .wd-fh { grid-column: span 2; text-align: center; font-weight: 800; color: #fff; border-radius: 10px; padding: 4px; font-size: 13px; }
+#tab-wdash .wd-fh.wd-fd { background: linear-gradient(90deg,#22d3ee,#2563eb); } #tab-wdash .wd-fh.wd-fb { background: linear-gradient(90deg,#ff8a1f,#e8402a); } #tab-wdash .wd-fh.wd-fg { background: linear-gradient(90deg,#34d399,#0f9d8a); }
+#tab-wdash .wd-fsub { font-size: 10.5px; font-weight: 800; color: var(--wd-sub); text-align: center; margin-bottom: 3px; }
+#tab-wdash .wd-fsub span:first-child { text-align: left; }
+#tab-wdash .wd-fr { margin-top: 3px; }
+#tab-wdash .wd-fn { background: var(--wd-cell); border-radius: 9px; padding: 3px 9px; font-size: 12px; font-weight: 800; }
+#tab-wdash .wd-fc { position: relative; overflow: hidden; background: var(--wd-cell); border-radius: 9px; text-align: center; line-height: 24px; font-size: 12.5px; font-weight: 800; }
+#tab-wdash .wd-fc.z { opacity: .55; font-weight: 600; }
+#tab-wdash .wd-fc.dy { color: var(--wd-yel); }
+#tab-wdash .wd-fc i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg,rgba(34,211,238,.55),rgba(37,99,235,.55)); border-radius: 9px; }
+#tab-wdash .wd-fc u { position: relative; text-decoration: none; }
+#tab-wdash .wd-fr.tot .wd-fn, #tab-wdash .wd-fc.t { background: rgba(255,138,31,.2); color: var(--wd-yel); }
+/* ลำเลียงราง */
+#tab-wdash .wd-cvs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+#tab-wdash .wd-cv { position: relative; overflow: hidden; border-radius: 18px; padding: 12px 18px 12px; color: #fff; }
+#tab-wdash .wd-cv.d { background: linear-gradient(135deg,#ff8a1f,#ec4899); } #tab-wdash .wd-cv.m { background: linear-gradient(135deg,#8b5cf6,#2563eb); }
+#tab-wdash .wd-cv .wd-kv { font-size: 36px; }
+#tab-wdash .wd-cvl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-top: 7px; }
 }
