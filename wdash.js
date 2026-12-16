@@ -700,15 +700,33 @@
       document.head.appendChild(sc);
     });
   }
+  // ฝังฟอนต์ (Google Fonts) เป็น data URL ก่อนสร้างรูป · ถ้าฝังไม่ได้ ตัวอักษรจะกลายเป็นฟอนต์สำรองที่กว้างกว่า แล้วขึ้นบรรทัดใหม่ทับกัน
+  async function embedFonts() {
+    if (S.fontCss != null) return S.fontCss;
+    const toData = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(null); f.readAsDataURL(blob); });
+    let out = '';
+    try {
+      const hrefs = [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.href).filter(h => /fonts\.googleapis\.com/.test(h));
+      for (const h of hrefs) {
+        let css = await (await fetch(h)).text();
+        const urls = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]))];
+        const datas = await Promise.all(urls.map(async u => { try { return await toData(await (await fetch(u)).blob()); } catch (e) { return null; } }));
+        urls.forEach((u, i) => { if (datas[i]) css = css.split(u).join(datas[i]); });
+        out += css + '\n';
+      }
+    } catch (e) { console.warn('[wdash] embed fonts', e); out = ''; }
+    S.fontCss = out; return out;
+  }
   async function exportImage() {
     const btn = $('wdImg'), node = $('tab-wdash'); if (!btn || !node) return;
     const old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้างรูป…';
     const sy = window.scrollY; node.classList.add('wd-exporting');
     try {
       await loadLib();
+      const fontCss = await embedFonts(); if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
       const dark = document.documentElement.getAttribute('data-theme') === 'dark', PAD = 24, w = node.offsetWidth, h = node.offsetHeight;
-      const url = await window.htmlToImage.toPng(node, { pixelRatio: 2, cacheBust: true, backgroundColor: dark ? '#0e0a24' : '#fbf7ff', width: w + PAD * 2, height: h + PAD * 2,
-        style: { boxSizing: 'content-box', width: w + 'px', margin: '0', padding: PAD + 'px', transform: 'none' }, filter: n => !(n.classList && n.classList.contains('wd-btns')) });
+      const url = await window.htmlToImage.toPng(node, Object.assign({ pixelRatio: 2, cacheBust: true, backgroundColor: dark ? '#0e0a24' : '#fbf7ff', width: w + PAD * 2, height: h + PAD * 2,
+        style: { boxSizing: 'content-box', width: w + 'px', margin: '0', padding: PAD + 'px', transform: 'none' }, filter: n => !(n.classList && n.classList.contains('wd-btns')) }, fontCss ? { fontEmbedCSS: fontCss } : {}));
       const a = document.createElement('a'), d = new Date();
       a.download = 'Dashboard_Warehouse_' + S.year + (S.mode === 'm' ? pad(S.month) : '') + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.png';
       a.href = url; document.body.appendChild(a); a.click(); a.remove();
