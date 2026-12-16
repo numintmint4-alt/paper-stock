@@ -386,3 +386,53 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-sup { font-size: 16px; }
 @media (max-width: 1200px) { #tab-wdash .wd-rcvrow { grid-template-columns: 1fr; } }
 #tab-wdash .wd-cvl { font-size: 14px; gap: 8px; flex-wrap: wrap; } #tab-wdash .wd-cvl span { white-space: nowrap; }
+
+/* ===== ตัวเลือกปี/เดือนแบบใหม่ (แทนรายการ select ของเบราว์เซอร์) ===== */
+#tab-wdash .wd-dd { position: relative; display: inline-block; }
+#tab-wdash .wd-ddb { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--wd-line, #c9b8ee); background: var(--wd-card); color: var(--wd-text); font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+#tab-wdash .wd-ddb i { font-style: normal; color: var(--wd-sub); font-size: 12px; } #tab-wdash .wd-ddb:hover { border-color: #ec4899; }
+#tab-wdash .wd-ddp { position: absolute; left: 0; top: 40px; z-index: 60; padding: 6px; border-radius: 12px; background: var(--wd-card); border: var(--wd-bd); box-shadow: 0 10px 26px rgba(60,20,110,.26); }
+:root[data-theme="dark"] #tab-wdash .wd-ddp { background: #1d1646; }
+#tab-wdash .wd-ddp.hidden { display: none; }
+#tab-wdash .wd-ddg { display: grid; gap: 2px; } #tab-wdash .wd-ddp.mon .wd-ddg { grid-template-columns: repeat(4, 54px); } #tab-wdash .wd-ddp.yr .wd-ddg { grid-template-columns: 68px; }
+#tab-wdash .wd-ddg button { border: 0; background: transparent; border-radius: 8px; padding: 6px 0; font-family: inherit; font-size: 13.5px; font-weight: 700; color: var(--wd-text); cursor: pointer; text-align: center; white-space: nowrap; }
+#tab-wdash .wd-ddg button:hover { background: var(--wd-chip); }
+#tab-wdash .wd-ddg button.on { background: var(--wd-on); color: #fff; font-weight: 800; box-shadow: var(--wd-onsh); }
+
+/* ===== รอบกะทัดรัด: ลดช่องไฟ/ขนาดบล็อกตัวเลข (ตัวอักษรเล็กยังขนาดเดิม) ===== */
+#tab-wdash .wd-grid, #tab-wdash .wd-flow, #tab-wdash .wd-colw, #tab-wdash .wd-cols { gap: 12px; }
+#tab-wdash .wd-card { padding: 12px 16px; border-radius: 16px; } #tab-wdash .wd-card h3 { margin-bottom: 4px; }
+#tab-wdash .wd-big { font-size: 36px; margin-bottom: 2px; } #tab-wdash .wd-big2 span { font-size: 32px; } #tab-wdash .wd-big2 { margin: 0 0 6px; } #tab-wdash .wd-wbig .wd-big.m { font-size: 28px; }
+#tab-wdash .wd-cv .wd-kv { font-size: 34px; } #tab-wdash .wd-rg b { font-size: 26px; } #tab-wdash .wd-pp b { font-size: 28px; }
+#tab-wdash .wd-cv, #tab-wdash .wd-rb { padding-top: 8px !important; padding-bottom: 8px !important; }
+#tab-wdash .wd-pbar { height: 14px; margin-top: 8px; } #tab-wdash .wd-cvl { margin-top: 6px; }
+#tab-wdash .wd-fc { line-height: 26px; } #tab-wdash .wd-sc { line-height: 28px; } #tab-wdash .wd-wr { margin: 5px 0; } #tab-wdash .wd-hb { margin: 3px 0; }
+#tab-wdash .wd-mr { margin-top: 4px; padding: 4px 12px; } #tab-wdash .wd-tot { margin-top: 6px; padding: 6px 14px; } #tab-wdash .wd-cap { margin: 6px 0 2px; }
+#tab-wdash .wd-badge { margin: 2px 0 6px; padding: 3px 12px; }
+#tab-wdash .wd-wi { padding-top: 3px; padding-bottom: 3px; margin-bottom: 3px; } #tab-wdash .wd-mc { margin-bottom: 5px; }
+#tab-wdash .wd-qk { padding: 6px 14px; } #tab-wdash .wd-chips { margin-top: 8px; } #tab-wdash .wd-chips div { padding: 5px 12px; }
+
+/* ===== เน้นข้อมูลรายวัน · รายเดือนเป็นรายละเอียด ===== */
+/* ชิปบนกราฟใหญ่ */
+#tab-wdash .wd-qk b { font-size: 30px; } #tab-wdash .wd-qk b small { font-size: 14px; } #tab-wdash .wd-qk em { font-size: 13px; }
+/* น้ำหนักสูญเสีย */
+#tab-wdash .wd-wbig .wd-big { font-size: 40px; } #tab-wdash .wd-wbig .wd-big.m { font-size: 20px; opacity: .85; } #tab-wdash .wd-wbig .wd-big.m small { font-size: 13px; }
+#tab-wdash .wd-wv { font-size: 18px; font-weight: 900; } #tab-wdash .wd-wv em { font-size: 13px; font-weight: 600; opacity: .8; }
+#tab-wdash .wd-wr .wd-tr { height: 11px; }
+/* เบิกกรอ */
+#tab-wdash .wd-rb.d .wd-rg b { font-size: 34px; } #tab-wdash .wd-rb.m .wd-rg b { font-size: 20px; } #tab-wdash .wd-rb.m .wd-rg em, #tab-wdash .wd-rb.m .wd-rg span, #tab-wdash .wd-rb.m .wd-kt { font-size: 13px; }
+#tab-wdash .wd-rb.m { padding-top: 5px !important; padding-bottom: 5px !important; }
+/* ลำเลียงราง: วันที่เลือกกว้างกว่า */
+#tab-wdash .wd-cvs { grid-template-columns: 3fr 2fr; }
+#tab-wdash .wd-cv.m .wd-kv { font-size: 24px; } #tab-wdash .wd-cv.m .wd-pp b { font-size: 20px; } #tab-wdash .wd-cv.m .wd-pp span, #tab-wdash .wd-cv.m .wd-cvl, #tab-wdash .wd-cv.m .wd-kt { font-size: 13px; } #tab-wdash .wd-cv.m .wd-pbar { height: 10px; }
+#tab-wdash .wd-cv.d .wd-kv { font-size: 40px; } #tab-wdash .wd-cv.d .wd-pp b { font-size: 34px; }
+/* เชื้อเพลิง: /วัน เด่น · /เดือน เป็นรายละเอียด */
+#tab-wdash .wd-fc.dy { font-size: 18px; font-weight: 900; }
+#tab-wdash .wd-fc.g, #tab-wdash .wd-fc.gD, #tab-wdash .wd-fc.gB, #tab-wdash .wd-fc.gG { font-size: 13.5px; }
+#tab-wdash .wd-fc.gD u, #tab-wdash .wd-fc.gB u, #tab-wdash .wd-fc.gG u { font-weight: 800; }
+/* ยอดรับเข้า */
+#tab-wdash .wd-big2 span { font-size: 40px; } #tab-wdash .wd-tot { font-size: 14px; padding: 4px 12px; } #tab-wdash .wd-tot b { font-size: 16px; }
+#tab-wdash .wd-s7 .wd-mr, #tab-wdash .wd-sx .wd-mr { font-size: 13.5px; }
+/* ส่งเศษ: คอลัมน์วันเด่น · เดือนเล็ก */
+#tab-wdash .wd-sc { font-size: 18px; font-weight: 900; } #tab-wdash .wd-sc.mo { font-size: 13.5px; font-weight: 700; opacity: .85; }
+#tab-wdash .wd-sct b.m { opacity: .85; }
