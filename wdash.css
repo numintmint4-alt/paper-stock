@@ -299,4 +299,35 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-sc.t, #tab-wdash .wd-sn.t, #tab-wdash .wd-fc.t, #tab-wdash .wd-fr.tot .wd-fn { font-weight: 900; font-size: 14.5px; }
 #tab-wdash .wd-big, #tab-wdash .wd-big2 span, #tab-wdash .wd-kv, #tab-wdash .wd-wbig .wd-big { font-weight: 900; }
 #tab-wdash .wd-bl.r { font-size: 10.5px; } #tab-wdash .wd-bl.r.sel { font-size: 11.5px; } #tab-wdash .wd-pl { font-size: 11px; } #tab-wdash .wd-pl.sel { font-size: 12.5px; }
+
+/* ===== รอบ 9: โฟลว์เต็มความกว้าง + สไตล์กรอบสรุป A / C ===== */
+#tab-wdash .wd-flow { display: flex; flex-direction: column; gap: 16px; }
+#tab-wdash .wd-bl { font-size: 10.5px; } #tab-wdash .wd-bl.r.sel, #tab-wdash .wd-bl.sel { font-size: 11.5px; }
+#tab-wdash { --wd-box: #fff; --wd-boxsh: 0 8px 22px rgba(110,70,160,.12); }
+:root[data-theme="dark"] #tab-wdash { --wd-box: rgba(255,255,255,.07); --wd-boxsh: none; }
+/* สีประจำกรอบ */
+#tab-wdash .wd-qk.o, #tab-wdash .wd-cv.d, #tab-wdash .wd-rb.d { --bc: #f97316; --bc2: #ffb36b; }
+#tab-wdash .wd-qk.c, #tab-wdash .wd-m.b { --bc: #0891b2; --bc2: #67d4e8; }
+#tab-wdash .wd-qk.w, #tab-wdash .wd-m.y { --bc: #d97706; --bc2: #f5b95c; }
+#tab-wdash .wd-m.p { --bc: #d946ef; --bc2: #efa1fa; }
+#tab-wdash .wd-cv.m, #tab-wdash .wd-rb.m { --bc: #6366f1; --bc2: #a5a7f9; }
+:root[data-theme="dark"] #tab-wdash .wd-qk.o, :root[data-theme="dark"] #tab-wdash .wd-cv.d, :root[data-theme="dark"] #tab-wdash .wd-rb.d { --bc: #ff9a45; }
+:root[data-theme="dark"] #tab-wdash .wd-qk.c, :root[data-theme="dark"] #tab-wdash .wd-m.b { --bc: #38c7e6; }
+:root[data-theme="dark"] #tab-wdash .wd-qk.w, :root[data-theme="dark"] #tab-wdash .wd-m.y { --bc: #fbbf24; }
+:root[data-theme="dark"] #tab-wdash .wd-m.p { --bc: #ee7cff; }
+:root[data-theme="dark"] #tab-wdash .wd-cv.m, :root[data-theme="dark"] #tab-wdash .wd-rb.m { --bc: #9a9cff; }
+/* พื้นฐานร่วม A และ C */
+#tab-wdash.wd-sa :is(.wd-qk, .wd-m, .wd-cv, .wd-rb) { background: var(--wd-box) !important; color: var(--wd-text) !important; box-shadow: var(--wd-boxsh); border: 0 !important; position: relative; overflow: hidden; }
+#tab-wdash.wd-sa :is(.wd-qk, .wd-m, .wd-cv, .wd-rb) { border: 1px solid transparent !important; }
+:root[data-theme="dark"] #tab-wdash.wd-sa :is(.wd-qk, .wd-m, .wd-cv, .wd-rb), :root[data-theme="dark"] #tab-wdash.wd-sc2 :is(.wd-qk, .wd-m, .wd-cv, .wd-rb) { border: 1px solid rgba(255,255,255,.10) !important; }
+#tab-wdash.wd-sa :is(.wd-qk, .wd-m, .wd-cv, .wd-rb)::after::after { display: none; }
+/* ป้ายหัวกรอบเป็นสี */
+#tab-wdash.wd-sa :is(.wd-qk > span, .wd-m > span, .wd-cv .wd-kt, .wd-rb .wd-kt, .wd-rg span) { color: var(--bc) !important; opacity: 1; font-weight: 800; }
+#tab-wdash.wd-sa :is(.wd-qk em, .wd-m em, .wd-rg em, .wd-cvl) { color: var(--wd-sub) !important; opacity: 1; }
+#tab-wdash.wd-sa :is(.wd-qk b, .wd-m b, .wd-cv .wd-kv, .wd-rg b) { color: var(--wd-text) !important; }
+#tab-wdash.wd-sa :is(.wd-qk b small, .wd-cv .wd-kv small, .wd-rg b small) { color: var(--bc) !important; -webkit-text-fill-color: var(--bc); opacity: 1; }
+#tab-wdash.wd-sa :is(.wd-cv .wd-sb) { background: color-mix(in srgb, var(--bc) 18%, transparent); }
+#tab-wdash.wd-sa :is(.wd-cv .wd-sb i) { background: var(--bc); }
+/* A: แถบสีด้านซ้าย */
+#tab-wdash.wd-sa :is(.wd-qk, .wd-m, .wd-cv, .wd-rb) { border-left: 5px solid var(--bc) !important; }
 }
