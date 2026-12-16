@@ -35,12 +35,13 @@
 
   async function fetchMonth(y, m) {
     const a = `${y}-${pad(m)}-01`, b = `${y}-${pad(m)}-${pad(lastDay(y, m))}`;
-    const [usage, conv, rcv] = await Promise.all([
+    const [usage, conv, rcv, trips] = await Promise.all([
       fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, corrugator_no, used_kgs').eq('is_valid', true).gte('usage_date', a).lte('usage_date', b)),
-      fetchAllRows(() => supabase.from('daily_log').select('log_date, section, item, value_num, value_text').in('section', ['conveyer', 'down', 'idle', 'waste', 'fuel']).gte('log_date', a).lte('log_date', b)),
-      fetchAllRows(() => supabase.from('receive_rolls').select('rec_date, supplier, kgs').gte('rec_date', a).lte('rec_date', b)).catch(e => { console.warn('[wdash] receive_rolls', e); return []; })
+      fetchAllRows(() => supabase.from('daily_log').select('log_date, section, item, value_num, value_text').in('section', ['conveyer', 'down', 'idle', 'waste', 'fuel', 'rewind', 'weigh']).gte('log_date', a).lte('log_date', b)),
+      fetchAllRows(() => supabase.from('receive_rolls').select('rec_date, supplier, kgs').gte('rec_date', a).lte('rec_date', b)).catch(e => { console.warn('[wdash] receive_rolls', e); return []; }),
+      fetchAllRows(() => supabase.from('daily_scrap_trips').select('log_date, buyer, trips, bundles, weight_kg, truck').gte('log_date', a).lte('log_date', b)).catch(e => { console.warn('[wdash] scrap_trips', e); return []; })
     ]);
-    return { usage, conv, rcv };
+    return { usage, conv, rcv, trips };
   }
   async function fetchPrevUsage(y, m) {
     const a = `${y}-${pad(m)}-01`, b = `${y}-${pad(m)}-${pad(lastDay(y, m))}`;
@@ -107,8 +108,40 @@
       const v = num(r.value_num); fuel.days.add(r.log_date);
       fuel.mon[r.item] = (fuel.mon[r.item] || 0) + v; if (r.log_date === day) fuel.day[r.item] = (fuel.day[r.item] || 0) + v;
     });
+    // เบิกกรอ-รับกรอ
+    const rw = { day: { outN: 0, outW: 0, inN: 0, inW: 0 }, mon: { outN: 0, outW: 0, inN: 0, inW: 0 }, gDay: {}, gMon: {} };
+    const gGroup = x => { const l = (String(x || '').toUpperCase().match(/^[A-Z]+/) || [''])[0].replace(/F/g, ''); return ['CA', 'KA', 'KI', 'KK', 'KW'].includes(l) ? l : 'อื่น ๆ'; };
+    cur.conv.forEach(r => {
+      if (r.section !== 'rewind') return;
+      const v = num(r.value_num), isDay = r.log_date === day;
+      const mk = { out_n: 'outN', out_w: 'outW', in_n: 'inN', in_w: 'inW' }[r.item];
+      if (mk) { rw.mon[mk] += v; if (isDay) rw.day[mk] += v; }
+      else if (r.item === 'out_g') { const g = gGroup(r.sub); rw.gMon[g] = (rw.gMon[g] || 0) + v; if (isDay) rw.gDay[g] = (rw.gDay[g] || 0) + v; }
+      if (mk || r.item === 'out_g') dates.add(r.log_date);
+    });
+    // ส่งเศษขายออก
+    const sc = { day: {}, mon: {}, truckDay: {}, truckMon: {} };
+    (cur.trips || []).forEach(t => {
+      const b = t.buyer || 'อื่น ๆ', n = num(t.trips) || 1;
+      const add = (o, k) => { const x = o[k] = o[k] || { t: 0, bd: 0, kg: 0 }; x.t += n; x.bd += num(t.bundles); x.kg += num(t.weight_kg); };
+      add(sc.mon, b); if (t.truck) sc.truckMon[t.truck] = (sc.truckMon[t.truck] || 0) + n;
+      if (t.log_date === day) { add(sc.day, b); if (t.truck) sc.truckDay[t.truck] = (sc.truckDay[t.truck] || 0) + n; }
+      dates.add(t.log_date);
+    });
+    // สุ่มชั่งน้ำหนักม้วน
+    const wm = new Map();
+    cur.conv.forEach(r => {
+      if (r.section !== 'weigh') return;
+      const k = r.log_date + '|' + r.item; let o = wm.get(k);
+      if (!o) { o = { d: r.log_date, sn: r.item, sup: '', g: '', z: null, sys: null, real: null }; wm.set(k, o); }
+      const vn = r.value_num == null ? null : Number(r.value_num);
+      if (r.sub === 'real') o.real = vn; else if (r.sub === 'sys') o.sys = vn; else if (r.sub === 'grade') o.g = r.value_text || '';
+      else if (r.sub === 'size') o.z = vn; else if (r.sub === 'sup') o.sup = r.value_text || '';
+    });
+    const wrows = [...wm.values()].filter(o => o.real != null).sort((a, b) => a.d.localeCompare(b.d) || String(a.sn).localeCompare(String(b.sn)));
+    wrows.forEach(o => dates.add(o.d));
     const lastD = [...dates].sort().pop();
-    return { rc, fuel, fuelOf: lastD ? Number(lastD.slice(8, 10)) : 0, mon, dd, roll, prevTotal, perDay, prevPerDay, down, downDay, idle, waste, dates: [...dates].sort() };
+    return { rw, sc, wrows, rc, fuel, fuelOf: lastD ? Number(lastD.slice(8, 10)) : 0, mon, dd, roll, prevTotal, perDay, prevPerDay, down, downDay, idle, waste, dates: [...dates].sort() };
   }
 
   async function loadWasteNames() {
@@ -304,8 +337,63 @@
       <div class="wd-cvs">${blk('d', 'ณ วันที่ ' + dayTxt(S.day), r.dayFull, r.dayFeed)}${blk('m', 'รวมทั้งเดือน', r.monFull, r.monFeed)}</div></div>`;
   }
 
+  // ---------- หัวข้อ 9: เบิกกรอ - รับจากกรอ ----------
+  const GCOL = { CA: '#ec4899', KA: '#ff8a1f', KI: '#a855f7', KK: '#22d3ee', KW: '#34d399', 'อื่น ๆ': '#94a3b8' };
+  function renderRewind(sm) {
+    const rw = sm.rw;
+    const box = (cls, ttl, o) => `<div class="wd-rb ${cls}"><div class="wd-kt">${ttl}</div><div class="wd-rg"><div><span>เบิกกรอ</span><b>${fmt(o.outN)}<small>ม้วน</small></b><em>${fmt(o.outW)} กก.</em></div><div><span>รับจากกรอ</span><b>${fmt(o.inN)}<small>ม้วน</small></b><em>${fmt(o.inW)} กก.</em></div></div></div>`;
+    const keys = ['CA', 'KA', 'KI', 'KK', 'KW'].concat(rw.gMon['อื่น ๆ'] || rw.gDay['อื่น ๆ'] ? ['อื่น ๆ'] : []);
+    const mx = Math.max(1, ...keys.map(k => rw.gMon[k] || 0)), W = 380, H = 210, T = 22, B = 34, ph = H - T - B, slot = W / keys.length, bw = Math.min(40, slot * .6);
+    let g = '';
+    keys.forEach((k, i) => {
+      const v = rw.gMon[k] || 0, h = v / mx * ph, x = slot * (i + .5) - bw / 2;
+      g += `<rect x="${x}" y="${T + ph - Math.max(h, v ? 3 : 2)}" width="${bw}" height="${Math.max(h, v ? 3 : 2)}" rx="6" fill="${v ? GCOL[k] : 'var(--wd-track)'}"/><text x="${x + bw / 2}" y="${T + ph - h - 6}" text-anchor="middle" class="wd-dl">${v ? fmt(v) : '-'}</text><text x="${x + bw / 2}" y="${H - 16}" text-anchor="middle" class="wd-tl">${k}</text>${rw.gDay[k] ? `<text x="${x + bw / 2}" y="${H - 3}" text-anchor="middle" class="wd-ax">วันนี้ ${fmt(rw.gDay[k])}</text>` : ''}`;
+    });
+    return `<div class="wd-card wd-s5"><h3>เบิกกรอ - รับจากกรอ</h3><div class="wd-rwx"><div class="wd-rbs">${box('d', 'ณ วันที่ ' + dayTxt(S.day), rw.day)}${box('m', 'รวมทั้งเดือน', rw.mon)}</div>
+      <div class="wd-rch"><div class="wd-cap">เบิกกรอ แยกกลุ่มเกรด · รวมทั้งเดือน (ม้วน)</div><svg viewBox="0 0 ${W} ${H}" class="wd-svg">${g}</svg></div></div></div>`;
+  }
+
+  // ---------- หัวข้อ 10: ส่งเศษขายออก ----------
+  function renderScrap(sm) {
+    const sc = sm.sc, NAME = { MKP: ['M', 'มหาชัย คราฟท์ เปเปอร์', '#ec4899'], EKP: ['E', 'เอลีท คราฟท์ เปเปอร์', '#22d3ee'] };
+    const buyers = ['MKP', 'EKP'].concat(Object.keys(sc.mon).concat(Object.keys(sc.day)).filter((b, i, a) => !NAME[b] && a.indexOf(b) === i));
+    const z = { t: 0, bd: 0, kg: 0 }, sum = o => Object.values(o).reduce((a, x) => ({ t: a.t + x.t, bd: a.bd + x.bd, kg: a.kg + x.kg }), { ...z });
+    const dt = sum(sc.day), mt = sum(sc.mon), pc = (v, t) => t > 0 && v > 0 ? fmt(v / t * 100, 1) + '%' : '-';
+    const nm = b => NAME[b] ? NAME[b][0] + ' · ' + NAME[b][1] : esc(b);
+    const dot = b => `<i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${NAME[b] ? NAME[b][2] : '#94a3b8'};margin-right:6px"></i>`;
+    const c = (v, cls) => `<span class="wd-sc ${cls || ''}">${v}</span>`;
+    let rows = '';
+    buyers.forEach(b => { const d = sc.day[b] || z, m = sc.mon[b] || z;
+      rows += `<span class="wd-sn">${dot(b)}${nm(b)}</span>${c(d.bd || '-')}${c(d.kg ? fmt(d.kg) : '-')}${c(pc(d.kg, dt.kg), 'p')}${c(m.bd || '-')}${c(m.kg ? fmt(m.kg) : '-')}${c(pc(m.kg, mt.kg), 'p')}`; });
+    rows += `<span class="wd-sn t">รวม</span>${c(fmt(dt.bd), 't')}${c(fmt(dt.kg), 't')}${c(dt.kg ? '100%' : '-', 't')}${c(fmt(mt.bd), 't')}${c(fmt(mt.kg), 't')}${c(mt.kg ? '100%' : '-', 't')}`;
+    const bar = mt.kg > 0 ? `<div class="wd-stk">${buyers.filter(b => sc.mon[b]).map(b => `<i style="width:${sc.mon[b].kg / mt.kg * 100}%;background:${NAME[b] ? NAME[b][2] : '#94a3b8'}"></i>`).join('')}</div><div class="wd-lgd">${buyers.filter(b => sc.mon[b]).map(b => `<span style="color:${NAME[b] ? NAME[b][2] : '#94a3b8'};font-weight:800">${NAME[b] ? NAME[b][0] : esc(b)} ${pc(sc.mon[b].kg, mt.kg)}</span>`).join('')}</div>` : '';
+    const trk = o => ['12 ล้อ', 'พ่วง', 'เทรลเลอร์'].filter(k => o[k]).map(k => `${k} ${o[k]}`).join(' · ') || '-';
+    return `<div class="wd-card wd-s12"><h3>ส่งเศษขายออก <small>M = มหาชัย · E = เอลีท · % คิดตามน้ำหนัก</small></h3>
+      <div class="wd-scg"><div class="wd-sct"><span></span><b class="d" style="grid-column:span 3">${dayTxt(S.day)}</b><b class="m" style="grid-column:span 3">รวมทั้งเดือน</b><span></span>${['มัด', 'กก.', '%', 'มัด', 'กก.', '%'].map(x => `<em>${x}</em>`).join('')}${rows}</div>
+      <div class="wd-scr"><div class="wd-cap">สัดส่วนผู้ซื้อ · รวมทั้งเดือน (ตามน้ำหนัก กก.)</div>${bar || '<div class="wd-empty">ยังไม่มีข้อมูล</div>'}
+        <div class="wd-mr"><span>เที่ยววันนี้ ${fmt(dt.t)}</span><b>${trk(sc.truckDay)}</b></div><div class="wd-mr"><span>เที่ยวเดือนนี้ ${fmt(mt.t)}</span><b>${trk(sc.truckMon)}</b></div></div></div></div>`;
+  }
+
+  // ---------- หัวข้อ 11: สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า ----------
+  function renderWeigh(sm) {
+    const all = sm.wrows, dayR = all.filter(r => r.d === S.day);
+    const dcls = d => d < 0 ? 'n' : d > 0 ? 'p' : 'z', dtx = d => d > 0 ? '+' + fmt(d) : fmt(d);
+    const side = (sup, grad) => {
+      const mon = all.filter(r => r.sup === sup), day = dayR.filter(r => r.sup === sup);
+      const neg = mon.filter(r => r.sys != null && r.real < r.sys).length, dsum = mon.reduce((a, r) => a + (r.sys != null ? r.real - r.sys : 0), 0);
+      const list = day.slice(0, 6).map(r => { const d = r.sys != null ? r.real - r.sys : null;
+        return `<div class="wd-wi"><b>${esc(r.sn)}</b><span class="c">${esc(r.g || '-')}${r.z != null ? ' · ' + r.z : ''}</span><span class="s">${r.sys != null ? fmt(r.sys) : '-'}</span><span class="ar">→</span><span class="r">${fmt(r.real)}</span><span class="d ${d == null ? 'z' : dcls(d)}">${d == null ? '-' : dtx(d)}</span></div>`; }).join('');
+      return `<div><div class="wd-sup" style="background:${grad}">${sup}</div>
+        <div class="wd-mc"><div><span>วันนี้</span><b>${fmt(day.length)}</b></div><div><span>เดือน</span><b>${fmt(mon.length)}</b></div><div class="n"><span>ระบบมากกว่า</span><b>${fmt(neg)}</b></div><div><span>ผลต่าง</span><b>${mon.length ? dtx(dsum) + ' กก.' : '-'}</b></div></div>
+        <div class="wd-wi hd"><span>เลขม้วน</span><span style="text-align:center">เกรด · ขนาด</span><span style="text-align:right">ระบบ</span><span></span><span style="text-align:right">ชั่งจริง</span><span style="text-align:center">ผลต่าง</span></div>
+        ${list || '<div class="wd-empty" style="padding:12px">วันนี้ไม่มีรายการสุ่มชั่ง</div>'}${day.length > 6 ? `<div class="wd-cap">…และอีก ${day.length - 6} ม้วน</div>` : ''}</div>`;
+    };
+    return `<div class="wd-card wd-s12"><h3>สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า <small>ผลต่าง = ชั่งจริง − ระบบ (กก.) · หน่วยม้วน</small></h3>
+      <div class="wd-wg">${side('MKP', 'linear-gradient(90deg,#0f9d6b,#19c28b)')}${side('EKP', 'linear-gradient(90deg,#d97a00,#f5a623)')}</div></div>`;
+  }
+
   function renderAll(sm, st) {
-    return renderKpi(sm) + `<div class="wd-grid">${renderStock(st)}${renderDaily(sm)}${renderDown(sm)}${renderWaste(sm)}${renderReceive(sm)}${renderFuel(sm)}${renderConv(sm)}</div>`;
+    return renderKpi(sm) + `<div class="wd-grid">${renderStock(st)}${renderDaily(sm)}${renderDown(sm)}${renderWaste(sm)}${renderReceive(sm)}${renderFuel(sm)}${renderConv(sm)}${renderRewind(sm)}${renderScrap(sm)}${renderWeigh(sm)}</div>`;
   }
 
   function fillFilters() {
