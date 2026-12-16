@@ -119,13 +119,13 @@
         <span class="wd-tag"><i></i><span id="wdUpdated">กำลังโหลดข้อมูล…</span></span>
         <h1>Dashboard : <span>Paper Roll Stock Management</span></h1>
         <p>ภาพรวมคลังม้วนกระดาษ · ข้อมูลจากบันทึกข้อมูลประจำวัน</p>
-        <div class="wd-btns"><button type="button" id="wdRefresh">⟳ รีเฟรช</button></div>
+        <div class="wd-btns"><button type="button" id="wdRefresh">⟳ รีเฟรช</button><button type="button" id="wdImg">Export รูป</button></div>
       </section>
       <div class="wd-filt">
-        <span class="wd-seg"><button type="button" class="on">รายเดือน</button><button type="button" disabled title="เร็ว ๆ นี้">รายปี</button></span>
+        <span class="wd-seg"><button type="button" class="on" id="wdModeM">รายเดือน</button><button type="button" id="wdModeY">รายปี</button></span>
         <span>ปี</span><select id="wdYear"></select>
-        <span>เดือน</span><div class="wd-mo" id="wdMonths"></div>
-        <span>ณ วันที่</span><select id="wdDay"></select>
+        <span class="wd-mf">เดือน</span><div class="wd-mo wd-mf" id="wdMonths"></div>
+        <span class="wd-mf">ณ วันที่</span><select id="wdDay" class="wd-mf"></select>
       </div>
       </div>
       <div id="wdBody"><div class="wd-loading">⏳ กำลังโหลดข้อมูล…</div></div>
