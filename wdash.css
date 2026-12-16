@@ -191,4 +191,8 @@ body.is-wdash .page-banner { display: none !important; }
 #tab-wdash .wd-wi .d.n { background: rgba(255,61,110,.2); color: #e11d58; } #tab-wdash .wd-wi .d.p { background: rgba(61,220,151,.2); color: #0f9d6b; } #tab-wdash .wd-wi .d.z { background: rgba(255,194,51,.22); color: #b45309; }
 :root[data-theme="dark"] #tab-wdash .wd-wi .d.n { color: #ff7a9c; } :root[data-theme="dark"] #tab-wdash .wd-wi .d.p { color: #5eeab0; } :root[data-theme="dark"] #tab-wdash .wd-wi .d.z { color: #ffd166; }
 @media (max-width: 1200px) { #tab-wdash .wd-scg, #tab-wdash .wd-wg { grid-template-columns: 1fr; } }
+
+#tab-wdash.wd-ymode .wd-mf { display: none !important; }
+#tab-wdash .wd-note { margin-top: 14px; text-align: center; font-size: 12.5px; color: var(--wd-sub); }
+#tab-wdash.wd-exporting .wd-sticky { position: static; }
 }
