@@ -349,7 +349,7 @@
     } else if (kind === 'stock') {
       T.push(['คงคลัง', both(R => tbl(['รายการ', 'ม้วน', 'ตัน'], [['ม้วนเต็ม', fmt(R.stock.full), fmt(R.stock.fullKg / 1000, 3)], ['ม้วนเศษ', fmt(R.stock.scrap), fmt(R.stock.scrapKg / 1000, 3)], ['ม้วนรอกรอ', fmt(R.stock.wait), '-'], ['ข้อมูลของวันที่', R.stock.date ? rangeLabel(R.stock.date, R.stock.date) : 'ไม่พบ', '']]))]);
     } else if (kind === 'idle') {
-      T.push(['วิธีคำนวณ', `<p class="wk-note">ตรรกะเดียวกับหน้า "ติดตามม้วนไม่เคลื่อนไหว" แต่ใช้ช่วงที่เลือก: ต้นงวด = Stock วันสุดท้ายก่อนเริ่มช่วง (ก่อนหน้า ${A.P.sb.date ? rangeLabel(A.P.sb.date, A.P.sb.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.sb.date ? rangeLabel(B.P.sb.date, B.P.sb.date) : 'ไม่พบ'}) · คงเหลือ = Stock วันสุดท้ายของช่วง · ใช้ = ต้นงวด − คงเหลือ · เฉพาะม้วนเต็ม แยกม้วนลูกค้า/ม้วนทั่วไป ตามครึ่งปีที่ซื้อ</p>`]);
+      T.push(['วิธีคำนวณ', `<p class="wk-note">ตรรกะเดียวกับหน้า "ติดตามม้วนไม่เคลื่อนไหว" แต่ใช้ช่วงที่เลือก: ต้นงวด = Stock วันสุดท้ายก่อนเริ่มช่วง (ก่อนหน้า ${A.P.sb.date ? rangeLabel(A.P.sb.date, A.P.sb.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.sb.date ? rangeLabel(B.P.sb.date, B.P.sb.date) : 'ไม่พบ'}) · คงเหลือ = Stock วันสุดท้ายของช่วง · ใช้ = ต้นงวด − คงเหลือ · เฉพาะม้วนเต็ม แยกม้วนลูกค้า/ม้วนปกติ · แยกตามเดือน/ปีที่ซื้อที่เจ้าหน้าที่ระบุไว้ในปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ" (ถ้ายังไม่ระบุ แยกตามครึ่งปีอัตโนมัติ)</p>`]);
     } else if (kind === 'ot') {
       T.push(['รายวัน (ชม.)', both(R => tbl(['วันที่', 'ปกติ', 'OT ผลิต', 'OT สนับสนุน'], days(R.hours.byDay).map(d => [dayLab(d), fmt(R.hours.byDay[d].w, 1), fmt(R.hours.byDay[d].p, 1), fmt(R.hours.byDay[d].s, 1)])))]);
       T.push(['วิธีคำนวณ', `<p class="wk-note">OT ส่วนผลิต = OT ปกติ + OT1–4 · OT ส่วนสนับสนุน = OT สนับสนุน · % = OT ÷ ชั่วโมงปกติ · ยอดใช้ (ตัน) = น้ำหนักที่ใช้รวมจากระบบ (รวมม้วนเต็ม+เศษ) อาจต่างจากตัวเลขที่เคยพิมพ์ในรายงานเดิมเล็กน้อย</p>`]);
@@ -400,7 +400,7 @@
       <div class="rp"><div class="tw" ${hit}>${tableHtml(s.table)}</div>
       ${s.text ? `<div class="nc">${s.text.map(x => `<div class="c${x.c}"><i class="d${x.c}"></i>${x.t ? esc(x.t) : '<em>ยังไม่ได้กรอกปัญหาที่พบ</em>'}</div>`).join('')}</div>` : ''}
       ${s.chart2 ? `<div class="lgr">${legendHtml()}</div>` : ''}<div class="cr">${[s.chart, s.chart2].filter(Boolean).map((c, i) => `<div class="cd" style="flex:${c.w || 1}" ${hit}><div class="ch"><b>${esc(c.title)}</b>${i === 0 && !s.chart2 ? legendHtml() : ''}</div>${chartSvg(c)}</div>`).join('')}</div>
-      ${s.note ? `<div class="sn">${esc(s.note)}</div>` : ''}${s.manual ? '<div class="sn">ข้อมูลหน้านี้เจ้าหน้าที่กรอกเอง</div>' : ''}</div></div>`;
+      </div></div>`;
   }
 
   // ---------- หน้าจอ ----------
@@ -534,10 +534,12 @@
         i++; setMsg(`กำลังสร้างภาพสไลด์ ${i}/${list.length}...`);
         host.innerHTML = slideHtml(s);
         const el = host.firstElementChild;
+        try { await Promise.all(['400', '600', '700', '800'].map(w => document.fonts.load(`${w} 20px Sarabun`, 'กขค แผนก 0123 ABC'))); await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } catch (e) { /* ข้าม */ }
         // รอรูปในสไลด์โหลดให้ครบ (ภาพปก/โลโก้)
         await Promise.all([...el.querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
         if (fontCss == null) { try { fontCss = await buildFontCss(); } catch (e) { console.warn('font embed', e); fontCss = ''; } if (!/@font-face/.test(fontCss)) { try { fontCss = await window.htmlToImage.getFontEmbedCSS(el); } catch (e) { fontCss = ''; } } }
-        const url = await window.htmlToImage.toJpeg(el, { pixelRatio: 2, quality: 0.93, width: 960, height: 540, backgroundColor: '#030b1d', fontEmbedCSS: fontCss, imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' });
+        const opt = { pixelRatio: 3, quality: 0.97, width: 960, height: 540, backgroundColor: '#030b1d', fontEmbedCSS: fontCss, imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' };
+        const url = await window.htmlToImage.toJpeg(el, opt);   // 2880×1620 (3 เท่า) คุณภาพ 97% — คมและไฟล์ไม่ใหญ่เกินไป
         const sd = pres.addSlide(); sd.addImage({ data: url, x: 0, y: 0, w: 13.333, h: 7.5 });
       }
       await pres.writeFile({ fileName: `รายงานประจำสัปดาห์_ครั้งที่${S.no || ''}_${S.p2.from}_${S.p2.to}.pptx` });
