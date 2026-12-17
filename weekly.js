@@ -496,9 +496,43 @@
     return c.toDataURL('image/png');
   }
   const toDataUrl = url => fetch(url).then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => null);
+  // ---------- ส่งออก PPT แบบภาพ (แต่ละสไลด์เป็นภาพเต็มหน้า ตรงกับที่เห็นบนเว็บ · แก้ไขใน PowerPoint ไม่ได้) ----------
+  function loadImgLib() {
+    return new Promise((res, rej) => {
+      if (window.htmlToImage) return res();
+      const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+      sc.onload = () => window.htmlToImage ? res() : rej(new Error('โหลดตัวแปลงภาพไม่สำเร็จ')); sc.onerror = () => rej(new Error('โหลดตัวแปลงภาพไม่สำเร็จ (ตรวจอินเทอร์เน็ต)'));
+      document.head.appendChild(sc);
+    });
+  }
+  async function exportPptImg() {
+    if (!S.D) { setMsg('ยังไม่ได้สร้างรายงาน', 1); return; }
+    const btn = $('wkPpt'); btn.disabled = true; setMsg('กำลังสร้างไฟล์ PPT (ภาพ)...');
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-12000px;top:0;width:960px;height:540px;pointer-events:none';
+    try {
+      await Promise.all([loadLib(), loadImgLib()]);
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const root = $('tab-weekly') || document.body; root.appendChild(host);
+      const pres = new PptxGenJS(); pres.layout = 'LAYOUT_WIDE'; pres.title = `รายงานประจำสัปดาห์ ครั้งที่ ${S.no}`;
+      const list = S.slides.filter(x => !S.off[x.id]); let i = 0, fontCss = null;
+      for (const s of list) {
+        i++; setMsg(`กำลังสร้างภาพสไลด์ ${i}/${list.length}...`);
+        host.innerHTML = slideHtml(s);
+        const el = host.firstElementChild;
+        // รอรูปในสไลด์โหลดให้ครบ (ภาพปก/โลโก้)
+        await Promise.all([...el.querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
+        if (fontCss == null) { try { fontCss = await window.htmlToImage.getFontEmbedCSS(el); } catch (e) { fontCss = ''; } }
+        const url = await window.htmlToImage.toJpeg(el, { pixelRatio: 2, quality: 0.93, width: 960, height: 540, backgroundColor: '#030b1d', fontEmbedCSS: fontCss, imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' });
+        const sd = pres.addSlide(); sd.addImage({ data: url, x: 0, y: 0, w: 13.333, h: 7.5 });
+      }
+      await pres.writeFile({ fileName: `รายงานประจำสัปดาห์_ครั้งที่${S.no || ''}_${S.p2.from}_${S.p2.to}.pptx` });
+      setMsg('');
+    } catch (e) { console.error(e); setMsg('ส่งออก PPT ไม่สำเร็จ: ' + (e.message || e), 1); }
+    host.remove(); btn.disabled = false;
+  }
   async function exportPpt() {
     if (!S.D) { setMsg('ยังไม่ได้สร้างรายงาน', 1); return; }
-    const btn = $('wkPpt'); btn.disabled = true; setMsg('กำลังสร้างไฟล์ PPT...');
+    const btn = $('wkPptE'); btn.disabled = true; setMsg('กำลังสร้างไฟล์ PPT...');
     try {
       await loadLib();
       const pres = new PptxGenJS(); pres.layout = 'LAYOUT_WIDE'; pres.title = `รายงานประจำสัปดาห์ ครั้งที่ ${S.no}`;
@@ -670,10 +704,10 @@
     t.innerHTML = `<div class="wk-bar"><div class="wk-f"><label>ครั้งที่<input id="wkNo" type="text" placeholder="48"></label></div>
       <div class="wk-f p1"><span><i class="d1"></i>ช่วงที่ 1 · ก่อนหน้า</span><input id="wkF1" type="date"><em>ถึง</em><input id="wkT1" type="date"></div>
       <div class="wk-f p2"><span><i class="d2"></i>ช่วงที่ 2 · ปัจจุบัน</span><input id="wkF2" type="date"><em>ถึง</em><input id="wkT2" type="date"></div>
-      <button id="wkGo" class="wk-b" title="โหลดข้อมูลใหม่อีกครั้ง">รีเฟรชข้อมูล</button><button id="wkManBtn" class="wk-b">กรอกข้อมูลที่ไม่มีในระบบ</button><button id="wkXls" class="wk-b o">ส่งออก Excel</button><button id="wkPpt" class="wk-b o">ส่งออก PPT</button><span id="wkMsg" class="wk-m"></span></div>
+      <button id="wkGo" class="wk-b" title="โหลดข้อมูลใหม่อีกครั้ง">รีเฟรชข้อมูล</button><button id="wkManBtn" class="wk-b">กรอกข้อมูลที่ไม่มีในระบบ</button><button id="wkXls" class="wk-b o">ส่งออก Excel</button><button id="wkPpt" class="wk-b o">ส่งออก PPT</button><button id="wkPptE" class="wk-b" title="สไลด์เป็นตาราง/กราฟของ PowerPoint แก้ไขได้ แต่หน้าตาจะต่างจากบนเว็บ">PPT แบบแก้ไขได้</button><span id="wkMsg" class="wk-m"></span></div>
       <div id="wkBody" class="wk-body"><p class="wk-msg">กำลังโหลด...</p></div>`;
     $('wkNo').value = S.no; $('wkF1').value = S.p1.from; $('wkT1').value = S.p1.to; $('wkF2').value = S.p2.from; $('wkT2').value = S.p2.to;
-    $('wkGo').onclick = generate; $('wkPpt').onclick = exportPpt; $('wkXls').onclick = exportXlsx; $('wkManBtn').onclick = () => { if (!S.D) { setMsg('รอโหลดข้อมูลก่อน', 1); return; } openManual(); };
+    $('wkGo').onclick = generate; $('wkPpt').onclick = exportPptImg; $('wkPptE').onclick = exportPpt; $('wkXls').onclick = exportXlsx; $('wkManBtn').onclick = () => { if (!S.D) { setMsg('รอโหลดข้อมูลก่อน', 1); return; } openManual(); };
     // โหลดอัตโนมัติเมื่อเปลี่ยนวันที่ · เลือกวันเริ่มช่วงที่ 2 แล้วเติมวันสิ้นสุด (+6) และช่วงที่ 1 (7 วันก่อนหน้า) ให้เอง แก้ต่อได้
     let tm; const later = () => { clearTimeout(tm); tm = setTimeout(generate, 600); };
     ['wkF1', 'wkT1', 'wkT2'].forEach(id => $(id).onchange = later);
