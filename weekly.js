@@ -96,13 +96,15 @@
     r.trips = { n: tr.reduce((a, x) => a + num(x.value_num), 0), days: distinct(tr.map(x => x.log_date)), byDay: {}, bySup: {} };
     tr.forEach(x => { r.trips.byDay[x.log_date] = (r.trips.byDay[x.log_date] || 0) + num(x.value_num); r.trips.bySup[x.item] = (r.trips.bySup[x.item] || 0) + num(x.value_num); });
     // ใช้ม้วน : เหมือนสูตร Excel เดิม COUNTIFS(เลขม้วน<>"", เครื่อง, สถานะ) — นับทุกรายการที่มีเลขม้วน (ไม่ตัดซ้ำ ไม่ตัด used=0) · เต็ม = Dia.ก่อนใช้งาน ≥ DL_FULL_DIA
-    const FD = typeof DL_FULL_DIA !== 'undefined' ? DL_FULL_DIA : 111;
-    const u = { fullN: 0, scrapN: 0, fullKg: 0, scrapKg: 0, kg: 0, days: new Set(), byDay: {}, byDayM: {}, noDia: 0, noIsn: 0, noIsnKg: 0 };
+    const FD = typeof DL_FULL_DIA !== 'undefined' ? DL_FULL_DIA : 111, RW = 36;
+    const u = { fullN: 0, scrapN: 0, fullKg: 0, scrapKg: 0, kg: 0, days: new Set(), byDay: {}, byDayM: {}, noDia: 0, noIsn: 0, noIsnKg: 0, bands: {}, rewindN: 0, rewindKg: 0 };
     P.use.forEach(x => {
       const used = num(x.used_kgs); u.kg += used; u.days.add(x.usage_date);
       if (!String(x.roll_ssn == null ? '' : x.roll_ssn).trim()) { u.noIsn++; u.noIsnKg += used; return; }
       const d = Number(x.dimeter); if (x.dimeter == null || x.dimeter === '' || isNaN(d)) { u.noDia++; return; }
+      if (d < RW) { u.rewindN++; u.rewindKg += used; return; }   // Dia. ต่ำกว่า 36 = ม้วนรอกรอ ไม่นับเป็นเต็ม/เศษ
       const k = d >= FD ? 'full' : 'scrap'; u[k + 'Kg'] += used; u[k + 'N']++;
+      if (k === 'scrap') { const E = [RW, 60, 80, 100, FD]; let bi = 0; while (bi < E.length - 2 && d >= E[bi + 1]) bi++; const bk = `${E[bi]} – ${E[bi + 1] - 0.001 < d ? E[bi + 1] : E[bi + 1]}`; const bo = u.bands[bk] = u.bands[bk] || { n: 0, kg: 0, z: 0 }; bo.n++; bo.kg += used; if (used === 0) bo.z++; }
       const m = `${String(x.corrugator_no || '').trim()}/${String(x.doc_shift || '').trim()}`;
       const dy = u.byDay[x.usage_date] = u.byDay[x.usage_date] || { f: 0, s: 0, kg: 0 }; dy[k === 'full' ? 'f' : 's']++;
       const dm = u.byDayM[x.usage_date] = u.byDayM[x.usage_date] || { full: {}, part: {} }; const o = dm[k === 'full' ? 'full' : 'part']; o[m] = (o[m] || 0) + 1;
@@ -116,7 +118,7 @@
     });
     r.conv = cv;
     const rw = { inN: 0, outN: 0 }; P.log.filter(x => x.section === 'rewind').forEach(x => { if (x.item === 'in_n') rw.inN += num(x.value_num); else if (x.item === 'out_n') rw.outN += num(x.value_num); }); r.rewind = rw;
-    r.use = { fullN: u.fullN, scrapN: u.scrapN, fullKg: u.fullKg, scrapKg: u.scrapKg, kg: u.kg, days: Object.keys(u.byDay).length, byDay: u.byDay, byDayM: u.byDayM, noDia: u.noDia, noIsn: u.noIsn, noIsnKg: u.noIsnKg, fullDia: FD };
+    r.use = { fullN: u.fullN, scrapN: u.scrapN, fullKg: u.fullKg, scrapKg: u.scrapKg, kg: u.kg, days: Object.keys(u.byDay).length, byDay: u.byDay, byDayM: u.byDayM, noDia: u.noDia, noIsn: u.noIsn, noIsnKg: u.noIsnKg, bands: u.bands, rewindN: u.rewindN, rewindKg: u.rewindKg, fullDia: FD };
     // ส่งเศษ
     const sc = P.scrap; r.scrap = { bundles: sc.reduce((a, x) => a + num(x.bundles), 0), kg: sc.reduce((a, x) => a + num(x.weight_kg), 0), trips: sc.reduce((a, x) => a + (num(x.trips) || 1), 0), rows: sc, byBuyer: {}, byDay: {} };
     sc.forEach(x => { const b = x.buyer || 'อื่น ๆ'; const o = r.scrap.byBuyer[b] = r.scrap.byBuyer[b] || { bd: 0, kg: 0 }; o.bd += num(x.bundles); o.kg += num(x.weight_kg); r.scrap.byDay[x.log_date] = (r.scrap.byDay[x.log_date] || 0) + num(x.weight_kg); });
@@ -311,7 +313,8 @@
       T.push(['รายผู้ขาย', both(R => tbl(['ผู้ขาย', 'ม้วน', 'ตัน', 'เที่ยวรถ'], [...new Set([...Object.keys(R.recv.bySup), ...Object.keys(R.trips.bySup)])].sort().map(s => [s, fmt((R.recv.bySup[s] || {}).n || 0), fmt(((R.recv.bySup[s] || {}).kg || 0) / 1000, 3), fmt(R.trips.bySup[s] || 0)]))) ]);
     } else if (kind === 'use') {
       T.push(['รายวัน', both(R => tbl(['วันที่', 'ม้วนเต็ม', 'ม้วนเศษ', 'ตัน'], days(R.use.byDay).map(d => [dayLab(d), fmt(R.use.byDay[d].f), fmt(R.use.byDay[d].s), fmt(R.use.byDay[d].kg / 1000, 3)])))]);
-      T.push(['วิธีแยก', `<p class="wk-note">เหมือนสูตร Excel เดิม: นับทุกรายการเบิกที่มีเลขม้วน (ไม่ตัดซ้ำ) · ม้วนเต็ม = Dia.ก่อนใช้งาน ≥ ${A.use.fullDia} · ต่ำกว่านั้นเป็นม้วนเศษ · เฉลี่ยต่อวัน = ยอดรวม ÷ จำนวนวันที่มีม้วน · ตัน = used_kgs ของรายการที่นับ<br>"น้ำหนักที่ใช้รวม" = used_kgs ทุกรายการที่ is_valid (รวมรายการที่ไม่มีเลขม้วน)<br>ไม่ถูกนับ — ก่อนหน้า: ไม่มีเลขม้วน ${fmt(A.use.noIsn)} รายการ (${fmt(A.use.noIsnKg / 1000, 3)} ตัน) · ไม่มี Dia. ${fmt(A.use.noDia)} · ปัจจุบัน: ไม่มีเลขม้วน ${fmt(B.use.noIsn)} รายการ (${fmt(B.use.noIsnKg / 1000, 3)} ตัน) · ไม่มี Dia. ${fmt(B.use.noDia)}</p>`]);
+      T.push(['ม้วนเศษตาม Dia.', both(R => tbl(['ช่วง Dia.', 'รายการ', 'ตัน', 'used=0'], Object.keys(R.use.bands).sort((x, y) => parseFloat(x) - parseFloat(y)).map(k => [k, fmt(R.use.bands[k].n), fmt(R.use.bands[k].kg / 1000, 3), fmt(R.use.bands[k].z)])))]);
+      T.push(['วิธีแยก', `<p class="wk-note">เหมือนสูตร Excel เดิม: นับทุกรายการเบิกที่มีเลขม้วน (ไม่ตัดซ้ำ) · ม้วนเต็ม = Dia.ก่อนใช้งาน ≥ ${A.use.fullDia} · 36 ถึงต่ำกว่า ${A.use.fullDia} เป็นม้วนเศษ · ต่ำกว่า 36 เป็นม้วนรอกรอ (ไม่นับ) · เฉลี่ยต่อวัน = ยอดรวม ÷ จำนวนวันที่มีม้วน · ตัน = used_kgs ของรายการที่นับ<br>"น้ำหนักที่ใช้รวม" = used_kgs ทุกรายการที่ is_valid (รวมรายการที่ไม่มีเลขม้วน)<br>ไม่ถูกนับ — ก่อนหน้า: ไม่มีเลขม้วน ${fmt(A.use.noIsn)} รายการ (${fmt(A.use.noIsnKg / 1000, 3)} ตัน) · ไม่มี Dia. ${fmt(A.use.noDia)} · ม้วนรอกรอ (Dia.<36) ${fmt(A.use.rewindN)} รายการ (${fmt(A.use.rewindKg / 1000, 3)} ตัน) · ปัจจุบัน: ไม่มีเลขม้วน ${fmt(B.use.noIsn)} รายการ (${fmt(B.use.noIsnKg / 1000, 3)} ตัน) · ไม่มี Dia. ${fmt(B.use.noDia)} · ม้วนรอกรอ (Dia.<36) ${fmt(B.use.rewindN)} รายการ (${fmt(B.use.rewindKg / 1000, 3)} ตัน)</p>`]);
     } else if (kind === 'scrap') {
       T.push(['รายการ', both(R => tbl(['วันที่', 'ผู้ซื้อ', 'เที่ยว', 'มัด', 'กก.'], R.scrap.rows.map(x => [dayLab(x.log_date), x.buyer, fmt(num(x.trips) || 1), fmt(x.bundles), fmt(x.weight_kg, 1)])))]);
       T.push(['รายผู้ซื้อ', both(R => tbl(['ผู้ซื้อ', 'มัด', 'ตัน'], Object.keys(R.scrap.byBuyer).map(b => [b, fmt(R.scrap.byBuyer[b].bd), fmt(R.scrap.byBuyer[b].kg / 1000, 3)])))]);
