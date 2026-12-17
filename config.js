@@ -34,6 +34,7 @@ window.APP_CONFIG = {
       { tab: 'rollin',         title: 'รับม้วนกระดาษเข้าคลัง',                    icon: 'inbox' },
       { tab: 'supshare',       title: 'สัดส่วนรับม้วนแยกผู้ขาย',                         icon: 'chart' },
       { tab: 'daily',          title: 'บันทึกข้อมูลประจำวัน',                            icon: 'clipboard' },
+      { tab: 'weekly',         title: 'รายงานประจำสัปดาห์',                              icon: 'clipboard' },
       { tab: 'mgmt',           title: 'บริหารจัดการคลัง',                                icon: 'users' }
     ]},
     { id: 'use', title: 'การใช้ม้วนกระดาษ', icon: 'factory', img: 'img/machine.jpg', items: [
