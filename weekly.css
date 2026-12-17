@@ -155,3 +155,6 @@
 #tab-weekly { padding-bottom: 28px; }
 #tab-weekly .wk-ed { height: calc(100vh - var(--tb-h, 62px) - 130px); margin-bottom: 20px; }
 }
+
+/* ปก: ข้อความบรรทัดเดียว ไม่ตัดบรรทัด */
+.wk-cover .k, .wk-cover h1, .wk-cover .pills, .wk-cover .co { white-space: nowrap; }
