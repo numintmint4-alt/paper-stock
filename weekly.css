@@ -137,3 +137,15 @@
 .wk-mo .wk-note { color: #3a5688; }
 .wk-mo .wk-b { background: linear-gradient(180deg,#2d9bff,#1273e6); }
 }
+
+/* ===== รอบปรับแก้ 2 ===== */
+@media screen {
+#tab-weekly .wk-f input:not(#wkNo) { width: 132px !important; min-width: 132px !important; padding: 0 6px !important; text-align: left; }
+#tab-weekly #wkNo { width: 70px !important; min-width: 70px; text-align: center; }
+.wk-sl:before { background-image: linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px); background-size: 48px 48px; }
+.wk-sl .wk-t tr.g th { padding: 3px 6px 0; }
+.wk-sl .wk-t .gl { display: block; border-bottom: 1.5px solid #6fb0ffcc; padding-bottom: 3px; margin: 0 4px; }
+.wk-sl .cr { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.wk-sl .cr .cd { min-width: 0; }
+}
+@media screen { .wk-sl .lgr { display: flex; justify-content: flex-end; margin-bottom: -6px; } }
