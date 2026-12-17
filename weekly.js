@@ -119,7 +119,7 @@
     });
     r.conv = cv;
     const rw = { inN: 0, outN: 0 }; P.log.filter(x => x.section === 'rewind').forEach(x => { if (x.item === 'in_n') rw.inN += num(x.value_num); else if (x.item === 'out_n') rw.outN += num(x.value_num); }); r.rewind = rw;
-    r.use = { fullN: u.fullN, scrapN: u.scrapN, fullKg: u.fullKg, scrapKg: u.scrapKg, kg: u.kg, days: u.days.size, byDay: u.byDay, byDayM: u.byDayM, noDia: u.noDia, unused: u.unused, noMach: u.noMach, fullDia: FD };
+    r.use = { fullN: u.fullN, scrapN: u.scrapN, fullKg: u.fullKg, scrapKg: u.scrapKg, kg: u.kg, days: Object.keys(u.byDay).length, byDay: u.byDay, byDayM: u.byDayM, noDia: u.noDia, unused: u.unused, noMach: u.noMach, fullDia: FD };
     // ส่งเศษ
     const sc = P.scrap; r.scrap = { bundles: sc.reduce((a, x) => a + num(x.bundles), 0), kg: sc.reduce((a, x) => a + num(x.weight_kg), 0), trips: sc.reduce((a, x) => a + (num(x.trips) || 1), 0), rows: sc, byBuyer: {}, byDay: {} };
     sc.forEach(x => { const b = x.buyer || 'อื่น ๆ'; const o = r.scrap.byBuyer[b] = r.scrap.byBuyer[b] || { bd: 0, kg: 0 }; o.bd += num(x.bundles); o.kg += num(x.weight_kg); r.scrap.byDay[x.log_date] = (r.scrap.byDay[x.log_date] || 0) + num(x.weight_kg); });
