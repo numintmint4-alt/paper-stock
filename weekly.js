@@ -12,7 +12,7 @@
   const pad = n => String(n).padStart(2, '0');
   const MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const C1 = '#3a4dff', C1T = '#7db6ff', C2 = '#ffa21a', C2T = '#ffa933';   // น้ำเงิน=ก่อนหน้า ส้ม=ปัจจุบัน
-  const KEY = 'weekly_state_v1';
+  const KEY = 'weekly_state_v1', TG_KEY = 'TG105';
 
   // ---------- วันที่ ----------
   const parts = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; };
@@ -26,6 +26,7 @@
     return `${x.d} ${MON[x.m - 1]} ${yy(x.y)} – ${y.d} ${MON[y.m - 1]} ${yy(y.y)}`;
   }
   const dayLab = iso => { const p = parts(iso); return p ? `${p.d}/${p.m}` : ''; };
+  const isCustomer = x => { const c = String(x.customer == null ? '' : x.customer).trim(); return c !== '' && c !== '-' && c !== '0'; };
   function parseBuy(v) {
     const t = String(v == null ? '' : v).trim(); if (!t) return null;
     let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return { y: +m[1], m: +m[2] };
@@ -57,13 +58,13 @@
   const snapCache = {};
   async function loadSnap(date) {
     if (!date) return { date: null, rows: [] };
-    if (!snapCache[date]) snapCache[date] = await fetchAllRows(() => supabase.from('stock_balance').select('roll_status, kgs, buy_date, customer').eq('stock_date', date).in('roll_status', ['full', 'scrap', 'waiting']).order('id'));
+    if (!snapCache[date]) snapCache[date] = await fetchAllRows(() => supabase.from('stock_balance').select('sn, roll_status, kgs, buy_date, customer, grade').eq('stock_date', date).in('roll_status', ['full', 'scrap', 'waiting']).order('id'));
     return { date, rows: snapCache[date] };
   }
   async function loadPeriod(p) {
     const { from, to } = p;
     const [recv, log, use, scrap, bSd, eSd] = await Promise.all([
-      fetchAllRows(() => supabase.from('receive_rolls').select('rec_date, sn, kgs, supplier').gte('rec_date', from).lte('rec_date', to).order('rec_date').order('sn')),
+      fetchAllRows(() => supabase.from('receive_rolls').select('rec_date, sn, kgs, supplier, grade').gte('rec_date', from).lte('rec_date', to).order('rec_date').order('sn')),
       fetchAllRows(() => supabase.from('daily_log').select('log_date, section, item, sub, value_num').in('section', ['receive', 'waste', 'hours']).gte('log_date', from).lte('log_date', to).order('id')),
       fetchAllRows(() => supabase.from('usage_records_raw').select('id, usage_date, corrugator_no, doc_shift, roll_ssn, dimeter, used_kgs').eq('is_valid', true).gte('usage_date', from).lte('usage_date', to).order('id')),
       fetchAllRows(() => supabase.from('daily_scrap_trips').select('log_date, buyer, trips, bundles, weight_kg').gte('log_date', from).lte('log_date', to).order('id')),
@@ -134,7 +135,7 @@
     const stat = rows => { const o = { full: 0, fullKg: 0, scrap: 0, scrapKg: 0, wait: 0 }; rows.forEach(x => { if (x.roll_status === 'full') { o.full++; o.fullKg += num(x.kgs); } else if (x.roll_status === 'scrap') { o.scrap++; o.scrapKg += num(x.kgs); } else o.wait++; }); return o; };
     r.stock = Object.assign(stat(P.se.rows), { date: P.se.date });
     // ม้วนเต็ม : ใช้ = ต้นงวด − คงเหลือ (แยกม้วนทั่วไป/ม้วนลูกค้า ตามครึ่งปีที่ซื้อ) — ตรรกะเดียวกับหน้า "ติดตามม้วนไม่เคลื่อนไหว"
-    const isCust = x => { const c = String(x.customer == null ? '' : x.customer).trim(); return c !== '' && c !== '-' && c !== '0'; };
+    const isCust = isCustomer;
     const grp = {};
     const put = (rows, f) => rows.forEach(x => {
       if (x.roll_status !== 'full') return; const b = parseBuy(x.buy_date); if (!b) return;
@@ -142,6 +143,12 @@
       g[isCust(x) ? 'cust' : 'gen'][f]++;
     });
     put(P.sb.rows, 'b'); put(P.se.rows, 'e'); r.idle = grp; r.idleBegin = P.sb.date;
+    // กระดาษรวมเกรด TG105 : รับเข้า = เลขม้วน TG105 ที่รับเข้าในช่วง (receive_rolls) รวมกับเลขม้วนที่เพิ่มใน Stock (อยู่ Stock วันสุดท้าย แต่ไม่อยู่ Stock ต้นงวด) · คงคลัง = Stock วันสุดท้าย · ใช้ไป = ต้นงวด + รับเข้า − คงคลัง
+    const isTG = x => String(x.grade == null ? '' : x.grade).replace(/[\s-]/g, '').toUpperCase() === TG_KEY;
+    const tgB = new Set(P.sb.rows.filter(isTG).map(x => x.sn)), tgE = new Set(P.se.rows.filter(isTG).map(x => x.sn));
+    const tgR = new Set(P.recv.filter(isTG).map(x => x.sn)), tgNew = [...tgE].filter(k => !tgB.has(k));
+    const tgAll = new Set([...tgR, ...tgNew]);
+    r.tg = { key: TG_KEY, ok: !!P.se.date, begin: tgB.size, end: tgE.size, recvRc: tgR.size, recvSt: tgNew.length, recv: tgAll.size, used: tgB.size + tgAll.size - tgE.size, beginDate: P.sb.date, endDate: P.se.date, sns: [...tgAll].sort() };
     // ชั่วโมง
     const h = { work: 0, otP: 0, otS: 0, byDay: {} };
     P.log.filter(x => x.section === 'hours').forEach(x => {
@@ -228,15 +235,16 @@
         chart: { title: 'จำนวนม้วนคงคลัง (ม้วน)', cats: ['ม้วนเต็ม', 'ม้วนเศษ'], s1: [a.full, a.scrap], s2: [b.full, b.scrap], d: 0 }, drawer: 'stock', note: a.date || b.date ? `ยอดคงคลัง ณ วันที่ ${a.date ? rangeLabel(a.date, a.date) : '-'} / ${b.date ? rangeLabel(b.date, b.date) : '-'}` : ''
       });
     }
-    // 08 TG (กรอกเอง)
+    // 08 TG105 (คำนวณจากระบบ · ถ้าไม่มี Stock ใช้ค่าที่กรอกเอง)
     {
       const g = (m, k) => m.tg && m.tg[k] !== undefined && m.tg[k] !== '' ? num(m.tg[k]) : null, f = v => v == null ? dash : fmt(v);
-      const ks = ['recv', 'used', 'stock'], a = ks.map(k => g(M1, k)), b = ks.map(k => g(M2, k));
+      const get = (R, M) => R.tg.ok ? [R.tg.recv, R.tg.used, R.tg.end] : ['recv', 'used', 'stock'].map(k => g(M, k));
+      const a = get(A, M1), b = get(B, M2), sys = A.tg.ok && B.tg.ok;
       sl.push({
-        id: 'tg', name: 'กระดาษรวมเกรด TG', t1: 'กระดาษรวม', t2: 'เกรด TG', manual: true,
+        id: 'tg', name: 'กระดาษรวมเกรด TG', t1: 'กระดาษรวม', t2: 'เกรด TG', manual: !sys,
         kpis: [{ l: 'รับเข้า', v: f(b[0]), u: 'ม้วน', pv: f(a[0]) }, { l: 'ใช้ไป', v: f(b[1]), u: 'ม้วน', pv: f(a[1]) }, { l: 'คงคลัง', v: f(b[2]), u: 'ม้วน', pv: f(a[2]) }],
-        table: { groups: [['กระดาษรวมเกรด TG (ม้วน)', 3]], cols: ['รับเข้า', 'ใช้ไป', 'คงคลัง'], rows: rowPair(a.map(f), b.map(f)) },
-        chart: { title: 'กระดาษรวมเกรด TG (ม้วน)', cats: ['รับเข้า', 'ใช้ไป', 'คงคลัง'], s1: a, s2: b, d: 0 }, drawer: 'manual'
+        table: { groups: [[`กระดาษรวมเกรด ${TG_KEY} (ม้วน)`, 3]], cols: ['รับเข้า', 'ใช้ไป', 'คงคลัง'], rows: rowPair(a.map(f), b.map(f)) },
+        chart: { title: `กระดาษรวมเกรด ${TG_KEY} (ม้วน)`, cats: ['รับเข้า', 'ใช้ไป', 'คงคลัง'], s1: a, s2: b, d: 0 }, drawer: 'tg', note: sys ? `คำนวณจาก Stock ของระบบ · ใช้ไป = คงคลังสิ้นสุดช่วงก่อนหน้า + รับเข้า − คงคลังสิ้นสุดช่วงนี้` : 'ไม่พบข้อมูล Stock ของช่วงนี้ จึงใช้ค่าที่เจ้าหน้าที่กรอก'
       });
     }
     // 09 กระดาษกาว 1 หน้า + ม้วนรอกรอ
@@ -259,30 +267,44 @@
       const cell = m => [g(m, 'inq'), g(m, 'insp'), sum(m, ['inq', 'insp']), g(m, 'sheet'), g(m, 'ink'), g(m, 'oth'), sum(m, ['sheet', 'ink', 'oth']), tot(m)].map(f);
       sl.push({
         id: 'ncr', name: 'NCR', t1: 'NCR', t2: 'ใบแจ้งข้อบกพร่อง', manual: true,
-        kpis: [{ l: 'NCR ขาเข้า', v: f(sum(M2, ['inq', 'insp'])), u: 'ใบ', pv: f(sum(M1, ['inq', 'insp'])) }, { l: 'NCR ระหว่างกระบวนการ', v: f(sum(M2, ['sheet', 'ink', 'oth'])), u: 'ใบ', pv: f(sum(M1, ['sheet', 'ink', 'oth'])) }, { l: 'รวม', v: f(tot(M2)), u: 'ใบ', pv: f(tot(M1)) }],
+        kpis: [{ l: 'NCR ขาเข้า', v: f(sum(M2, ['inq', 'insp'])), u: 'ม้วน', pv: f(sum(M1, ['inq', 'insp'])) }, { l: 'NCR ระหว่างกระบวนการ', v: f(sum(M2, ['sheet', 'ink', 'oth'])), u: 'ม้วน', pv: f(sum(M1, ['sheet', 'ink', 'oth'])) }, { l: 'รวม', v: f(tot(M2)), u: 'ม้วน', pv: f(tot(M1)) }],
         table: { groups: [['ขาเข้า', 3], ['ระหว่างกระบวนการ', 4], ['', 1]], cols: ['QC', 'ตรวจรับ', 'รวม', 'ผลิตแผ่น', 'ไม่รับหมึก', 'อื่น ๆ', 'รวม', 'รวมทั้งหมด'], rows: rowPair(cell(M1), cell(M2)), small: true },
-        chart: { title: 'จำนวน NCR รวม (ใบ)', cats: ['รวม NCR'], s1: [tot(M1)], s2: [tot(M2)], d: 0 },
+        chart: { title: 'จำนวน NCR รวม (ม้วน)', cats: ['รวม NCR'], s1: [tot(M1)], s2: [tot(M2)], d: 0 },
         text: [{ c: 1, t: (M1.ncr && M1.ncr.note) || '' }, { c: 2, t: (M2.ncr && M2.ncr.note) || '' }], drawer: 'manual'
       });
     }
-    // 11 ม้วนเต็มคงคลัง (ตรรกะเดียวกับติดตามม้วนไม่เคลื่อนไหว)
+    // 11 ม้วนเต็มคงคลัง : เจ้าหน้าที่ระบุเดือน/ปีที่ซื้อเอง (แยกม้วนปกติ / ม้วนลูกค้า) · ไม่ระบุ = แยกตามครึ่งปีอัตโนมัติ
     {
-      const keys = [...new Set([...Object.keys(A.idle), ...Object.keys(B.idle)])].sort().reverse().slice(0, 4).reverse();
+      const has = o => o && Object.keys(o).some(k => /^r\d_m1$/.test(k) && o[k] !== ''), MI = has(M2.idle) ? M2.idle : (has(M1.idle) ? M1.idle : {});
+      const rg = [];
+      for (let i = 1; i <= 4; i++) {
+        const g = k => { const v = MI[`r${i}_${k}`]; return v === undefined || v === '' ? null : Math.round(num(v)); };
+        let y = g('y'), m1 = g('m1'), m2 = g('m2'); if (y == null || m1 == null) continue; if (m2 == null) m2 = m1; if (m2 < m1) [m1, m2] = [m2, m1];
+        if (y < 2400) y += 543; rg.push({ y: y - 543, m1: Math.min(12, Math.max(1, m1)), m2: Math.min(12, Math.max(1, m2)) });
+      }
       const rows = []; const HALF = { 1: 'ม.ค.–มิ.ย.', 2: 'ก.ค.–ธ.ค.' };
-      const get = (R, k, c) => (R.idle[k] && R.idle[k][c]) || { b: 0, e: 0 };
       let tA = { gen: 0, cust: 0 }, tB = { gen: 0, cust: 0 }, uA = { gen: 0, cust: 0 }, uB = { gen: 0, cust: 0 };
-      keys.forEach(k => {
-        const [y, h] = k.split('-').map(Number);
-        [['gen', 'ม้วนปกติ'], ['cust', 'ม้วนพิเศษ']].forEach(([c, n]) => {
-          const x = get(A, k, c), z = get(B, k, c); tA[c] += x.e; tB[c] += z.e; uA[c] += x.b - x.e; uB[c] += z.b - z.e;
-          rows.push({ lab: `${n} ${HALF[h]} ${y + 543}`, vals: [{ t: fmt(x.b - x.e), c: 1 }, { t: fmt(x.e), c: 1 }, { t: fmt(z.b - z.e), c: 2 }, { t: fmt(z.e), c: 2 }] });
+      const cnt = (rowsArr, rr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === rr.y && bb.m >= rr.m1 && bb.m <= rr.m2; }).length;
+      const add = (n, lab, c, x, z) => {
+        tA[c] += x.e; tB[c] += z.e; uA[c] += x.b - x.e; uB[c] += z.b - z.e;
+        rows.push({ lab: `${n} ${lab}`, vals: [{ t: fmt(x.b - x.e), c: 1 }, { t: fmt(x.e), c: 1 }, { t: fmt(z.b - z.e), c: 2 }, { t: fmt(z.e), c: 2 }] });
+      };
+      if (rg.length) {
+        rg.forEach(rr => {
+          const lab = `${rr.m1 === rr.m2 ? MON[rr.m1 - 1] : MON[rr.m1 - 1] + '–' + MON[rr.m2 - 1]} ${yy(rr.y)}`;
+          [['ม้วนปกติ', 'gen', false], ['ม้วนลูกค้า', 'cust', true]].forEach(([n, c, cu]) => add(n, lab, c, { b: cnt(A.P.sb.rows, rr, cu), e: cnt(A.P.se.rows, rr, cu) }, { b: cnt(B.P.sb.rows, rr, cu), e: cnt(B.P.se.rows, rr, cu) }));
         });
-      });
+      } else {
+        const keys = [...new Set([...Object.keys(A.idle), ...Object.keys(B.idle)])].sort().reverse().slice(0, 4).reverse();
+        const get = (R, k, c) => (R.idle[k] && R.idle[k][c]) || { b: 0, e: 0 };
+        keys.forEach(k => { const [y, h] = k.split('-').map(Number); [['gen', 'ม้วนปกติ'], ['cust', 'ม้วนลูกค้า']].forEach(([c, n]) => add(n, `${HALF[h]} ${yy(y)}`, c, get(A, k, c), get(B, k, c))); });
+      }
       sl.push({
         id: 'idle', name: 'คงคลังม้วนเต็ม', t1: 'คงคลัง', t2: 'ม้วนเต็ม',
-        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน', pv: fmt(tA.gen) }, { l: 'ม้วนพิเศษคงเหลือ', v: fmt(tB.cust), u: 'ม้วน', pv: fmt(tA.cust) }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน', pv: fmt(tA.gen + tA.cust) }],
+        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน', pv: fmt(tA.gen) }, { l: 'ม้วนลูกค้าคงเหลือ', v: fmt(tB.cust), u: 'ม้วน', pv: fmt(tA.cust) }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน', pv: fmt(tA.gen + tA.cust) }],
         table: { groups: [['', 1], ['ช่วงก่อนหน้า', 2], ['ช่วงปัจจุบัน', 2]], cols: ['กลุ่ม', 'ใช้', 'คงเหลือ', 'ใช้', 'คงเหลือ'], rows, small: true, firstCol: true },
-        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนพิเศษ'], s1: [uA.gen, uA.cust], s2: [uB.gen, uB.cust], d: 0 }, drawer: 'idle'
+        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [uA.gen, uA.cust], s2: [uB.gen, uB.cust], d: 0 }, drawer: 'idle',
+        note: rg.length ? 'ช่วงเดือน/ปีที่ซื้อตามที่เจ้าหน้าที่ระบุ' : 'ยังไม่ได้ระบุเดือน/ปี — แสดงแยกตามครึ่งปีอัตโนมัติ (ระบุได้ที่ปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ")'
       });
     }
     // 12 ล่วงเวลา
@@ -315,6 +337,10 @@
       T.push(['รายวัน', both(R => tbl(['วันที่', 'ม้วนเต็ม', 'ม้วนเศษ', 'ตัน'], days(R.use.byDay).map(d => [dayLab(d), fmt(R.use.byDay[d].f), fmt(R.use.byDay[d].s), fmt(R.use.byDay[d].kg / 1000, 3)])))]);
       T.push(['ม้วนเศษตาม Dia.', both(R => tbl(['ช่วง Dia.', 'รายการ', 'ตัน', 'used=0'], Object.keys(R.use.bands).sort((x, y) => parseFloat(x) - parseFloat(y)).map(k => [k, fmt(R.use.bands[k].n), fmt(R.use.bands[k].kg / 1000, 3), fmt(R.use.bands[k].z)])))]);
       T.push(['วิธีแยก', `<p class="wk-note">เหมือนสูตร Excel เดิม: นับทุกรายการเบิกที่มีเลขม้วน (ไม่ตัดซ้ำ) · ม้วนเต็ม = Dia.ก่อนใช้งาน ≥ ${A.use.fullDia} · 36 ถึงต่ำกว่า ${A.use.fullDia} เป็นม้วนเศษ · ต่ำกว่า 36 เป็นม้วนรอกรอ (ไม่นับ) · เฉลี่ยต่อวัน = ยอดรวม ÷ จำนวนวันที่มีม้วน · ตัน = used_kgs ของรายการที่นับ<br>"น้ำหนักที่ใช้รวม" = used_kgs ทุกรายการที่ is_valid (รวมรายการที่ไม่มีเลขม้วน)<br>ไม่ถูกนับ — ก่อนหน้า: ไม่มีเลขม้วน ${fmt(A.use.noIsn)} รายการ (${fmt(A.use.noIsnKg / 1000, 3)} ตัน) · ไม่มี Dia. ${fmt(A.use.noDia)} · ม้วนรอกรอ (Dia.<36) ${fmt(A.use.rewindN)} รายการ (${fmt(A.use.rewindKg / 1000, 3)} ตัน) · ปัจจุบัน: ไม่มีเลขม้วน ${fmt(B.use.noIsn)} รายการ (${fmt(B.use.noIsnKg / 1000, 3)} ตัน) · ไม่มี Dia. ${fmt(B.use.noDia)} · ม้วนรอกรอ (Dia.<36) ${fmt(B.use.rewindN)} รายการ (${fmt(B.use.rewindKg / 1000, 3)} ตัน)</p>`]);
+    } else if (kind === 'tg') {
+      T.push(['สรุป', both(R => tbl(['รายการ', 'ม้วน'], [[`Stock ต้นงวด (${R.tg.beginDate ? rangeLabel(R.tg.beginDate, R.tg.beginDate) : 'ไม่พบ'})`, fmt(R.tg.begin)], ['+ รับเข้า (รวมสองแหล่ง ไม่นับซ้ำ)', fmt(R.tg.recv)], ['   · จากรายการรับเข้า', fmt(R.tg.recvRc)], ['   · เพิ่มใน Stock (ไม่อยู่ต้นงวด)', fmt(R.tg.recvSt)], [`− Stock วันสุดท้าย (${R.tg.endDate ? rangeLabel(R.tg.endDate, R.tg.endDate) : 'ไม่พบ'})`, fmt(R.tg.end)], ['= ใช้ไป', fmt(R.tg.used)]]))]);
+      T.push(['เลขม้วนรับเข้า', both(R => tbl(['เลขม้วน (SN)'], R.tg.sns.map(x => [x])))]);
+      T.push(['วิธีคำนวณ', `<p class="wk-note">เกรด ${TG_KEY} (เทียบชื่อเกรดในรายการรับเข้า และใน Stock) · ใช้ไป = Stock ต้นงวด (วันสุดท้ายก่อนเริ่มช่วง) + รับเข้า − Stock วันสุดท้ายของช่วง<br>ถ้าทุกค่าเป็น 0 ให้ตรวจว่าชื่อเกรดใน Stock เขียนเป็น ${TG_KEY} จริงหรือไม่</p>`]);
     } else if (kind === 'scrap') {
       T.push(['รายการ', both(R => tbl(['วันที่', 'ผู้ซื้อ', 'เที่ยว', 'มัด', 'กก.'], R.scrap.rows.map(x => [dayLab(x.log_date), x.buyer, fmt(num(x.trips) || 1), fmt(x.bundles), fmt(x.weight_kg, 1)])))]);
       T.push(['รายผู้ซื้อ', both(R => tbl(['ผู้ซื้อ', 'มัด', 'ตัน'], Object.keys(R.scrap.byBuyer).map(b => [b, fmt(R.scrap.byBuyer[b].bd), fmt(R.scrap.byBuyer[b].kg / 1000, 3)])))]);
@@ -384,7 +410,7 @@
     st.style.transform = `scale(${sc})`; st.parentElement.style.width = 960 * sc + 'px'; st.parentElement.style.height = 540 * sc + 'px';
   }
   function renderAll() {
-    const root = $('wkBody'); if (!root) return;
+    const root = $('wkBody'); if (!root) return; const fl0 = root.querySelector('.fl'), keepTop = fl0 ? fl0.scrollTop : 0;
     if (!S.D) { root.innerHTML = '<p class="wk-msg">เลือกช่วงวันที่แล้วกด "สร้างรายงาน"</p>'; return; }
     const on = S.slides.filter(s => !S.off[s.id]);
     if (S.cur >= S.slides.length) S.cur = 0;
@@ -392,6 +418,7 @@
     root.innerHTML = `<div class="wk-ed${S.thumbs ? '' : ' col'}"><aside class="wk-fs"><div class="fh"><b>สไลด์ (${on.length}/${S.slides.length})</b><button id="wkCol" title="ย่อ/ขยายรายการสไลด์">${S.thumbs ? '«' : '»'}</button></div><div class="fl">${th}</div></aside>
       <section class="wk-main" id="wkMain"><div class="wk-sw"><div id="wkStage" class="wk-stage">${slideHtml(S.slides[S.cur])}</div></div><div class="wk-hint">กดที่ตารางหรือกราฟเพื่อดูข้อมูลที่นำมาสรุป</div></section>
       <aside class="wk-dr hidden" id="wkDr"></aside></div>`;
+    const fl1 = root.querySelector('.fl'); if (fl1) fl1.scrollTop = keepTop;
     fitStage();
   }
   function openDrawer(kind) {
@@ -405,14 +432,15 @@
 
   // ---------- กรอกข้อมูลที่ไม่มีในระบบ ----------
   const MAN_FIELDS = [
-    { k: 'tg', t: 'กระดาษรวมเกรด TG (ม้วน)', f: [['recv', 'รับเข้า'], ['used', 'ใช้ไป'], ['stock', 'คงคลัง']] },
+    { k: 'tg', t: 'กระดาษรวมเกรด TG (ม้วน) — ใช้เมื่อไม่มีข้อมูล Stock', f: [['recv', 'รับเข้า'], ['used', 'ใช้ไป'], ['stock', 'คงคลัง']] },
     { k: 'glue', t: 'กระดาษกาว 1 หน้า (ม้วน)', f: [['u15', 'ใช้ 1.5"'], ['u2', 'ใช้ 2"'], ['wait', 'ม้วนรอกรอคงคลัง (ใช้เมื่อระบบไม่มีข้อมูล)']] },
-    { k: 'ncr', t: 'NCR (ใบ)', f: [['inq', 'ขาเข้า · QC'], ['insp', 'ขาเข้า · ตรวจรับ'], ['sheet', 'ระหว่างกระบวนการ · ผลิตแผ่น'], ['ink', 'ระหว่างกระบวนการ · ไม่รับหมึก'], ['oth', 'ระหว่างกระบวนการ · อื่น ๆ'], ['note', 'ปัญหาที่พบ (ข้อความ)', 'text']] }
+    { k: 'idle', only: 2, t: 'คงคลังม้วนเต็ม — เดือน/ปีที่ซื้อที่ต้องการแสดง (แยกม้วนปกติ/ม้วนลูกค้าให้อัตโนมัติ · ใช้กับทั้ง 2 ช่วง)', f: [['r1_m1','แถว 1 · จากเดือน (1–12)'],['r1_m2','แถว 1 · ถึงเดือน (1–12)'],['r1_y','แถว 1 · ปี พ.ศ. (เช่น 2568)'],['r2_m1','แถว 2 · จากเดือน (1–12)'],['r2_m2','แถว 2 · ถึงเดือน (1–12)'],['r2_y','แถว 2 · ปี พ.ศ. (เช่น 2568)'],['r3_m1','แถว 3 · จากเดือน (1–12)'],['r3_m2','แถว 3 · ถึงเดือน (1–12)'],['r3_y','แถว 3 · ปี พ.ศ. (เช่น 2568)'],['r4_m1','แถว 4 · จากเดือน (1–12)'],['r4_m2','แถว 4 · ถึงเดือน (1–12)'],['r4_y','แถว 4 · ปี พ.ศ. (เช่น 2568)']] },
+    { k: 'ncr', t: 'NCR (ม้วน)', f: [['inq', 'ขาเข้า · QC'], ['insp', 'ขาเข้า · ตรวจรับ'], ['sheet', 'ระหว่างกระบวนการ · ผลิตแผ่น'], ['ink', 'ระหว่างกระบวนการ · ไม่รับหมึก'], ['oth', 'ระหว่างกระบวนการ · อื่น ๆ'], ['note', 'ปัญหาที่พบ (ข้อความ)', 'text']] }
   ];
   function openManual() {
     let m = $('wkMan'); if (m) m.remove();
     m = document.createElement('div'); m.id = 'wkMan'; m.className = 'wk-mo';
-    const col = i => MAN_FIELDS.map(sec => `<fieldset><legend>${esc(sec.t)}</legend>${sec.f.map(([k, l, ty]) => `<label>${esc(l)}<input data-p="${i}" data-s="${sec.k}" data-k="${k}" ${ty === 'text' ? 'type="text"' : 'type="number" step="any" min="0"'} value="${esc(((S.man[i][sec.k] || {})[k]) == null ? '' : S.man[i][sec.k][k])}"></label>`).join('')}</fieldset>`).join('');
+    const col = i => MAN_FIELDS.filter(sec => !sec.only || sec.only === i).map(sec => `<fieldset><legend>${esc(sec.t)}</legend>${sec.f.map(([k, l, ty]) => `<label>${esc(l)}<input data-p="${i}" data-s="${sec.k}" data-k="${k}" ${ty === 'text' ? 'type="text"' : 'type="number" step="any" min="0"'} value="${esc((((sec.k === 'idle' && !S.man[i].idle) ? S.man[1].idle : S.man[i][sec.k]) || {})[k] == null ? '' : (((sec.k === 'idle' && !S.man[i].idle) ? S.man[1].idle : S.man[i][sec.k]) || {})[k])}"></label>`).join('')}</fieldset>`).join('');
     m.innerHTML = `<div class="box"><div class="hd"><b>กรอกข้อมูลที่ไม่มีในระบบ</b><button id="wkManX">✕</button></div><p class="wk-note">บันทึกแยกตามช่วงวันที่ · เว้นว่าง = ไม่มีข้อมูล (แสดงเป็น "-")</p><div class="cols"><div><h4 class="p1"><i></i>ก่อนหน้า · ${esc(rangeLabel(S.p1.from, S.p1.to))}</h4>${col(1)}</div><div><h4 class="p2"><i></i>ปัจจุบัน · ${esc(rangeLabel(S.p2.from, S.p2.to))}</h4>${col(2)}</div></div><div class="ft"><span id="wkManMsg"></span><button id="wkManSave" class="wk-b o">บันทึก</button></div></div>`;
     document.body.appendChild(m);
     m.querySelector('#wkManX').onclick = () => m.remove();
@@ -422,7 +450,7 @@
       const msg = m.querySelector('#wkManMsg'); msg.textContent = 'กำลังบันทึก...';
       try {
         for (const i of [1, 2]) for (const sec of MAN_FIELDS) {
-          const P = S['p' + i], val = out[i][sec.k];
+          const P = S['p' + i], val = out[i][sec.k]; if (!val) continue;
           const { error } = await supabase.from('weekly_manual').upsert({ period_from: P.from, period_to: P.to, key: sec.k, val, updated_at: new Date().toISOString() }, { onConflict: 'period_from,period_to,key' });
           if (error) throw error; S.man[i][sec.k] = val;
         }
@@ -592,7 +620,7 @@
     const ig = Object.keys(R.idle).sort()[0], g0 = ig ? R.idle[ig] : null, HALF = { 1: 'ม.ค.–มิ.ย.', 2: 'ก.ค.–ธ.ค.' };
     if (g0) { put('P' + (b + 1), `STOCK เก่า ${HALF[g0.h]} ${g0.y + 543}`, { b: 1 }); put('P' + v1, g0.gen.b - g0.gen.e); put('Q' + v1, g0.gen.e); put('R' + v1, g0.cust.b - g0.cust.e); put('S' + v1, g0.cust.e); }
     // ยอดใช้ม้วน / NCR / TG
-    H('A' + (b + 6), 'ยอดใช้ม้วน', `A${b + 6}:F${b + 6}`); H('G' + (b + 6), 'กระดาษ NCR (ใบ)', `G${b + 6}:O${b + 6}`); H('P' + (b + 6), 'กระดาษรวมเกรด (TG)', `P${b + 6}:R${b + 7}`); H('S' + (b + 6), 'กระดาษ K รวมเกรด', `S${b + 6}:V${b + 7}`); H('W' + (b + 6), 'เฉลี่ย', `W${b + 6}:X${b + 6}`); H('Y' + (b + 6), 'เฉลี่ย', `Y${b + 6}:Z${b + 6}`);
+    H('A' + (b + 6), 'ยอดใช้ม้วน', `A${b + 6}:F${b + 6}`); H('G' + (b + 6), 'กระดาษ NCR (ม้วน)', `G${b + 6}:O${b + 6}`); H('P' + (b + 6), 'กระดาษรวมเกรด (TG)', `P${b + 6}:R${b + 7}`); H('S' + (b + 6), 'กระดาษ K รวมเกรด', `S${b + 6}:V${b + 7}`); H('W' + (b + 6), 'เฉลี่ย', `W${b + 6}:X${b + 6}`); H('Y' + (b + 6), 'เฉลี่ย', `Y${b + 6}:Z${b + 6}`);
     H('A' + (b + 7), 'เต็ม', `A${b + 7}:C${b + 7}`); H('D' + (b + 7), 'เศษ', `D${b + 7}:F${b + 7}`); H('G' + (b + 7), 'ขาเข้า', `G${b + 7}:I${b + 7}`); H('J' + (b + 7), 'ระหว่างกระบวนการ', `J${b + 7}:M${b + 7}`); H('N' + (b + 7), 'รวม NCR', `N${b + 7}:O${b + 7}`); H('W' + (b + 7), 'ลูกเศษ', `W${b + 7}:X${b + 7}`); H('Y' + (b + 7), 'ลูกเต็ม', `Y${b + 7}:Z${b + 7}`);
     const h8 = b + 8; H('A' + h8, 'รวม', `A${h8}`); H('B' + h8, 'เฉลี่ย/วัน', `B${h8}:C${h8}`); H('D' + h8, 'รวม'); H('E' + h8, 'เฉลี่ย/วัน', `E${h8}:F${h8}`);
     ['QC', 'ตรวจรับ', 'รวม', 'ผลิตแผ่น', 'ไม่รับหมึก', 'อื่น ๆ', 'รวม'].forEach((v, i) => put(COLS(6 + i) + h8, v, { b: 1 })); H('N' + h8, 'ทั้งหมด', `N${h8}:O${h8}`);
@@ -600,7 +628,7 @@
     const v9 = b + 9, g = (k, f) => man[k] && man[k][f] !== undefined && man[k][f] !== '' ? num(man[k][f]) : null, setN = (a, v) => { if (v != null) put(a, v); };
     put('A' + v9, { formula: `J${tot}` }); put('B' + v9, { formula: `J${avgR}` }, { fmt: '#,##0' }); put('D' + v9, { formula: `Q${tot}` }); put('E' + v9, { formula: `Q${avgR}` }, { fmt: '#,##0' });
     setN('G' + v9, g('ncr', 'inq')); setN('H' + v9, g('ncr', 'insp')); put('I' + v9, { formula: `SUM(G${v9}:H${v9})` }); setN('J' + v9, g('ncr', 'sheet')); setN('K' + v9, g('ncr', 'ink')); setN('L' + v9, g('ncr', 'oth')); put('M' + v9, { formula: `SUM(J${v9}:L${v9})` }); put('N' + v9, { formula: `I${v9}+M${v9}` });
-    setN('P' + v9, g('tg', 'recv')); setN('Q' + v9, g('tg', 'used')); setN('R' + v9, g('tg', 'stock'));
+    if (R.tg.ok) { put('P' + v9, R.tg.recv); put('Q' + v9, R.tg.used); put('R' + v9, R.tg.end); } else { setN('P' + v9, g('tg', 'recv')); setN('Q' + v9, g('tg', 'used')); setN('R' + v9, g('tg', 'stock')); }
     put('W' + v9, R.stock.scrap); put('Y' + v9, R.stock.full);
     const v11 = b + 11, wait = R.stock.wait > 0 ? R.stock.wait : g('glue', 'wait');
     H('A' + v11, 'กระดาษม้วนรอกรอ', `A${v11}:D${v11}`); setN('E' + v11, wait); put('F' + v11, 'ม้วน'); H('G' + v11, 'รับกรอ (รับเข้าลูกกรอ)', `G${v11}:I${v11}`); put('J' + v11, R.rewind.inN); put('K' + v11, 'ม้วน'); H('L' + v11, 'เบิกกรอ (ลูกเศษที่ใช้กรอรวม)', `L${v11}:N${v11}`); put('O' + v11, R.rewind.outN); put('P' + v11, 'ม้วน');
@@ -654,7 +682,11 @@
     t.addEventListener('click', e => {
       const th = e.target.closest('.th'), eye = e.target.closest('[data-eye]');
       if (eye) { S.off[eye.dataset.eye] = !S.off[eye.dataset.eye]; saveState(); renderAll(); return; }
-      if (th) { S.cur = +th.dataset.i; renderAll(); return; }
+      if (th) {
+        S.cur = +th.dataset.i; const st = $('wkStage'); if (!st) return;
+        st.innerHTML = slideHtml(S.slides[S.cur]); t.querySelectorAll('.th').forEach(x => x.classList.toggle('on', +x.dataset.i === S.cur));
+        const dr = $('wkDr'); if (dr) dr.classList.add('hidden'); fitStage(); return;
+      }
       if (e.target.closest('#wkCol')) { S.thumbs = !S.thumbs; renderAll(); return; }
       const op = e.target.closest('[data-open]'); if (op) openDrawer(op.dataset.open);
     });
