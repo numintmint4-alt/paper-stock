@@ -273,38 +273,35 @@
         text: [{ c: 1, t: (M1.ncr && M1.ncr.note) || '' }, { c: 2, t: (M2.ncr && M2.ncr.note) || '' }], drawer: 'manual'
       });
     }
-    // 11 ม้วนเต็มคงคลัง : เจ้าหน้าที่ระบุเดือน/ปีที่ซื้อเอง (แยกม้วนปกติ / ม้วนลูกค้า) · ไม่ระบุ = แยกตามครึ่งปีอัตโนมัติ
+    // 11 คงคลังม้วนเต็ม : เจ้าหน้าที่ระบุ ช่วงเดือน-ปี ที่ซื้อ → นับม้วนเต็มใน Stock วันล่าสุดของแต่ละช่วงรายงาน (แยกม้วนปกติ / ม้วนลูกค้า) · ไม่ระบุ = แยกตามครึ่งปีอัตโนมัติ
     {
-      const has = o => o && Object.keys(o).some(k => /^r\d_m1$/.test(k) && o[k] !== ''), MI = has(M2.idle) ? M2.idle : (has(M1.idle) ? M1.idle : {});
-      const rg = [];
-      for (let i = 1; i <= 4; i++) {
-        const g = k => { const v = MI[`r${i}_${k}`]; return v === undefined || v === '' ? null : Math.round(num(v)); };
-        let y = g('y'), m1 = g('m1'), m2 = g('m2'); if (y == null || m1 == null) continue; if (m2 == null) m2 = m1; if (m2 < m1) [m1, m2] = [m2, m1];
-        if (y < 2400) y += 543; rg.push({ y: y - 543, m1: Math.min(12, Math.max(1, m1)), m2: Math.min(12, Math.max(1, m2)) });
-      }
+      const has = o => o && o.m1 !== undefined && o.m1 !== '' && o.y !== undefined && o.y !== '';
+      const MI = has(M2.idle) ? M2.idle : (has(M1.idle) ? M1.idle : null);
+      let rg = null;
+      if (MI) { let m1 = Math.min(12, Math.max(1, Math.round(num(MI.m1)))), m2 = MI.m2 === undefined || MI.m2 === '' ? m1 : Math.min(12, Math.max(1, Math.round(num(MI.m2)))), y = Math.round(num(MI.y)); if (m2 < m1) [m1, m2] = [m2, m1]; if (y < 2400) y += 543; rg = { y: y - 543, m1, m2 }; }
       const rows = []; const HALF = { 1: 'ม.ค.–มิ.ย.', 2: 'ก.ค.–ธ.ค.' };
-      let tA = { gen: 0, cust: 0 }, tB = { gen: 0, cust: 0 }, uA = { gen: 0, cust: 0 }, uB = { gen: 0, cust: 0 };
-      const cnt = (rowsArr, rr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === rr.y && bb.m >= rr.m1 && bb.m <= rr.m2; }).length;
+      const tA = { gen: 0, cust: 0 }, tB = { gen: 0, cust: 0 }, uA = { gen: 0, cust: 0 }, uB = { gen: 0, cust: 0 };
+      const cnt = (rowsArr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === rg.y && bb.m >= rg.m1 && bb.m <= rg.m2; }).length;
       const add = (n, lab, c, x, z) => {
         tA[c] += x.e; tB[c] += z.e; uA[c] += x.b - x.e; uB[c] += z.b - z.e;
-        rows.push({ lab: `${n} ${lab}`, vals: [{ t: fmt(x.b - x.e), c: 1 }, { t: fmt(x.e), c: 1 }, { t: fmt(z.b - z.e), c: 2 }, { t: fmt(z.e), c: 2 }] });
+        rows.push({ lab: lab ? `${n} ${lab}` : n, vals: [{ t: fmt(x.b - x.e), c: 1 }, { t: fmt(x.e), c: 1 }, { t: fmt(z.b - z.e), c: 2 }, { t: fmt(z.e), c: 2 }] });
       };
-      if (rg.length) {
-        rg.forEach(rr => {
-          const lab = `${rr.m1 === rr.m2 ? MON[rr.m1 - 1] : MON[rr.m1 - 1] + '–' + MON[rr.m2 - 1]} ${yy(rr.y)}`;
-          [['ม้วนปกติ', 'gen', false], ['ม้วนลูกค้า', 'cust', true]].forEach(([n, c, cu]) => add(n, lab, c, { b: cnt(A.P.sb.rows, rr, cu), e: cnt(A.P.se.rows, rr, cu) }, { b: cnt(B.P.sb.rows, rr, cu), e: cnt(B.P.se.rows, rr, cu) }));
-        });
+      let t2 = 'ม้วนเต็ม', t1 = 'คงคลัง';
+      if (rg) {
+        const per = `${rg.m1 === rg.m2 ? MON[rg.m1 - 1] : MON[rg.m1 - 1] + '–' + MON[rg.m2 - 1]} ปี ${yy(rg.y)}`;
+        t1 = 'คงคลังม้วนเต็ม'; t2 = 'ช่วง ' + per;
+        [['ม้วนปกติ', 'gen', false], ['ม้วนลูกค้า', 'cust', true]].forEach(([n, c, cu]) => add(n, '', c, { b: cnt(A.P.sb.rows, cu), e: cnt(A.P.se.rows, cu) }, { b: cnt(B.P.sb.rows, cu), e: cnt(B.P.se.rows, cu) }));
       } else {
         const keys = [...new Set([...Object.keys(A.idle), ...Object.keys(B.idle)])].sort().reverse().slice(0, 4).reverse();
         const get = (R, k, c) => (R.idle[k] && R.idle[k][c]) || { b: 0, e: 0 };
         keys.forEach(k => { const [y, h] = k.split('-').map(Number); [['gen', 'ม้วนปกติ'], ['cust', 'ม้วนลูกค้า']].forEach(([c, n]) => add(n, `${HALF[h]} ${yy(y)}`, c, get(A, k, c), get(B, k, c))); });
       }
+      rows.push({ lab: 'รวม', vals: [{ t: fmt(uA.gen + uA.cust), c: 1 }, { t: fmt(tA.gen + tA.cust), c: 1 }, { t: fmt(uB.gen + uB.cust), c: 2 }, { t: fmt(tB.gen + tB.cust), c: 2 }] });
       sl.push({
-        id: 'idle', name: 'คงคลังม้วนเต็ม', t1: 'คงคลัง', t2: 'ม้วนเต็ม',
+        id: 'idle', name: 'คงคลังม้วนเต็ม', t1, t2, rg,
         kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน', pv: fmt(tA.gen) }, { l: 'ม้วนลูกค้าคงเหลือ', v: fmt(tB.cust), u: 'ม้วน', pv: fmt(tA.cust) }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน', pv: fmt(tA.gen + tA.cust) }],
         table: { groups: [['', 1], ['ช่วงก่อนหน้า', 2], ['ช่วงปัจจุบัน', 2]], cols: ['กลุ่ม', 'ใช้', 'คงเหลือ', 'ใช้', 'คงเหลือ'], rows, small: true, firstCol: true },
-        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [uA.gen, uA.cust], s2: [uB.gen, uB.cust], d: 0 }, drawer: 'idle',
-        note: rg.length ? 'ช่วงเดือน/ปีที่ซื้อตามที่เจ้าหน้าที่ระบุ' : 'ยังไม่ได้ระบุเดือน/ปี — แสดงแยกตามครึ่งปีอัตโนมัติ (ระบุได้ที่ปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ")'
+        chart: { title: 'จำนวนม้วนเต็มคงเหลือใน Stock (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า', 'รวม'], s1: [tA.gen, tA.cust, tA.gen + tA.cust], s2: [tB.gen, tB.cust, tB.gen + tB.cust], d: 0 }, drawer: 'idle'
       });
     }
     // 12 ล่วงเวลา
@@ -349,7 +346,7 @@
     } else if (kind === 'stock') {
       T.push(['คงคลัง', both(R => tbl(['รายการ', 'ม้วน', 'ตัน'], [['ม้วนเต็ม', fmt(R.stock.full), fmt(R.stock.fullKg / 1000, 3)], ['ม้วนเศษ', fmt(R.stock.scrap), fmt(R.stock.scrapKg / 1000, 3)], ['ม้วนรอกรอ', fmt(R.stock.wait), '-'], ['ข้อมูลของวันที่', R.stock.date ? rangeLabel(R.stock.date, R.stock.date) : 'ไม่พบ', '']]))]);
     } else if (kind === 'idle') {
-      T.push(['วิธีคำนวณ', `<p class="wk-note">ตรรกะเดียวกับหน้า "ติดตามม้วนไม่เคลื่อนไหว" แต่ใช้ช่วงที่เลือก: ต้นงวด = Stock วันสุดท้ายก่อนเริ่มช่วง (ก่อนหน้า ${A.P.sb.date ? rangeLabel(A.P.sb.date, A.P.sb.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.sb.date ? rangeLabel(B.P.sb.date, B.P.sb.date) : 'ไม่พบ'}) · คงเหลือ = Stock วันสุดท้ายของช่วง · ใช้ = ต้นงวด − คงเหลือ · เฉพาะม้วนเต็ม แยกม้วนลูกค้า/ม้วนปกติ · แยกตามเดือน/ปีที่ซื้อที่เจ้าหน้าที่ระบุไว้ในปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ" (ถ้ายังไม่ระบุ แยกตามครึ่งปีอัตโนมัติ)</p>`]);
+      T.push(['วิธีคำนวณ', `<p class="wk-note">นับม้วนเต็มใน Stock วันล่าสุดของแต่ละช่วงรายงาน (ก่อนหน้า ${A.P.se.date ? rangeLabel(A.P.se.date, A.P.se.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.se.date ? rangeLabel(B.P.se.date, B.P.se.date) : 'ไม่พบ'}) ที่ซื้อ (buy date) ในช่วงเดือน/ปีที่เจ้าหน้าที่ระบุไว้ในปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ" · แยกม้วนลูกค้า/ม้วนปกติ · ใช้ = Stock ต้นงวด − คงเหลือ (ต้นงวด ก่อนหน้า ${A.P.sb.date ? rangeLabel(A.P.sb.date, A.P.sb.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.sb.date ? rangeLabel(B.P.sb.date, B.P.sb.date) : 'ไม่พบ'}) · ถ้ายังไม่ระบุ แยกตามครึ่งปีอัตโนมัติ</p>`]);
     } else if (kind === 'ot') {
       T.push(['รายวัน (ชม.)', both(R => tbl(['วันที่', 'ปกติ', 'OT ผลิต', 'OT สนับสนุน'], days(R.hours.byDay).map(d => [dayLab(d), fmt(R.hours.byDay[d].w, 1), fmt(R.hours.byDay[d].p, 1), fmt(R.hours.byDay[d].s, 1)])))]);
       T.push(['วิธีคำนวณ', `<p class="wk-note">OT ส่วนผลิต = OT ปกติ + OT1–4 · OT ส่วนสนับสนุน = OT สนับสนุน · % = OT ÷ ชั่วโมงปกติ · ยอดใช้ (ตัน) = น้ำหนักที่ใช้รวมจากระบบ (รวมม้วนเต็ม+เศษ) อาจต่างจากตัวเลขที่เคยพิมพ์ในรายงานเดิมเล็กน้อย</p>`]);
@@ -394,7 +391,7 @@
     }
     if (s.kind === 'thanks') return `<div class="wk-sl wk-cover wk-thx"><div class="ph"></div><div class="br tl"></div><div class="br br2"></div><h1>Thank <b>you</b></h1><div class="k">แผนกคลังลูกกระดาษ · S&amp;D Industries Co., Ltd.</div></div>`;
     const hit = `data-open="${s.drawer}"`;
-    return `<div class="wk-sl"><div class="lp"><div class="dots"><i class="o"></i><i class="w"></i><i class="g"></i></div><div class="tt">${esc(s.t1)}<br><b>${esc(s.t2)}</b></div>
+    return `<div class="wk-sl"><div class="lp"><div class="dots"><i class="o"></i><i class="w"></i><i class="g"></i></div><div class="tt"${(s.t1 + s.t2).length > 24 ? ' style="font-size:24px"' : ''}>${esc(s.t1)}<br><b>${esc(s.t2)}</b></div>
       <div class="kp" ${hit}>${s.kpis.map(k => `<div class="k"><div class="l">${esc(k.l)}</div><div class="v">${esc(k.v)}<small>${esc(k.u)}</small></div><div class="pv">ก่อนหน้า ${esc(k.pv)} ${k.pv.endsWith('%') ? '' : esc(k.u)}</div></div>`).join('')}</div>
       <div class="ft">${foot}</div><div class="nb">${s.n}</div></div>
       <div class="rp"><div class="tw" ${hit}>${tableHtml(s.table)}</div>
@@ -434,7 +431,7 @@
   const MAN_FIELDS = [
     { k: 'tg', t: 'กระดาษรวมเกรด TG (ม้วน) — ใช้เมื่อไม่มีข้อมูล Stock', f: [['recv', 'รับเข้า'], ['used', 'ใช้ไป'], ['stock', 'คงคลัง']] },
     { k: 'glue', t: 'กระดาษกาว 1 หน้า (ม้วน)', f: [['u15', 'ใช้ 1.5"'], ['u2', 'ใช้ 2"'], ['wait', 'ม้วนรอกรอคงคลัง (ใช้เมื่อระบบไม่มีข้อมูล)']] },
-    { k: 'idle', only: 2, t: 'คงคลังม้วนเต็ม — เดือน/ปีที่ซื้อที่ต้องการแสดง (แยกม้วนปกติ/ม้วนลูกค้าให้อัตโนมัติ · ใช้กับทั้ง 2 ช่วง)', f: [['r1_m1','แถว 1 · จากเดือน (1–12)'],['r1_m2','แถว 1 · ถึงเดือน (1–12)'],['r1_y','แถว 1 · ปี พ.ศ. (เช่น 2568)'],['r2_m1','แถว 2 · จากเดือน (1–12)'],['r2_m2','แถว 2 · ถึงเดือน (1–12)'],['r2_y','แถว 2 · ปี พ.ศ. (เช่น 2568)'],['r3_m1','แถว 3 · จากเดือน (1–12)'],['r3_m2','แถว 3 · ถึงเดือน (1–12)'],['r3_y','แถว 3 · ปี พ.ศ. (เช่น 2568)'],['r4_m1','แถว 4 · จากเดือน (1–12)'],['r4_m2','แถว 4 · ถึงเดือน (1–12)'],['r4_y','แถว 4 · ปี พ.ศ. (เช่น 2568)']] },
+    { k: 'idle', only: 2, t: 'คงคลังม้วนเต็ม — เลือกช่วงเดือน/ปีที่ซื้อ (ใช้กับทั้ง 2 ช่วง · แยกม้วนปกติ/ม้วนลูกค้าให้อัตโนมัติ)', f: [['m1', 'จากเดือน (1–12)'], ['m2', 'ถึงเดือน (1–12)'], ['y', 'ปี พ.ศ. (เช่น 2568)']] },
     { k: 'ncr', t: 'NCR (ม้วน)', f: [['inq', 'ขาเข้า · QC'], ['insp', 'ขาเข้า · ตรวจรับ'], ['sheet', 'ระหว่างกระบวนการ · ผลิตแผ่น'], ['ink', 'ระหว่างกระบวนการ · ไม่รับหมึก'], ['oth', 'ระหว่างกระบวนการ · อื่น ๆ'], ['note', 'ปัญหาที่พบ (ข้อความ)', 'text']] }
   ];
   function openManual() {
