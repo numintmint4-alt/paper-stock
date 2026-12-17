@@ -505,6 +505,21 @@
       document.head.appendChild(sc);
     });
   }
+  // ฝังฟอนต์ Sarabun (จาก Google Fonts ที่เว็บโหลดอยู่แล้ว) เป็น data URL เพื่อให้ภาพสไลด์ใช้ฟอนต์เดียวกับบนเว็บ
+  async function buildFontCss() {
+    const hrefs = [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.href).filter(h => /fonts\.googleapis\.com/.test(h) || /__fontcss/.test(h));
+    let all = '';
+    for (const h of hrefs) {
+      let css = await (await fetch(h)).text();
+      const blocks = css.split('}').map(b => b.trim()).filter(b => /@font-face/.test(b) && /Sarabun/i.test(b)).map(b => b + '}');
+      css = blocks.join('\n');
+      const urls = [...new Set([...css.matchAll(/url\(([^)]+)\)/g)].map(m => m[1].replace(/['"]/g, '').trim()))].filter(u => !/^data:/.test(u));
+      const datas = await Promise.all(urls.map(u => toDataUrl(u)));
+      urls.forEach((u, k) => { if (datas[k]) css = css.split(u).join(datas[k]); });
+      all += css + '\n';
+    }
+    return all;
+  }
   async function exportPptImg() {
     if (!S.D) { setMsg('ยังไม่ได้สร้างรายงาน', 1); return; }
     const btn = $('wkPpt'); btn.disabled = true; setMsg('กำลังสร้างไฟล์ PPT (ภาพ)...');
@@ -521,7 +536,7 @@
         const el = host.firstElementChild;
         // รอรูปในสไลด์โหลดให้ครบ (ภาพปก/โลโก้)
         await Promise.all([...el.querySelectorAll('img')].map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; })));
-        if (fontCss == null) { try { fontCss = await window.htmlToImage.getFontEmbedCSS(el); } catch (e) { fontCss = ''; } }
+        if (fontCss == null) { try { fontCss = await buildFontCss(); } catch (e) { console.warn('font embed', e); fontCss = ''; } if (!/@font-face/.test(fontCss)) { try { fontCss = await window.htmlToImage.getFontEmbedCSS(el); } catch (e) { fontCss = ''; } } }
         const url = await window.htmlToImage.toJpeg(el, { pixelRatio: 2, quality: 0.93, width: 960, height: 540, backgroundColor: '#030b1d', fontEmbedCSS: fontCss, imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' });
         const sd = pres.addSlide(); sd.addImage({ data: url, x: 0, y: 0, w: 13.333, h: 7.5 });
       }
