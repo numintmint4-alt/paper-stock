@@ -27,11 +27,17 @@
   }
   const dayLab = iso => { const p = parts(iso); return p ? `${p.d}/${p.m}` : ''; };
   const isCustomer = x => { const c = String(x.customer == null ? '' : x.customer).trim(); return c !== '' && c !== '-' && c !== '0'; };
-  function parseBuy(v) {
-    const t = String(v == null ? '' : v).trim(); if (!t) return null;
-    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return { y: +m[1], m: +m[2] };
-    m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) { let y = +m[3]; if (y > 2400) y -= 543; return { y, m: +m[2] }; }
-    return null;
+  function parseBuy(v) {   // เหมือนหน้า "ติดตามม้วนไม่เคลื่อนไหว": รองรับเลข Excel, yyyy-mm-dd, dd/mm/yyyy (ค.ศ./พ.ศ.) และข้อความวันที่ทั่วไป → {y, m}
+    if (v == null || v === '') return null;
+    const t = String(v).trim(); let ts = null;
+    if (/^\d{4,6}(\.\d+)?$/.test(t)) ts = Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86400000;
+    else {
+      let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) { let y = +m[3]; if (y > 2400) y -= 543; ts = Date.UTC(y, +m[2] - 1, +m[1]); }
+      else if ((m = t.match(/^(\d{4})-(\d{2})-(\d{2})/))) { let y = +m[1]; if (y > 2400) y -= 543; ts = Date.UTC(y, +m[2] - 1, +m[3]); }
+      else { const d = new Date(t); ts = isNaN(d) ? null : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); }
+    }
+    if (ts == null) return null; const d = new Date(ts); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 };
   }
 
   // ---------- สถานะ ----------
