@@ -158,3 +158,6 @@
 
 /* ปก: ข้อความบรรทัดเดียว ไม่ตัดบรรทัด */
 .wk-cover .k, .wk-cover h1, .wk-cover .pills, .wk-cover .co { white-space: nowrap; }
+/* ช่องเลือกเดือน/ปี ในหน้ากรอกข้อมูล */
+.wk-mo select { width: 150px; height: 34px; border-radius: 8px; border: 1px solid #a9c8f5; background: #fff; color: #0b2a66; font-size: 14px; padding: 0 8px; cursor: pointer; }
+.wk-mo select:focus { outline: 2px solid #ffa21a66; border-color: #ffa21a; }
