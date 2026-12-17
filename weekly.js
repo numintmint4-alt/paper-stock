@@ -429,21 +429,22 @@
 
   // ---------- กรอกข้อมูลที่ไม่มีในระบบ ----------
   const MAN_FIELDS = [
-    { k: 'tg', t: 'กระดาษรวมเกรด TG (ม้วน) — ใช้เมื่อไม่มีข้อมูล Stock', f: [['recv', 'รับเข้า'], ['used', 'ใช้ไป'], ['stock', 'คงคลัง']] },
     { k: 'glue', t: 'กระดาษกาว 1 หน้า (ม้วน)', f: [['u15', 'ใช้ 1.5"'], ['u2', 'ใช้ 2"'], ['wait', 'ม้วนรอกรอคงคลัง (ใช้เมื่อระบบไม่มีข้อมูล)']] },
-    { k: 'idle', only: 2, t: 'คงคลังม้วนเต็ม — เลือกช่วงเดือน/ปีที่ซื้อ (ใช้กับทั้ง 2 ช่วง · แยกม้วนปกติ/ม้วนลูกค้าให้อัตโนมัติ)', f: [['m1', 'จากเดือน (1–12)'], ['m2', 'ถึงเดือน (1–12)'], ['y', 'ปี พ.ศ. (เช่น 2568)']] },
+    { k: 'idle', only: 2, t: 'คงคลังม้วนเต็ม — เลือกช่วงเดือน/ปีที่ซื้อ (ใช้กับทั้ง 2 ช่วง · แยกม้วนปกติ/ม้วนลูกค้าให้อัตโนมัติ)', f: [['m1', 'จากเดือน', 'mon'], ['m2', 'ถึงเดือน', 'mon'], ['y', 'ปี พ.ศ.', 'yr']] },
     { k: 'ncr', t: 'NCR (ม้วน)', f: [['inq', 'ขาเข้า · QC'], ['insp', 'ขาเข้า · ตรวจรับ'], ['sheet', 'ระหว่างกระบวนการ · ผลิตแผ่น'], ['ink', 'ระหว่างกระบวนการ · ไม่รับหมึก'], ['oth', 'ระหว่างกระบวนการ · อื่น ๆ'], ['note', 'ปัญหาที่พบ (ข้อความ)', 'text']] }
   ];
   function openManual() {
     let m = $('wkMan'); if (m) m.remove();
     m = document.createElement('div'); m.id = 'wkMan'; m.className = 'wk-mo';
-    const col = i => MAN_FIELDS.filter(sec => !sec.only || sec.only === i).map(sec => `<fieldset><legend>${esc(sec.t)}</legend>${sec.f.map(([k, l, ty]) => `<label>${esc(l)}<input data-p="${i}" data-s="${sec.k}" data-k="${k}" ${ty === 'text' ? 'type="text"' : 'type="number" step="any" min="0"'} value="${esc((((sec.k === 'idle' && !S.man[i].idle) ? S.man[1].idle : S.man[i][sec.k]) || {})[k] == null ? '' : (((sec.k === 'idle' && !S.man[i].idle) ? S.man[1].idle : S.man[i][sec.k]) || {})[k])}"></label>`).join('')}</fieldset>`).join('');
+    const curV = (i, sec, k) => { const o = ((sec.k === 'idle' && !S.man[i].idle) ? S.man[1].idle : S.man[i][sec.k]) || {}; return o[k] == null ? '' : String(o[k]); };
+    const selHtml = (i, sec, k, ty) => { const cv = curV(i, sec, k), yb = new Date().getFullYear() + 543, opts = ty === 'mon' ? MON.map((n, x) => [String(x + 1), n]) : Array.from({ length: 8 }, (_, x) => [String(yb + 1 - x), String(yb + 1 - x)]); return `<select data-p="${i}" data-s="${sec.k}" data-k="${k}"><option value="">— เลือก —</option>${opts.map(([v, t]) => `<option value="${v}"${v === cv ? ' selected' : ''}>${t}</option>`).join('')}</select>`; };
+    const col = i => MAN_FIELDS.filter(sec => !sec.only || sec.only === i).map(sec => `<fieldset><legend>${esc(sec.t)}</legend>${sec.f.map(([k, l, ty]) => ty === 'mon' || ty === 'yr' ? `<label>${esc(l)}${selHtml(i, sec, k, ty)}</label>` : `<label>${esc(l)}<input data-p="${i}" data-s="${sec.k}" data-k="${k}" ${ty === 'text' ? 'type="text"' : 'type="number" step="any" min="0"'} value="${esc((((sec.k === 'idle' && !S.man[i].idle) ? S.man[1].idle : S.man[i][sec.k]) || {})[k] == null ? '' : (((sec.k === 'idle' && !S.man[i].idle) ? S.man[1].idle : S.man[i][sec.k]) || {})[k])}"></label>`).join('')}</fieldset>`).join('');
     m.innerHTML = `<div class="box"><div class="hd"><b>กรอกข้อมูลที่ไม่มีในระบบ</b><button id="wkManX">✕</button></div><p class="wk-note">บันทึกแยกตามช่วงวันที่ · เว้นว่าง = ไม่มีข้อมูล (แสดงเป็น "-")</p><div class="cols"><div><h4 class="p1"><i></i>ก่อนหน้า · ${esc(rangeLabel(S.p1.from, S.p1.to))}</h4>${col(1)}</div><div><h4 class="p2"><i></i>ปัจจุบัน · ${esc(rangeLabel(S.p2.from, S.p2.to))}</h4>${col(2)}</div></div><div class="ft"><span id="wkManMsg"></span><button id="wkManSave" class="wk-b o">บันทึก</button></div></div>`;
     document.body.appendChild(m);
     m.querySelector('#wkManX').onclick = () => m.remove();
     m.querySelector('#wkManSave').onclick = async () => {
       const out = { 1: {}, 2: {} };
-      m.querySelectorAll('input').forEach(i => { const p = i.dataset.p, s = i.dataset.s; out[p][s] = out[p][s] || {}; out[p][s][i.dataset.k] = i.value.trim(); });
+      m.querySelectorAll('input,select').forEach(i => { const p = i.dataset.p, s = i.dataset.s; out[p][s] = out[p][s] || {}; out[p][s][i.dataset.k] = i.value.trim(); });
       const msg = m.querySelector('#wkManMsg'); msg.textContent = 'กำลังบันทึก...';
       try {
         for (const i of [1, 2]) for (const sec of MAN_FIELDS) {
