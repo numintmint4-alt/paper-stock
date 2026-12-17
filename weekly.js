@@ -321,16 +321,16 @@
   // ---------- วาดสไลด์ ----------
   let gid = 0;
   function chartSvg(c) {
-    const W = 620, H = 200, L = 14, R = 14, T = 26, B = 30, n = c.cats.length, id = 'g' + (++gid);
-    const vals = [...c.s1, ...c.s2].filter(v => v != null); const mx = Math.max(...vals, 0) * 1.18 || 1;
-    const pw = W - L - R, ph = H - T - B, slot = pw / n, bw = Math.min(26, slot * .17 + 6), y = v => T + ph - v / mx * ph;
+    const W = 620, H = 330, L = 12, R = 12, T = 12, B = 36, n = c.cats.length, id = 'g' + (++gid), room = 78;
+    const vals = [...c.s1, ...c.s2].filter(v => v != null); const mx = Math.max(...vals, 0) || 1;
+    const pw = W - L - R, ph = H - T - B, slot = pw / n, bw = Math.min(36, slot * .17 + 8), y = v => T + ph - v / mx * (ph - room);
     let g = `<defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4dff"/><stop offset="1" stop-color="#1a1ad8" stop-opacity=".05"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa21a"/><stop offset="1" stop-color="#ff5f00" stop-opacity=".22"/></linearGradient></defs>`;
-    for (let i = 0; i <= 3; i++) { const yy = T + ph / 3 * i; g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#ffffff22"/>`; }
+    for (let i = 0; i <= 3; i++) { const yy = T + room + (ph - room) / 3 * i; g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#ffffff22"/>`; }
     c.cats.forEach((cat, i) => {
-      const cx = L + slot * (i + .5), a = c.s1[i], b = c.s2[i], gap = 3;
-      const bar = (v, x, f, cap, tc, dy) => v == null ? '' : `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(1, T + ph - y(v))}" rx="3" fill="url(#${id}${f})"/><rect x="${x}" y="${y(v)}" width="${bw}" height="3" rx="1.5" fill="${cap}"/><text x="${x + bw / 2}" y="${y(v) - 6 - dy}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${tc}">${fmt(v, c.d)}</text>`;
-      g += bar(a, cx - bw - gap / 2, 'a', '#5f73ff', C1T, 0) + bar(b, cx + gap / 2, 'b', C2, C2T, (a != null && b != null && Math.abs(y(a) - y(b)) < 14 && slot < 90) ? 14 : 0);
-      if (n <= 8 || i % Math.ceil(n / 8) === 0) g += `<text x="${cx}" y="${H - 9}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">${esc(cat)}</text>`;
+      const cx = L + slot * (i + .5), a = c.s1[i], b = c.s2[i], gap = 4;
+      const bar = (v, x, f, cap, tc) => v == null ? '' : `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(2, T + ph - y(v))}" rx="3" fill="url(#${id}${f})"/><rect x="${x}" y="${y(v)}" width="${bw}" height="3" rx="1.5" fill="${cap}"/><text transform="translate(${x + bw / 2 + 5},${y(v) - 8}) rotate(-90)" font-size="16" font-weight="800" fill="${tc}">${fmt(v, c.d)}</text>`;
+      g += bar(a, cx - bw - gap / 2, 'a', '#5f73ff', C1T) + bar(b, cx + gap / 2, 'b', C2, C2T);
+      g += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="${n > 5 ? 14 : 15}" font-weight="800" fill="#fff">${esc(cat)}</text>`;
     });
     return `<svg viewBox="0 0 ${W} ${H}" class="wk-svg">${g}</svg>`;
   }
@@ -370,7 +370,7 @@
     if (!S.D) { root.innerHTML = '<p class="wk-msg">เลือกช่วงวันที่แล้วกด "สร้างรายงาน"</p>'; return; }
     const on = S.slides.filter(s => !S.off[s.id]);
     if (S.cur >= S.slides.length) S.cur = 0;
-    const th = S.slides.map((s, i) => `<div class="th${i === S.cur ? ' on' : ''}${S.off[s.id] ? ' off' : ''}" data-i="${i}"><span class="no">${s.n}</span><div class="mini"><div style="transform:scale(.2)">${slideHtml(s)}</div></div><button class="eye" data-eye="${s.id}" title="${S.off[s.id] ? 'เปิดสไลด์นี้' : 'ซ่อนสไลด์นี้ (ไม่ส่งออก)'}">${S.off[s.id] ? 'ซ่อน' : 'แสดง'}</button><span class="nm">${esc(s.name)}</span></div>`).join('');
+    const th = S.slides.map((s, i) => `<div class="th${i === S.cur ? ' on' : ''}${S.off[s.id] ? ' off' : ''}" data-i="${i}"><span class="no">${s.n}</span><div class="mini"><div style="transform:scale(.2042)">${slideHtml(s)}</div></div><button class="eye" data-eye="${s.id}" title="${S.off[s.id] ? 'เปิดสไลด์นี้' : 'ซ่อนสไลด์นี้ (ไม่ส่งออก)'}">${S.off[s.id] ? 'ซ่อน' : 'แสดง'}</button><span class="nm">${esc(s.name)}</span></div>`).join('');
     root.innerHTML = `<div class="wk-ed${S.thumbs ? '' : ' col'}"><aside class="wk-fs"><div class="fh"><b>สไลด์ (${on.length}/${S.slides.length})</b><button id="wkCol" title="ย่อ/ขยายรายการสไลด์">${S.thumbs ? '«' : '»'}</button></div><div class="fl">${th}</div></aside>
       <section class="wk-main" id="wkMain"><div class="wk-sw"><div id="wkStage" class="wk-stage">${slideHtml(S.slides[S.cur])}</div></div><div class="wk-hint">กดที่ตารางหรือกราฟเพื่อดูข้อมูลที่นำมาสรุป</div></section>
       <aside class="wk-dr hidden" id="wkDr"></aside></div>`;
@@ -517,13 +517,17 @@
   // ---------- เริ่มหน้า ----------
   function shell() {
     const t = $('tab-weekly'); if (!t) return;
-    t.innerHTML = `<div class="wk-bar"><div class="wk-f"><label>ครั้งที่<input id="wkNo" type="text" size="4" placeholder="เช่น 48"></label></div>
+    t.innerHTML = `<div class="wk-bar"><div class="wk-f"><label>ครั้งที่<input id="wkNo" type="text" placeholder="48"></label></div>
       <div class="wk-f p1"><span><i class="d1"></i>ช่วงที่ 1 · ก่อนหน้า</span><input id="wkF1" type="date"><em>ถึง</em><input id="wkT1" type="date"></div>
       <div class="wk-f p2"><span><i class="d2"></i>ช่วงที่ 2 · ปัจจุบัน</span><input id="wkF2" type="date"><em>ถึง</em><input id="wkT2" type="date"></div>
-      <button id="wkGo" class="wk-b">สร้างรายงาน</button><button id="wkManBtn" class="wk-b">กรอกข้อมูลที่ไม่มีในระบบ</button><button id="wkPpt" class="wk-b o">ส่งออก PPT</button><span id="wkMsg" class="wk-m"></span></div>
-      <div id="wkBody" class="wk-body"><p class="wk-msg">เลือกช่วงวันที่แล้วกด "สร้างรายงาน"</p></div>`;
+      <button id="wkGo" class="wk-b" title="โหลดข้อมูลใหม่อีกครั้ง">รีเฟรชข้อมูล</button><button id="wkManBtn" class="wk-b">กรอกข้อมูลที่ไม่มีในระบบ</button><button id="wkPpt" class="wk-b o">ส่งออก PPT</button><span id="wkMsg" class="wk-m"></span></div>
+      <div id="wkBody" class="wk-body"><p class="wk-msg">กำลังโหลด...</p></div>`;
     $('wkNo').value = S.no; $('wkF1').value = S.p1.from; $('wkT1').value = S.p1.to; $('wkF2').value = S.p2.from; $('wkT2').value = S.p2.to;
-    $('wkGo').onclick = generate; $('wkPpt').onclick = exportPpt; $('wkManBtn').onclick = () => { if (!S.D) { setMsg('กด "สร้างรายงาน" ก่อน เพื่อกำหนดช่วงวันที่', 1); return; } openManual(); };
+    $('wkGo').onclick = generate; $('wkPpt').onclick = exportPpt; $('wkManBtn').onclick = () => { if (!S.D) { setMsg('รอโหลดข้อมูลก่อน', 1); return; } openManual(); };
+    // โหลดอัตโนมัติเมื่อเปลี่ยนวันที่ · เลือกวันเริ่มช่วงที่ 2 แล้วเติมวันสิ้นสุด (+6) และช่วงที่ 1 (7 วันก่อนหน้า) ให้เอง แก้ต่อได้
+    let tm; const later = () => { clearTimeout(tm); tm = setTimeout(generate, 600); };
+    ['wkF1', 'wkT1', 'wkT2'].forEach(id => $(id).onchange = later);
+    $('wkF2').onchange = () => { const f = $('wkF2').value; if (f) { $('wkT2').value = addDays(f, 6); $('wkF1').value = addDays(f, -7); $('wkT1').value = addDays(f, -1); } later(); };
     $('wkNo').oninput = () => { S.no = $('wkNo').value.trim(); saveState(); if (S.D) renderAll(); };
     t.addEventListener('click', e => {
       const th = e.target.closest('.th'), eye = e.target.closest('[data-eye]');
@@ -534,5 +538,5 @@
     });
     window.addEventListener('resize', fitStage);
   }
-  window.initWeeklyTab = function () { if (!S.inited) { S.inited = true; loadState(); shell(); } setTimeout(fitStage, 50); };
+  window.initWeeklyTab = function () { if (!S.inited) { S.inited = true; loadState(); shell(); generate(); } setTimeout(fitStage, 50); };
 })();
