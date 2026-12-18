@@ -774,29 +774,29 @@
     const sty = (c, o) => { c.font = { ...font, bold: !!o.b, color: { argb: o.fc || 'FF000000' }, size: o.sz || font.size }; c.alignment = { horizontal: o.l ? 'left' : 'center', vertical: 'middle', wrapText: !!o.wrap }; if (o.bg) fill(c, o.bg); if (!o.nb) c.border = border; };
     ws.getColumn(1).width = 30; for (let c = 2; c <= 10; c++) ws.getColumn(c).width = 17; ws.getColumn(10).width = 12;
     ws.mergeCells('A1:I1'); ws.getCell('A1').value = `รายงานสะสมตั้งแต่ต้นปี ${yb} · แผนกคลังลูกกระดาษ`; for (let c = 1; c <= 9; c++) sty(ws.getCell(1, c), { b: 1, bg: NAVY, fc: 'FFFFFFFF', l: 1, sz: 22, nb: 1 }); ws.getRow(1).height = 30;
-    ws.mergeCells('A2:I2'); const note = Y.hist ? `หมายเหตุ: ข้อมูลตั้งแต่ ${rangeLabel(HIST.F[0], HIST_END)} (ที่มา "นอกระบบ") ยกมาจากข้อมูลนอกระบบ (ไฟล์รายงานเดิม) เพราะข้อมูลปีเก่าไม่มีในระบบ · ตั้งแต่ ${(q => `${q.d} ${MON[q.m - 1]} ${yy(q.y)}`)(parts(addDays(HIST_END, 1)))} เป็นต้นไป (ที่มา "ระบบ") คำนวณจากระบบ · สัปดาห์ปัจจุบันแถบสีส้ม ตัวหนา · ข้อมูลเดิมที่เป็น กก. แปลงเป็นตันให้ตรงกันแล้ว` : 'หมายเหตุ: ข้อมูลทั้งหมดคำนวณจากระบบ (แถวสีเขียว) · สัปดาห์ปัจจุบันแถบสีส้ม ตัวหนา';
+    ws.mergeCells('A2:I2'); const note = Y.hist ? `หมายเหตุ: ข้อมูลตั้งแต่ ${rangeLabel(HIST.F[0], HIST_END)} (ที่มา "นอกระบบ") ยกมาจากข้อมูลนอกระบบ (ไฟล์รายงานเดิม) เพราะข้อมูลปีเก่าไม่มีในระบบ · ตั้งแต่ ${(q => `${q.d} ${MON[q.m - 1]} ${yy(q.y)}`)(parts(addDays(HIST_END, 1)))} เป็นต้นไป (ที่มา "ระบบ") คำนวณจากระบบ · สัปดาห์ปัจจุบันแถบสีส้ม ตัวหนา · ข้อมูลเดิมที่เป็น กก. แปลงเป็นตันให้ตรงกันแล้ว` : 'หมายเหตุ: ข้อมูลทั้งหมดคำนวณจากระบบ · สัปดาห์ปัจจุบันแถบสีส้ม ตัวหนา';
     ws.getCell('A2').value = note; for (let c = 1; c <= 9; c++) sty(ws.getCell(2, c), { l: 1, wrap: 1, sz: 14, nb: 1, fc: 'FF444444' }); ws.getRow(2).height = 46;
     let r = 4;
     YB.forEach((B, bi) => {
-      const n = B.c.length, lastC = 1 + n + 1;
+      const n = B.c.length, lastC = 1 + n + (Y.hist ? 1 : 0);
       ws.mergeCells(r, 1, r, lastC); ws.getCell(r, 1).value = B.t; for (let c = 1; c <= lastC; c++) sty(ws.getCell(r, c), { b: 1, bg: NAVY, fc: 'FFFFFFFF', l: 1, sz: 17 }); r++;
       const hasG = !!B.g;
       if (hasG) {
         let c0 = 2; ws.mergeCells(r, 1, r + 1, 1); ws.getCell(r, 1).value = 'วันที่';
         B.g.forEach(([lab, sp]) => { ws.mergeCells(r, c0, r, c0 + sp - 1); ws.getCell(r, c0).value = lab; c0 += sp; });
-        ws.mergeCells(r, lastC, r + 1, lastC); ws.getCell(r, lastC).value = 'ที่มา';
+        if (Y.hist) { ws.mergeCells(r, lastC, r + 1, lastC); ws.getCell(r, lastC).value = 'ที่มา'; }
         for (let c = 1; c <= lastC; c++) sty(ws.getCell(r, c), { b: 1, bg: ORG, fc: 'FFFFFFFF' });
         r++;
-      } else { ws.getCell(r, 1).value = 'วันที่'; ws.getCell(r, lastC).value = 'ที่มา'; }
+      } else { ws.getCell(r, 1).value = 'วันที่'; if (Y.hist) ws.getCell(r, lastC).value = 'ที่มา'; }
       B.c.forEach((h, k) => { ws.getCell(r, 2 + k).value = h; });
       for (let c = 1; c <= lastC; c++) sty(ws.getCell(r, c), { b: 1, bg: BLUE, fc: 'FFFFFFFF', wrap: 1 });
-      if (hasG) { sty(ws.getCell(r - 1, 1), { b: 1, bg: BLUE, fc: 'FFFFFFFF' }); sty(ws.getCell(r - 1, lastC), { b: 1, bg: BLUE, fc: 'FFFFFFFF' }); }
+      if (hasG) { sty(ws.getCell(r - 1, 1), { b: 1, bg: BLUE, fc: 'FFFFFFFF' }); if (Y.hist) sty(ws.getCell(r - 1, lastC), { b: 1, bg: BLUE, fc: 'FFFFFFFF' }); }
       ws.getRow(r).height = 36; r++;
       Y.rows.forEach(row => {
         const bg = row.cur ? 'FFFFE3BF' : 'FFFFFFFF', vals = row.v[bi] || [];   // สีเฉพาะสัปดาห์ล่าสุด · แถวอื่นพื้นขาว
         const a = ws.getCell(r, 1); a.value = rangeLabel(row.from, row.to); sty(a, { b: row.cur, bg, l: 1 });
         for (let k = 0; k < n; k++) { const c = ws.getCell(r, 2 + k), v = vals[k]; c.value = v == null ? null : v; if (v != null) c.numFmt = fmtOf(B.f[k]); sty(c, { b: row.cur, bg }); }
-        const s = ws.getCell(r, lastC); s.value = row.src === 'hist' ? 'นอกระบบ' : 'ระบบ'; sty(s, { b: row.cur, bg, fc: row.src === 'hist' ? 'FFB45F00' : 'FF0B7A45' });
+        if (Y.hist) { const s = ws.getCell(r, lastC); s.value = row.src === 'hist' ? 'นอกระบบ' : 'ระบบ'; sty(s, { b: row.cur, bg, fc: row.src === 'hist' ? 'FFB45F00' : 'FF0B7A45' }); }
         if (row.cur) for (let c = 1; c <= lastC; c++) { const cc = ws.getCell(r, c); cc.border = { ...border, top: { style: 'medium', color: { argb: ORG } }, bottom: { style: 'medium', color: { argb: ORG } } }; }
         r++;
       });
