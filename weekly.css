@@ -199,3 +199,4 @@ html:has(#tab-weekly:not(.hidden)), body:has(#tab-weekly:not(.hidden)) { overflo
 #tab-weekly #wkBody > .wk-ed { margin-bottom: 0; }
 #tab-weekly #wkBody > .wk-msg { flex: none; }
 }
+.wk-sl.wk-ot .wk-t.wk-t td:not(.lab) { font-size: 16px; }
