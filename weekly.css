@@ -183,6 +183,19 @@
 .wk-sl .wk-t td.v1, .wk-sl .kp .pv { color: #5cc8ff !important; } .wk-sl .wk-t td.v2 { color: #ffb62e !important; }
 
 /* รอบ 6 : ตัวเลขหนาขึ้น */
-.wk-sl .wk-t td:not(.lab) { -webkit-text-stroke: .6px currentColor; }
+.wk-sl .wk-t td:not(.lab) { -webkit-text-stroke: .3px currentColor; }
 
 .wk-sl .tt { white-space: nowrap; }
+
+/* ===== ล็อกหน้ารายงานประจำสัปดาห์ : หน้าเว็บไม่เลื่อน แถบบนอยู่กับที่ เลื่อนเฉพาะข้อมูลในกรอบ ===== */
+@media screen {
+html:has(#tab-weekly:not(.hidden)), body:has(#tab-weekly:not(.hidden)) { overflow: hidden !important; }
+#tab-weekly:not(.hidden) { display: flex; flex-direction: column; height: calc(100vh - var(--tb-h, 62px) - 40px); min-height: 0; }
+#tab-weekly .wk-bar { position: static; flex: none; }
+#tab-weekly .wk-ed { flex: 1 1 auto; height: auto; min-height: 0; }
+}
+@media screen {
+#tab-weekly #wkBody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#tab-weekly #wkBody > .wk-ed { margin-bottom: 0; }
+#tab-weekly #wkBody > .wk-msg { flex: none; }
+}
