@@ -304,10 +304,10 @@
       }
       rows.push({ lab: 'รวม', vals: [{ t: fmt(uB.gen + uB.cust), c: 2 }, { t: fmt(tB.gen + tB.cust), c: 2 }] });
       sl.push({
-        id: 'idle', name: 'คงคลังม้วนเต็ม', t1, t2, rg, cur: true,
-        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน' }, { l: 'ม้วนลูกค้าคงเหลือ', v: fmt(tB.cust), u: 'ม้วน' }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน' }],
-        table: { groups: [['', 1], ['ช่วงปัจจุบัน · ' + S.L2, 2]], cols: ['กลุ่ม', 'ใช้', 'คงเหลือ'], rows, small: true, firstCol: true },
-        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [null, null], s2: [uB.gen, uB.cust], d: 0, only2: true }, drawer: 'idle'
+        id: 'idle', name: 'คงคลังม้วนเต็ม', t1, t2, rg,
+        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน', pv: fmt(tA.gen) }, { l: 'ม้วนลูกค้าคงเหลือ', v: fmt(tB.cust), u: 'ม้วน', pv: fmt(tA.cust) }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน', pv: fmt(tA.gen + tA.cust) }],
+        table: { groups: [['', 1], ['ช่วงปัจจุบัน · ' + L2, 2]], cols: ['กลุ่ม', 'ใช้', 'คงเหลือ'], rows, small: true, firstCol: true },
+        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [uA.gen, uA.cust], s2: [uB.gen, uB.cust], d: 0 }, drawer: 'idle'
       });
     }
     // 12 ล่วงเวลา
