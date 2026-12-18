@@ -290,7 +290,7 @@
       const cnt = (rowsArr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === rg.y && bb.m >= rg.m1 && bb.m <= rg.m2; }).length;
       const add = (n, lab, c, x, z) => {
         tA[c] += x.e; tB[c] += z.e; uA[c] += x.b - x.e; uB[c] += z.b - z.e;
-        rows.push({ lab: lab ? `${n} ${lab}` : n, vals: [{ t: fmt(x.b - x.e), c: 1 }, { t: fmt(x.e), c: 1 }, { t: fmt(z.b - z.e), c: 2 }, { t: fmt(z.e), c: 2 }] });
+        rows.push({ lab: lab ? `${n} ${lab}` : n, vals: [{ t: fmt(z.b - z.e), c: 2 }, { t: fmt(z.e), c: 2 }] });
       };
       let t2 = 'ม้วนเต็ม', t1 = 'คงคลัง';
       if (rg) {
@@ -302,12 +302,12 @@
         const get = (R, k, c) => (R.idle[k] && R.idle[k][c]) || { b: 0, e: 0 };
         keys.forEach(k => { const [y, h] = k.split('-').map(Number); [['gen', 'ม้วนปกติ'], ['cust', 'ม้วนลูกค้า']].forEach(([c, n]) => add(n, `${HALF[h]} ${yy(y)}`, c, get(A, k, c), get(B, k, c))); });
       }
-      rows.push({ lab: 'รวม', vals: [{ t: fmt(uA.gen + uA.cust), c: 1 }, { t: fmt(tA.gen + tA.cust), c: 1 }, { t: fmt(uB.gen + uB.cust), c: 2 }, { t: fmt(tB.gen + tB.cust), c: 2 }] });
+      rows.push({ lab: 'รวม', vals: [{ t: fmt(uB.gen + uB.cust), c: 2 }, { t: fmt(tB.gen + tB.cust), c: 2 }] });
       sl.push({
-        id: 'idle', name: 'คงคลังม้วนเต็ม', t1, t2, rg,
-        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน', pv: fmt(tA.gen) }, { l: 'ม้วนลูกค้าคงเหลือ', v: fmt(tB.cust), u: 'ม้วน', pv: fmt(tA.cust) }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน', pv: fmt(tA.gen + tA.cust) }],
-        table: { groups: [['', 1], ['ช่วงก่อนหน้า', 2], ['ช่วงปัจจุบัน', 2]], cols: ['กลุ่ม', 'ใช้', 'คงเหลือ', 'ใช้', 'คงเหลือ'], rows, small: true, firstCol: true },
-        chart: { title: 'จำนวนม้วนเต็มคงเหลือใน Stock (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า', 'รวม'], s1: [tA.gen, tA.cust, tA.gen + tA.cust], s2: [tB.gen, tB.cust, tB.gen + tB.cust], d: 0 }, drawer: 'idle'
+        id: 'idle', name: 'คงคลังม้วนเต็ม', t1, t2, rg, cur: true,
+        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน' }, { l: 'ม้วนลูกค้าคงเหลือ', v: fmt(tB.cust), u: 'ม้วน' }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน' }],
+        table: { groups: [['', 1], ['ช่วงปัจจุบัน · ' + S.L2, 2]], cols: ['กลุ่ม', 'ใช้', 'คงเหลือ'], rows, small: true, firstCol: true },
+        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [null, null], s2: [uB.gen, uB.cust], d: 0, only2: true }, drawer: 'idle'
       });
     }
     // 12 ล่วงเวลา
@@ -374,7 +374,7 @@
     c.cats.forEach((cat, i) => {
       const cx = L + slot * (i + .5), a = c.s1[i], b = c.s2[i], gap = 4;
       const bar = (v, x, f, cap, tc) => v == null ? '' : `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(2, T + ph - y(v))}" rx="3" fill="url(#${id}${f})"/><rect x="${x}" y="${y(v)}" width="${bw}" height="3" rx="1.5" fill="${cap}"/><text transform="translate(${x + bw / 2 + 5},${y(v) - 8}) rotate(-90)" font-size="16" font-weight="800" fill="${tc}">${fv(v, i)}</text>`;
-      g += bar(a, cx - bw - gap / 2, 'a', '#5f73ff', C1T) + bar(b, cx + gap / 2, 'b', C2, C2T);
+      g += c.only2 ? bar(b, cx - bw / 2, 'b', C2, C2T) : bar(a, cx - bw - gap / 2, 'a', '#5f73ff', C1T) + bar(b, cx + gap / 2, 'b', C2, C2T);
       const sp = cat.indexOf(' ', Math.floor(cat.length / 2) - 4), two = cat.length > 9 && cat.includes(' ') && slot < 190, fs = n > 4 ? 13.5 : 15;
       if (two) { let k = cat.lastIndexOf(' ', Math.ceil(cat.length / 2) + 2); if (k < 1) k = cat.indexOf(' '); g += `<text x="${cx}" y="${H - 28}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff"><tspan x="${cx}">${esc(cat.slice(0, k))}</tspan><tspan x="${cx}" dy="${fs + 3}">${esc(cat.slice(k + 1))}</tspan></text>`; }
       else g += `<text x="${cx}" y="${H - 14}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff">${esc(cat)}</text>`;
@@ -388,7 +388,7 @@
     const body = t.rows.map(r => `<tr class="r"><td class="lab">${r.dot ? `<i class="d${r.dot}"></i>` : ''}${esc(r.lab)}</td>${r.vals.map(v => `<td class="v${v.c}">${esc(v.t)}</td>`).join('')}</tr>`).join('');
     return `<table class="wk-t${s}">${gh}${ch}${body}</table>`;
   }
-  const legendHtml = () => `<div class="wk-lg"><span><i class="d1"></i>ก่อนหน้า · ${esc(S.L1)}</span><span><i class="d2"></i>ปัจจุบัน · ${esc(S.L2)}</span></div>`;
+  const legendHtml = only2 => `<div class="wk-lg">${only2 ? '' : `<span><i class="d1"></i>ก่อนหน้า · ${esc(S.L1)}</span>`}<span><i class="d2"></i>ปัจจุบัน · ${esc(S.L2)}</span></div>`;
   function slideHtml(s) {
     const foot = `ครั้งที่ ${esc(S.no || '-')} · ${esc(S.L2)}`;
     if (s.kind === 'cover') {
@@ -398,11 +398,11 @@
     if (s.kind === 'thanks') return `<div class="wk-sl wk-cover wk-thx"><div class="ph"></div><div class="br tl"></div><div class="br br2"></div><h1>Thank <b>you</b></h1><div class="k">แผนกคลังลูกกระดาษ · S&amp;D Industries Co., Ltd.</div></div>`;
     const hit = `data-open="${s.drawer}"`;
     return `<div class="wk-sl"><div class="lp"><div class="dots"><i class="o"></i><i class="w"></i><i class="g"></i></div><div class="tt"${(s.t1 + s.t2).length > 24 ? ' style="font-size:24px"' : ''}>${esc(s.t1)}<br><b>${esc(s.t2)}</b></div>
-      <div class="kp" ${hit}>${s.kpis.map(k => `<div class="k"><div class="l">${esc(k.l)}</div><div class="v">${esc(k.v)}<small>${esc(k.u)}</small></div><div class="pv">ก่อนหน้า ${esc(k.pv)} ${k.pv.endsWith('%') ? '' : esc(k.u)}</div></div>`).join('')}</div>
+      <div class="kp" ${hit}>${s.kpis.map(k => `<div class="k"><div class="l">${esc(k.l)}</div><div class="v">${esc(k.v)}<small>${esc(k.u)}</small></div>${k.pv == null ? '' : `<div class="pv">ก่อนหน้า ${esc(k.pv)} ${k.pv.endsWith('%') ? '' : esc(k.u)}</div>`}</div>`).join('')}</div>
       <div class="ft">${foot}</div><div class="nb">${s.n}</div></div>
       <div class="rp"><div class="tw" ${hit}>${tableHtml(s.table)}</div>
       ${s.text ? `<div class="nc">${s.text.map(x => `<div class="c${x.c}"><i class="d${x.c}"></i>${x.t ? esc(x.t) : '<em>ยังไม่ได้กรอกปัญหาที่พบ</em>'}</div>`).join('')}</div>` : ''}
-      ${s.chart2 ? `<div class="lgr">${legendHtml()}</div>` : ''}<div class="cr">${[s.chart, s.chart2].filter(Boolean).map((c, i) => `<div class="cd" style="flex:${c.w || 1}" ${hit}><div class="ch"><b>${esc(c.title)}</b>${i === 0 && !s.chart2 ? legendHtml() : ''}</div>${chartSvg(c)}</div>`).join('')}</div>
+      ${s.chart2 ? `<div class="lgr">${legendHtml()}</div>` : ''}<div class="cr">${[s.chart, s.chart2].filter(Boolean).map((c, i) => `<div class="cd" style="flex:${c.w || 1}" ${hit}><div class="ch"><b>${esc(c.title)}</b>${i === 0 && !s.chart2 ? legendHtml(s.cur) : ''}</div>${chartSvg(c)}</div>`).join('')}</div>
       </div></div>`;
   }
 
@@ -583,7 +583,7 @@
           sd.addShape(pres.ShapeType.rect, { x: X(24), y, w: X(4), h: X(92), fill: { color: 'FFA21A' }, line: { color: 'FFA21A', width: 0 } });
           sd.addText(k.l, { x: X(38), y, w: X(240), h: X(24), fontFace: F, fontSize: 12, bold: true, color: 'FFFFFF' });
           sd.addText([{ text: k.v, options: { fontSize: 30, bold: true, color: 'FFFFFF' } }, { text: ' ' + k.u, options: { fontSize: 13, bold: true, color: 'FFFFFF' } }], { x: X(38), y: y + X(24), w: X(240), h: X(42), fontFace: F });
-          sd.addText(`ก่อนหน้า ${k.pv} ${k.pv.endsWith('%') ? '' : k.u}`, { x: X(38), y: y + X(66), w: X(240), h: X(24), fontFace: F, fontSize: 11.5, bold: true, color: '7DB6FF' });
+          if (k.pv != null) sd.addText(`ก่อนหน้า ${k.pv} ${k.pv.endsWith('%') ? '' : k.u}`, { x: X(38), y: y + X(66), w: X(240), h: X(24), fontFace: F, fontSize: 11.5, bold: true, color: '7DB6FF' });
         });
         sd.addText(`ครั้งที่ ${S.no || '-'} · ${S.L2}`, { x: X(24), y: X(500), w: X(200), h: X(24), fontFace: F, fontSize: 10.5, color: 'FFFFFF' });
         sd.addShape(pres.ShapeType.roundRect, { x: X(238), y: X(494), w: X(36), h: X(30), fill: { color: 'FF8A00' }, line: { color: 'FF8A00', width: 0 }, rectRadius: 0.06 });
@@ -604,10 +604,10 @@
           const wpx = cw * (c.w || 1) / tw;
           sd.addShape(pres.ShapeType.roundRect, { x: X(cx0), y: X(cy), w: X(wpx), h: X(520 - cy), fill: { color: 'FFFFFF', transparency: 92 }, line: { color: 'FFFFFF', width: 0.75, transparency: 80 }, rectRadius: 0.15 });
           sd.addText(c.title, { x: X(cx0 + 12), y: X(cy + 6), w: X(wpx - 24), h: X(26), fontFace: F, fontSize: 12, bold: true, color: 'FFFFFF' });
-          if (i === 0) sd.addText([{ text: '● ', options: { color: '3A4DFF' } }, { text: `ก่อนหน้า · ${S.L1}   `, options: { color: 'FFFFFF' } }, { text: '● ', options: { color: 'FFA21A' } }, { text: `ปัจจุบัน · ${S.L2}`, options: { color: 'FFFFFF' } }], { x: X(cx0 + 12), y: X(cy + 30), w: X(wpx - 24), h: X(20), fontFace: F, fontSize: 9, align: 'left' });
+          if (i === 0) sd.addText([...(s.cur ? [] : [{ text: '● ', options: { color: '3A4DFF' } }, { text: `ก่อนหน้า · ${S.L1}   `, options: { color: 'FFFFFF' } }]), { text: '● ', options: { color: 'FFA21A' } }, { text: `ปัจจุบัน · ${S.L2}`, options: { color: 'FFFFFF' } }], { x: X(cx0 + 12), y: X(cy + 30), w: X(wpx - 24), h: X(20), fontFace: F, fontSize: 9, align: 'left' });
           const z = v => v == null ? 0 : v, code = c.suf ? '0.00"%"' : (c.dd ? '#,##0.###' : (c.d ? '#,##0.' + '0'.repeat(c.d) : '#,##0'));
-          sd.addChart(pres.charts.BAR, [{ name: `ก่อนหน้า ${S.L1}`, labels: c.cats, values: c.s1.map(z) }, { name: `ปัจจุบัน ${S.L2}`, labels: c.cats, values: c.s2.map(z) }], {
-            x: X(cx0 + 6), y: X(cy + 50), w: X(wpx - 12), h: X(520 - cy - 56), barDir: 'col', barGapWidthPct: 160, chartColors: ['2A2FE8', 'FF8A00'], showLegend: false, showValue: true,
+          sd.addChart(pres.charts.BAR, [...(c.only2 ? [] : [{ name: `ก่อนหน้า ${S.L1}`, labels: c.cats, values: c.s1.map(z) }]), { name: `ปัจจุบัน ${S.L2}`, labels: c.cats, values: c.s2.map(z) }], {
+            x: X(cx0 + 6), y: X(cy + 50), w: X(wpx - 12), h: X(520 - cy - 56), barDir: 'col', barGapWidthPct: 160, chartColors: c.only2 ? ['FF8A00'] : ['2A2FE8', 'FF8A00'], showLegend: false, showValue: true,
             dataLabelColor: 'FFFFFF', dataLabelFontBold: true, dataLabelFontSize: 11, dataLabelFormatCode: code, catAxisLabelColor: 'FFFFFF', catAxisLabelFontBold: true, catAxisLabelFontSize: 10.5, catAxisLabelFontFace: F,
             valAxisHidden: true, valGridLine: { color: 'FFFFFF', size: 0.25, style: 'solid' }, catGridLine: { style: 'none' }
           });
