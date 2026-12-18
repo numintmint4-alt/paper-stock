@@ -138,7 +138,7 @@
     });
     w.total = w.inb + w.w13 + w.w4 + w.cut + w.core; r.waste = w;
     // คงคลัง (วันสุดท้ายของช่วง)
-    const stat = rows => { const o = { full: 0, fullKg: 0, scrap: 0, scrapKg: 0, wait: 0 }; rows.forEach(x => { if (x.roll_status === 'full') { o.full++; o.fullKg += num(x.kgs); } else if (x.roll_status === 'scrap') { o.scrap++; o.scrapKg += num(x.kgs); } else o.wait++; }); return o; };
+    const stat = rows => { const o = { full: 0, fullKg: 0, scrap: 0, scrapKg: 0, wait: 0, waitKg: 0 }; rows.forEach(x => { if (x.roll_status === 'full') { o.full++; o.fullKg += num(x.kgs); } else if (x.roll_status === 'scrap') { o.scrap++; o.scrapKg += num(x.kgs); } else { o.wait++; o.waitKg += num(x.kgs); } }); return o; };
     r.stock = Object.assign(stat(P.se.rows), { date: P.se.date });
     // ม้วนเต็ม : ใช้ = ต้นงวด − คงเหลือ (แยกม้วนทั่วไป/ม้วนลูกค้า ตามครึ่งปีที่ซื้อ) — ตรรกะเดียวกับหน้า "ติดตามม้วนไม่เคลื่อนไหว"
     const isCust = isCustomer;
@@ -231,14 +231,15 @@
         chart: { title: 'เปอร์เซ็นต์สูญเสีย (1-3 ชั้น ÷ น.น.เบิกผลิต)', cats: ['เปอร์เซ็นต์สูญเสีย'], s1: [pct(t(a.w13), ua)], s2: [pct(t(b.w13), ub)], d: 2, suf: '%' }, drawer: 'waste'
       });
     }
-    // 07 คงคลัง
+    // 07 คงคลัง (ม้วนเต็ม · ม้วนเศษ · ม้วนรอกรอ)
     {
-      const a = A.stock, b = B.stock;
+      const a = A.stock, b = B.stock, gw = (m) => m.glue && m.glue.wait !== undefined && m.glue.wait !== '' ? num(m.glue.wait) : null, f = v => v == null ? dash : fmt(v);
+      const wA = a.wait > 0 ? a.wait : gw(M1), wB = b.wait > 0 ? b.wait : gw(M2);
       sl.push({
         id: 'stock', name: 'กระดาษคงคลัง', t1: 'กระดาษ', t2: 'คงคลัง',
-        kpis: [{ l: 'ม้วนเต็มคงคลัง', v: fmt(b.full), u: 'ม้วน', pv: fmt(a.full) }, { l: 'ม้วนเศษคงคลัง', v: fmt(b.scrap), u: 'ม้วน', pv: fmt(a.scrap) }, { l: 'น้ำหนักรวม', v: fmt((b.fullKg + b.scrapKg) / 1000, 3), u: 'ตัน', pv: fmt((a.fullKg + a.scrapKg) / 1000, 3) }],
-        table: { groups: [['ม้วนเต็ม', 2], ['ม้วนเศษ', 2]], cols: ['ม้วน', 'ตัน', 'ม้วน', 'ตัน'], rows: rowPair([fmt(a.full), fmt(a.fullKg / 1000, 3), fmt(a.scrap), fmt(a.scrapKg / 1000, 3)], [fmt(b.full), fmt(b.fullKg / 1000, 3), fmt(b.scrap), fmt(b.scrapKg / 1000, 3)]) },
-        chart: { title: 'จำนวนม้วนคงคลัง (ม้วน)', cats: ['ม้วนเต็ม', 'ม้วนเศษ'], s1: [a.full, a.scrap], s2: [b.full, b.scrap], d: 0 }, drawer: 'stock', note: a.date || b.date ? `ยอดคงคลัง ณ วันที่ ${a.date ? rangeLabel(a.date, a.date) : '-'} / ${b.date ? rangeLabel(b.date, b.date) : '-'}` : ''
+        kpis: [{ l: 'ม้วนเต็ม', v: fmt(b.full), u: 'ม้วน', pv: fmt(a.full) }, { l: 'ม้วนเศษ', v: fmt(b.scrap), u: 'ม้วน', pv: fmt(a.scrap) }, { l: 'ม้วนรอกรอ', v: f(wB), u: 'ม้วน', pv: f(wA) }],
+        table: { groups: [['ม้วนเต็ม', 2], ['ม้วนเศษ', 2], ['ม้วนรอกรอ', 2]], cols: ['ม้วน', 'ตัน', 'ม้วน', 'ตัน', 'ม้วน', 'ตัน'], rows: rowPair([fmt(a.full), fmt(a.fullKg / 1000, 3), fmt(a.scrap), fmt(a.scrapKg / 1000, 3), f(wA), a.wait > 0 ? fmt(a.waitKg / 1000, 3) : dash], [fmt(b.full), fmt(b.fullKg / 1000, 3), fmt(b.scrap), fmt(b.scrapKg / 1000, 3), f(wB), b.wait > 0 ? fmt(b.waitKg / 1000, 3) : dash]) },
+        chart: { title: 'จำนวนม้วนคงคลัง (ม้วน)', cats: ['ม้วนเต็ม', 'ม้วนเศษ', 'ม้วนรอกรอ'], s1: [a.full, a.scrap, wA], s2: [b.full, b.scrap, wB], d: 0 }, drawer: 'stock', manual: wA == null || wB == null, note: a.date || b.date ? `ยอดคงคลัง ณ วันที่ ${a.date ? rangeLabel(a.date, a.date) : '-'} / ${b.date ? rangeLabel(b.date, b.date) : '-'}` : ''
       });
     }
     // 08 TG105 (คำนวณจากระบบ · ถ้าไม่มี Stock ใช้ค่าที่กรอกเอง)
@@ -251,18 +252,6 @@
         kpis: [{ l: 'รับเข้า', v: f(b[0]), u: 'ม้วน', pv: f(a[0]) }, { l: 'ใช้ไป', v: f(b[1]), u: 'ม้วน', pv: f(a[1]) }, { l: 'คงคลัง', v: f(b[2]), u: 'ม้วน', pv: f(a[2]) }],
         table: { groups: [[`กระดาษรวมเกรด ${TG_KEY} (ม้วน)`, 3]], cols: ['รับเข้า', 'ใช้ไป', 'คงคลัง'], rows: rowPair(a.map(f), b.map(f)) },
         chart: { title: `กระดาษรวมเกรด ${TG_KEY} (ม้วน)`, cats: ['รับเข้า', 'ใช้ไป', 'คงคลัง'], s1: a, s2: b, d: 0 }, drawer: 'tg', note: sys ? `คำนวณจาก Stock ของระบบ · ใช้ไป = คงคลังสิ้นสุดช่วงก่อนหน้า + รับเข้า − คงคลังสิ้นสุดช่วงนี้` : 'ไม่พบข้อมูล Stock ของช่วงนี้ จึงใช้ค่าที่เจ้าหน้าที่กรอก'
-      });
-    }
-    // 09 กระดาษกาว 1 หน้า + ม้วนรอกรอ
-    {
-      const g = (m, k) => m.glue && m.glue[k] !== undefined && m.glue[k] !== '' ? num(m.glue[k]) : null, f = v => v == null ? dash : fmt(v);
-      const wA = A.stock.wait > 0 ? A.stock.wait : g(M1, 'wait'), wB = B.stock.wait > 0 ? B.stock.wait : g(M2, 'wait');
-      const a = [g(M1, 'u15'), g(M1, 'u2'), wA], b = [g(M2, 'u15'), g(M2, 'u2'), wB];
-      sl.push({
-        id: 'glue', name: 'กระดาษกาว 1 หน้า', t1: 'กระดาษกาว', t2: '1 หน้า', manual: true,
-        kpis: [{ l: 'ใช้ ขนาด 1.5"', v: f(b[0]), u: 'ม้วน', pv: f(a[0]) }, { l: 'ใช้ ขนาด 2"', v: f(b[1]), u: 'ม้วน', pv: f(a[1]) }, { l: 'ม้วนรอกรอคงคลัง', v: f(b[2]), u: 'ม้วน', pv: f(a[2]) }],
-        table: { groups: [['กระดาษกาว 1 หน้า (ม้วน)', 2], ['ม้วนรอกรอ', 1]], cols: ['ใช้ 1.5"', 'ใช้ 2"', 'คงคลัง'], rows: rowPair(a.map(f), b.map(f)) },
-        chart: { title: 'การใช้กระดาษกาว 1 หน้า (ม้วน)', cats: ['ขนาด 1.5 นิ้ว', 'ขนาด 2.0 นิ้ว'], s1: [a[0], a[1]], s2: [b[0], b[1]], d: 0, w: 380 }, chart2: { title: 'ม้วนรอกรอคงคลัง', cats: ['ม้วนรอกรอ'], s1: [a[2]], s2: [b[2]], d: 0, w: 230 }, drawer: 'manual'
       });
     }
     // 10 NCR
@@ -338,7 +327,7 @@
     } else if (kind === 'waste') {
       T.push(['รายวัน (กก.)', both(R => tbl(['วันที่', 'ขาเข้า', '1–3 ชั้น', 'เกิน 3', 'เครื่องกรอ', 'โคนแกน'], days(R.waste.byDay).map(d => { const o = R.waste.byDay[d]; return [dayLab(d), ...['inb', 'w13', 'w4', 'cut', 'core'].map(k => fmt(o[k] || 0, 1))]; })))]);
     } else if (kind === 'stock') {
-      T.push(['คงคลัง', both(R => tbl(['รายการ', 'ม้วน', 'ตัน'], [['ม้วนเต็ม', fmt(R.stock.full), fmt(R.stock.fullKg / 1000, 3)], ['ม้วนเศษ', fmt(R.stock.scrap), fmt(R.stock.scrapKg / 1000, 3)], ['ม้วนรอกรอ', fmt(R.stock.wait), '-'], ['ข้อมูลของวันที่', R.stock.date ? rangeLabel(R.stock.date, R.stock.date) : 'ไม่พบ', '']]))]);
+      T.push(['คงคลัง', both(R => tbl(['รายการ', 'ม้วน', 'ตัน'], [['ม้วนเต็ม', fmt(R.stock.full), fmt(R.stock.fullKg / 1000, 3)], ['ม้วนเศษ', fmt(R.stock.scrap), fmt(R.stock.scrapKg / 1000, 3)], ['ม้วนรอกรอ', fmt(R.stock.wait), R.stock.wait > 0 ? fmt(R.stock.waitKg / 1000, 3) : '-'], ['ข้อมูลของวันที่', R.stock.date ? rangeLabel(R.stock.date, R.stock.date) : 'ไม่พบ', '']]))]);
     } else if (kind === 'idle') {
       T.push(['วิธีคำนวณ', `<p class="wk-note">นับม้วนเต็มใน Stock (ไม่รวมกระดาษเกรด TG) วันล่าสุดของแต่ละช่วงรายงาน (ก่อนหน้า ${A.P.se.date ? rangeLabel(A.P.se.date, A.P.se.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.se.date ? rangeLabel(B.P.se.date, B.P.se.date) : 'ไม่พบ'}) ที่ซื้อ (buy date) ในช่วงเดือน/ปีที่เจ้าหน้าที่ระบุไว้ในปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ" · แยกม้วนลูกค้า/ม้วนปกติ · ใช้ = Stock ต้นงวด − คงเหลือ (ต้นงวด ก่อนหน้า ${A.P.sb.date ? rangeLabel(A.P.sb.date, A.P.sb.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.sb.date ? rangeLabel(B.P.sb.date, B.P.sb.date) : 'ไม่พบ'}) · ถ้ายังไม่ระบุ แยกตามครึ่งปีอัตโนมัติ</p>`]);
     } else if (kind === 'ot') {
@@ -353,7 +342,7 @@
   // ---------- วาดสไลด์ ----------
   let gid = 0;
   function chartSvg(c) {
-    const W = c.w || 700, H = 236, L = 12, R = 12, T = 12, B = 56, n = c.cats.length, id = 'g' + (++gid), room = 96;
+    const W = c.w || 700, H = 274, L = 12, R = 12, T = 12, B = 56, n = c.cats.length, id = 'g' + (++gid), room = 100;
     const vals = [...c.s1, ...c.s2].filter(v => v != null); const mx = Math.max(...vals, 0) || 1;
     const pw = W - L - R, ph = H - T - B, slot = pw / n, bw = Math.min(36, slot * .17 + 8), y = v => T + ph - v / mx * (ph - room);
     const fv = (v, i) => fmt(v, c.dd ? c.dd[i] : c.d) + (c.suf || '');
