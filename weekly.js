@@ -285,7 +285,8 @@
       const MI = has(M2.idle) ? M2.idle : (has(M1.idle) ? M1.idle : null);
       let m1 = 1, m2 = 12, y = parts(S.p2.to).y;
       if (MI) { m1 = Math.min(12, Math.max(1, Math.round(num(MI.m1)))); m2 = MI.m2 === undefined || MI.m2 === '' ? m1 : Math.min(12, Math.max(1, Math.round(num(MI.m2)))); y = Math.round(num(MI.y)); if (y > 2400) y -= 543; if (m2 < m1) [m1, m2] = [m2, m1]; }
-      const cnt = (rowsArr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === y && bb.m >= m1 && bb.m <= m2; }).length;
+      const notTG = x => !/^TG/.test(String(x.grade || '').replace(/[\s-]/g, '').toUpperCase());   // ไม่รวมกระดาษเกรด TG
+      const cnt = (rowsArr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust || !notTG(x)) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === y && bb.m >= m1 && bb.m <= m2; }).length;
       const v = P => [false, true].map(cu => ({ b: cnt(P.sb.rows, cu), e: cnt(P.se.rows, cu) }));
       const a = v(A.P), c = v(B.P);   // [ปกติ, ลูกค้า]
       const use = z => z.b - z.e, f = n => fmt(n);
@@ -339,7 +340,7 @@
     } else if (kind === 'stock') {
       T.push(['คงคลัง', both(R => tbl(['รายการ', 'ม้วน', 'ตัน'], [['ม้วนเต็ม', fmt(R.stock.full), fmt(R.stock.fullKg / 1000, 3)], ['ม้วนเศษ', fmt(R.stock.scrap), fmt(R.stock.scrapKg / 1000, 3)], ['ม้วนรอกรอ', fmt(R.stock.wait), '-'], ['ข้อมูลของวันที่', R.stock.date ? rangeLabel(R.stock.date, R.stock.date) : 'ไม่พบ', '']]))]);
     } else if (kind === 'idle') {
-      T.push(['วิธีคำนวณ', `<p class="wk-note">นับม้วนเต็มใน Stock วันล่าสุดของแต่ละช่วงรายงาน (ก่อนหน้า ${A.P.se.date ? rangeLabel(A.P.se.date, A.P.se.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.se.date ? rangeLabel(B.P.se.date, B.P.se.date) : 'ไม่พบ'}) ที่ซื้อ (buy date) ในช่วงเดือน/ปีที่เจ้าหน้าที่ระบุไว้ในปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ" · แยกม้วนลูกค้า/ม้วนปกติ · ใช้ = Stock ต้นงวด − คงเหลือ (ต้นงวด ก่อนหน้า ${A.P.sb.date ? rangeLabel(A.P.sb.date, A.P.sb.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.sb.date ? rangeLabel(B.P.sb.date, B.P.sb.date) : 'ไม่พบ'}) · ถ้ายังไม่ระบุ แยกตามครึ่งปีอัตโนมัติ</p>`]);
+      T.push(['วิธีคำนวณ', `<p class="wk-note">นับม้วนเต็มใน Stock (ไม่รวมกระดาษเกรด TG) วันล่าสุดของแต่ละช่วงรายงาน (ก่อนหน้า ${A.P.se.date ? rangeLabel(A.P.se.date, A.P.se.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.se.date ? rangeLabel(B.P.se.date, B.P.se.date) : 'ไม่พบ'}) ที่ซื้อ (buy date) ในช่วงเดือน/ปีที่เจ้าหน้าที่ระบุไว้ในปุ่ม "กรอกข้อมูลที่ไม่มีในระบบ" · แยกม้วนลูกค้า/ม้วนปกติ · ใช้ = Stock ต้นงวด − คงเหลือ (ต้นงวด ก่อนหน้า ${A.P.sb.date ? rangeLabel(A.P.sb.date, A.P.sb.date) : 'ไม่พบ'} · ปัจจุบัน ${B.P.sb.date ? rangeLabel(B.P.sb.date, B.P.sb.date) : 'ไม่พบ'}) · ถ้ายังไม่ระบุ แยกตามครึ่งปีอัตโนมัติ</p>`]);
     } else if (kind === 'ot') {
       T.push(['รายวัน (ชม.)', both(R => tbl(['วันที่', 'ปกติ', 'OT ผลิต', 'OT สนับสนุน'], days(R.hours.byDay).map(d => [dayLab(d), fmt(R.hours.byDay[d].w, 1), fmt(R.hours.byDay[d].p, 1), fmt(R.hours.byDay[d].s, 1)])))]);
       T.push(['วิธีคำนวณ', `<p class="wk-note">OT ส่วนผลิต = OT ปกติ + OT1–4 · OT ส่วนสนับสนุน = OT สนับสนุน · % = OT ÷ ชั่วโมงปกติ · ยอดใช้ (ตัน) = น้ำหนักที่ใช้รวมจากระบบ (รวมม้วนเต็ม+เศษ) อาจต่างจากตัวเลขที่เคยพิมพ์ในรายงานเดิมเล็กน้อย</p>`]);
