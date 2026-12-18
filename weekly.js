@@ -350,7 +350,7 @@
     for (let i = 0; i <= 3; i++) { const yy = T + room + (ph - room) / 3 * i; g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#ffffff1a"/>`; }
     c.cats.forEach((cat, i) => {
       const cx = L + slot * (i + .5), a = c.s1[i], b = c.s2[i], gap = 4;
-      const bar = (v, x, f, cap, tc) => v == null ? '' : `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(2, T + ph - y(v))}" rx="3" fill="url(#${id}${f})"/><rect x="${x}" y="${y(v)}" width="${bw}" height="3" rx="1.5" fill="${cap}"/><text transform="translate(${x + bw / 2 + 5},${y(v) - 8}) rotate(-90)" font-size="19" font-weight="800" fill="${tc}" stroke="${tc}" stroke-width=".7">${fv(v, i)}</text>`;
+      const bar = (v, x, f, cap, tc) => v == null ? '' : `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(2, T + ph - y(v))}" rx="3" fill="url(#${id}${f})"/><rect x="${x}" y="${y(v)}" width="${bw}" height="3" rx="1.5" fill="${cap}"/><text transform="translate(${x + bw / 2 + 5},${y(v) - 8}) rotate(-90)" font-size="19" font-weight="800" fill="${tc}" stroke="${tc}" stroke-width=".35">${fv(v, i)}</text>`;
       g += c.only2 ? bar(b, cx - bw / 2, 'b', C2, C2T) : bar(a, cx - bw - gap / 2, 'a', '#5f73ff', C1T) + bar(b, cx + gap / 2, 'b', C2, C2T);
       const sp = cat.indexOf(' ', Math.floor(cat.length / 2) - 4), two = cat.length > 9 && cat.includes(' ') && slot < 190, fs = n > 4 ? 15 : 17;
       if (two) { let k = cat.lastIndexOf(' ', Math.ceil(cat.length / 2) + 2); if (k < 1) k = cat.indexOf(' '); g += `<text x="${cx}" y="${H - 34}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff"><tspan x="${cx}">${esc(cat.slice(0, k))}</tspan><tspan x="${cx}" dy="${fs + 3}">${esc(cat.slice(k + 1))}</tspan></text>`; }
