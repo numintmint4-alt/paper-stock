@@ -2522,10 +2522,8 @@ function exportPOToExcel() {
   const tomorrow = new Date(todayStr);
   tomorrow.setDate(tomorrow.getDate() + 1);
 
-  if (tomorrow.getDay() === 6) {
-    tomorrow.setDate(tomorrow.getDate() + 2);
-  } 
-  else if (tomorrow.getDay() === 0) {
+  // ข้ามเฉพาะวันอาทิตย์ (วันเสาร์ใช้ได้)
+  if (tomorrow.getDay() === 0) {
     tomorrow.setDate(tomorrow.getDate() + 1);
   }
 
