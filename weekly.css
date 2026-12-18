@@ -168,13 +168,13 @@
 .wk-cover .pills { font-size: 20px; }
 .wk-cover .co { font-size: 17px; }
 .wk-sl .lp { width: 226px; padding: 20px 16px; }
-.wk-sl .tt { font-size: 25px; margin: 12px 0 14px; }
+.wk-sl .tt { font-size: 30px; margin: 12px 0 14px; }
 .wk-sl .kp .k { padding-left: 10px; margin-bottom: 14px; }
 .wk-sl .kp .l { font-size: 14.5px; } .wk-sl .kp .v { font-size: 34px; } .wk-sl .kp .v small { font-size: 13px; } .wk-sl .kp .pv { font-size: 13px; }
 .wk-sl .rp { left: 246px; }
 .wk-sl .wk-t { border-spacing: 0 6px; }
 .wk-sl .wk-t th { font-size: 21px; } .wk-sl .wk-t tr.g th { font-size: 17px; }
-.wk-sl .wk-t td { font-size: 25px; padding: 11px 6px; } .wk-sl .wk-t td.lab { font-size: 21px; }
-.wk-sl .wk-t.sm th { font-size: 17px; } .wk-sl .wk-t.sm td { font-size: 20px; padding: 9px 4px; } .wk-sl .wk-t.sm td.lab { font-size: 17px; }
+.wk-sl .wk-t td { font-size: 21px; padding: 11px 6px; } .wk-sl .wk-t td.lab { font-size: 17px; }
+.wk-sl .wk-t.sm th { font-size: 17px; } .wk-sl .wk-t.sm td { font-size: 16px; padding: 9px 4px; } .wk-sl .wk-t.sm td.lab { font-size: 13px; }
 .wk-t td.lab i { width: 12px; height: 12px; }
 .wk-sl .ch { font-size: 17px; } .wk-lg { font-size: 14.5px; }
