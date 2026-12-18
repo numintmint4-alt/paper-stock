@@ -279,35 +279,22 @@
         text: [{ c: 1, t: (M1.ncr && M1.ncr.note) || '' }, { c: 2, t: (M2.ncr && M2.ncr.note) || '' }], drawer: 'manual'
       });
     }
-    // 11 คงคลังม้วนเต็ม : เจ้าหน้าที่ระบุ ช่วงเดือน-ปี ที่ซื้อ → นับม้วนเต็มใน Stock วันล่าสุดของแต่ละช่วงรายงาน (แยกม้วนปกติ / ม้วนลูกค้า) · ไม่ระบุ = แยกตามครึ่งปีอัตโนมัติ
+    // 11 คงคลังม้วนเต็ม : เจ้าหน้าที่เลือก ช่วงเดือน-ปี ที่ซื้อ → นับม้วนเต็มใน Stock วันล่าสุดของแต่ละช่วงรายงาน แยกม้วนปกติ / ม้วนลูกค้า (ไม่เลือก = ทั้งปีของช่วงปัจจุบัน)
     {
       const has = o => o && o.m1 !== undefined && o.m1 !== '' && o.y !== undefined && o.y !== '';
       const MI = has(M2.idle) ? M2.idle : (has(M1.idle) ? M1.idle : null);
-      let rg = null;
-      if (MI) { let m1 = Math.min(12, Math.max(1, Math.round(num(MI.m1)))), m2 = MI.m2 === undefined || MI.m2 === '' ? m1 : Math.min(12, Math.max(1, Math.round(num(MI.m2)))), y = Math.round(num(MI.y)); if (m2 < m1) [m1, m2] = [m2, m1]; if (y < 2400) y += 543; rg = { y: y - 543, m1, m2 }; }
-      const rows = []; const HALF = { 1: 'ม.ค.–มิ.ย.', 2: 'ก.ค.–ธ.ค.' };
-      const tA = { gen: 0, cust: 0 }, tB = { gen: 0, cust: 0 }, uA = { gen: 0, cust: 0 }, uB = { gen: 0, cust: 0 };
-      const cnt = (rowsArr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === rg.y && bb.m >= rg.m1 && bb.m <= rg.m2; }).length;
-      const add = (n, lab, c, x, z) => {
-        tA[c] += x.e; tB[c] += z.e; uA[c] += x.b - x.e; uB[c] += z.b - z.e;
-        rows.push({ lab: lab ? `${n} ${lab}` : n, vals: [{ t: fmt(z.b - z.e), c: 2 }, { t: fmt(z.e), c: 2 }] });
-      };
-      let t2 = 'ม้วนเต็ม', t1 = 'คงคลัง';
-      if (rg) {
-        const per = `${rg.m1 === rg.m2 ? MON[rg.m1 - 1] : MON[rg.m1 - 1] + '–' + MON[rg.m2 - 1]} ปี ${yy(rg.y)}`;
-        t1 = 'คงคลังม้วนเต็ม'; t2 = 'ช่วง ' + per;
-        [['ม้วนปกติ', 'gen', false], ['ม้วนลูกค้า', 'cust', true]].forEach(([n, c, cu]) => add(n, '', c, { b: cnt(A.P.sb.rows, cu), e: cnt(A.P.se.rows, cu) }, { b: cnt(B.P.sb.rows, cu), e: cnt(B.P.se.rows, cu) }));
-      } else {
-        const keys = [...new Set([...Object.keys(A.idle), ...Object.keys(B.idle)])].sort().reverse().slice(0, 4).reverse();
-        const get = (R, k, c) => (R.idle[k] && R.idle[k][c]) || { b: 0, e: 0 };
-        keys.forEach(k => { const [y, h] = k.split('-').map(Number); [['gen', 'ม้วนปกติ'], ['cust', 'ม้วนลูกค้า']].forEach(([c, n]) => add(n, `${HALF[h]} ${yy(y)}`, c, get(A, k, c), get(B, k, c))); });
-      }
-      rows.push({ lab: 'รวม', vals: [{ t: fmt(uB.gen + uB.cust), c: 2 }, { t: fmt(tB.gen + tB.cust), c: 2 }] });
+      let m1 = 1, m2 = 12, y = parts(S.p2.to).y;
+      if (MI) { m1 = Math.min(12, Math.max(1, Math.round(num(MI.m1)))); m2 = MI.m2 === undefined || MI.m2 === '' ? m1 : Math.min(12, Math.max(1, Math.round(num(MI.m2)))); y = Math.round(num(MI.y)); if (y > 2400) y -= 543; if (m2 < m1) [m1, m2] = [m2, m1]; }
+      const cnt = (rowsArr, cust) => rowsArr.filter(x => { if (x.roll_status !== 'full' || isCustomer(x) !== cust) return false; const bb = parseBuy(x.buy_date); return bb && bb.y === y && bb.m >= m1 && bb.m <= m2; }).length;
+      const v = P => [false, true].map(cu => ({ b: cnt(P.sb.rows, cu), e: cnt(P.se.rows, cu) }));
+      const a = v(A.P), c = v(B.P);   // [ปกติ, ลูกค้า]
+      const use = z => z.b - z.e, f = n => fmt(n);
       sl.push({
-        id: 'idle', name: 'คงคลังม้วนเต็ม', t1, t2, rg,
-        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: fmt(tB.gen), u: 'ม้วน', pv: fmt(tA.gen) }, { l: 'ม้วนลูกค้าคงเหลือ', v: fmt(tB.cust), u: 'ม้วน', pv: fmt(tA.cust) }, { l: 'รวมคงเหลือ', v: fmt(tB.gen + tB.cust), u: 'ม้วน', pv: fmt(tA.gen + tA.cust) }],
-        table: { groups: [['', 1], ['ช่วงปัจจุบัน · ' + L2, 2]], cols: ['กลุ่ม', 'ใช้', 'คงเหลือ'], rows, small: true, firstCol: true },
-        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [uA.gen, uA.cust], s2: [uB.gen, uB.cust], d: 0 }, drawer: 'idle'
+        id: 'idle', name: 'คงคลังม้วนเต็ม', t1: 'คงคลังม้วนเต็ม', t2: `ช่วง ${m1 === m2 ? MON[m1 - 1] : MON[m1 - 1] + '–' + MON[m2 - 1]} ปี ${yy(y)}`,
+        kpis: [{ l: 'ม้วนปกติคงเหลือ', v: f(c[0].e), u: 'ม้วน', pv: f(a[0].e) }, { l: 'ม้วนลูกค้าคงเหลือ', v: f(c[1].e), u: 'ม้วน', pv: f(a[1].e) }, { l: 'รวมคงเหลือ', v: f(c[0].e + c[1].e), u: 'ม้วน', pv: f(a[0].e + a[1].e) }],
+        table: { groups: [['ม้วนปกติ', 2], ['ม้วนลูกค้า', 2]], cols: ['ใช้', 'คงเหลือ', 'ใช้', 'คงเหลือ'], rows: rowPair([f(use(a[0])), f(a[0].e), f(use(a[1])), f(a[1].e)], [f(use(c[0])), f(c[0].e), f(use(c[1])), f(c[1].e)]) },
+        chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [use(a[0]), use(a[1])], s2: [use(c[0]), use(c[1])], d: 0, w: 300 },
+        chart2: { title: 'จำนวนม้วนคงเหลือ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [a[0].e, a[1].e], s2: [c[0].e, c[1].e], d: 0, w: 300 }, drawer: 'idle'
       });
     }
     // 12 ล่วงเวลา
