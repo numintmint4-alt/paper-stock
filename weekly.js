@@ -280,7 +280,7 @@
       const a = v(A.P), c = v(B.P);   // [ปกติ, ลูกค้า]
       const use = z => z.b - z.e, f = n => fmt(n);
       sl.push({
-        id: 'idle', name: 'คงคลังม้วนเต็ม', t1: 'คงคลังม้วนเต็ม', t2: `ช่วง ${m1 === m2 ? MON[m1 - 1] : MON[m1 - 1] + '–' + MON[m2 - 1]} ปี ${yy(y)}`,
+        id: 'idle', name: 'คงคลังม้วนเต็ม', t1: 'คงคลังม้วนเต็ม', t2: `ช่วง ${m1 === m2 ? MON[m1 - 1] : MON[m1 - 1] + '–' + MON[m2 - 1]}\nปี ${y + 543}`,
         kpis: [{ l: 'ม้วนปกติคงเหลือ', v: f(c[0].e), u: 'ม้วน', pv: f(a[0].e) }, { l: 'ม้วนลูกค้าคงเหลือ', v: f(c[1].e), u: 'ม้วน', pv: f(a[1].e) }, { l: 'รวมคงเหลือ', v: f(c[0].e + c[1].e), u: 'ม้วน', pv: f(a[0].e + a[1].e) }],
         table: { groups: [['ม้วนปกติ', 2], ['ม้วนลูกค้า', 2]], cols: ['ใช้', 'คงเหลือ', 'ใช้', 'คงเหลือ'], rows: rowPair([f(use(a[0])), f(a[0].e), f(use(a[1])), f(a[1].e)], [f(use(c[0])), f(c[0].e), f(use(c[1])), f(c[1].e)]) },
         chart: { title: 'จำนวนม้วนที่ใช้ (ม้วน)', cats: ['ม้วนปกติ', 'ม้วนลูกค้า'], s1: [use(a[0]), use(a[1])], s2: [use(c[0]), use(c[1])], d: 0, w: 300 },
@@ -350,7 +350,7 @@
     for (let i = 0; i <= 3; i++) { const yy = T + room + (ph - room) / 3 * i; g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#ffffff1a"/>`; }
     c.cats.forEach((cat, i) => {
       const cx = L + slot * (i + .5), a = c.s1[i], b = c.s2[i], gap = 4;
-      const bar = (v, x, f, cap, tc) => v == null ? '' : `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(2, T + ph - y(v))}" rx="3" fill="url(#${id}${f})"/><rect x="${x}" y="${y(v)}" width="${bw}" height="3" rx="1.5" fill="${cap}"/><text transform="translate(${x + bw / 2 + 5},${y(v) - 8}) rotate(-90)" font-size="19" font-weight="800" fill="${tc}">${fv(v, i)}</text>`;
+      const bar = (v, x, f, cap, tc) => v == null ? '' : `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(2, T + ph - y(v))}" rx="3" fill="url(#${id}${f})"/><rect x="${x}" y="${y(v)}" width="${bw}" height="3" rx="1.5" fill="${cap}"/><text transform="translate(${x + bw / 2 + 5},${y(v) - 8}) rotate(-90)" font-size="19" font-weight="800" fill="${tc}" stroke="${tc}" stroke-width=".7">${fv(v, i)}</text>`;
       g += c.only2 ? bar(b, cx - bw / 2, 'b', C2, C2T) : bar(a, cx - bw - gap / 2, 'a', '#5f73ff', C1T) + bar(b, cx + gap / 2, 'b', C2, C2T);
       const sp = cat.indexOf(' ', Math.floor(cat.length / 2) - 4), two = cat.length > 9 && cat.includes(' ') && slot < 190, fs = n > 4 ? 15 : 17;
       if (two) { let k = cat.lastIndexOf(' ', Math.ceil(cat.length / 2) + 2); if (k < 1) k = cat.indexOf(' '); g += `<text x="${cx}" y="${H - 34}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff"><tspan x="${cx}">${esc(cat.slice(0, k))}</tspan><tspan x="${cx}" dy="${fs + 3}">${esc(cat.slice(k + 1))}</tspan></text>`; }
@@ -374,7 +374,7 @@
     }
     if (s.kind === 'thanks') return `<div class="wk-sl wk-cover wk-thx"><div class="ph"></div><div class="br tl"></div><div class="br br2"></div><h1>Thank <b>you</b></h1><div class="k">แผนกคลังลูกกระดาษ · S&amp;D Industries Co., Ltd.</div></div>`;
     const hit = `data-open="${s.drawer}"`;
-    return `<div class="wk-sl"><div class="lp"><div class="dots"><i class="o"></i><i class="w"></i><i class="g"></i></div><div class="tt"${(s.t1 + s.t2).length > 24 ? ' style="font-size:26px"' : ''}>${esc(s.t1)}<br><b>${esc(s.t2)}</b></div>
+    return `<div class="wk-sl"><div class="lp"><div class="dots"><i class="o"></i><i class="w"></i><i class="g"></i></div><div class="tt"${(() => { const m = x => Math.max(...x.split('\n').map(z => z.length)); return m(s.t1) > 12 ? ` style="font-size:${Math.min(30, Math.floor(194 / (m(s.t1) * .5)))}px"` : ''; })()}>${esc(s.t1)}<br><b${(() => { const m = Math.max(...s.t2.split('\n').map(z => z.length)); const f = Math.min(30, Math.floor(194 / (m * .56))), t = Math.max(...s.t1.split('\n').map(z => z.length)) > 12 ? Math.min(30, Math.floor(194 / (Math.max(...s.t1.split('\n').map(z => z.length)) * .5))) : 30; return f < t ? ` style="font-size:${f}px"` : ''; })()}>${esc(s.t2).replace(/\n/g, '<br>')}</b></div>
       <div class="kp" ${hit}>${s.kpis.map(k => `<div class="k"><div class="l">${esc(k.l)}</div><div class="v">${esc(k.v)}<small>${esc(k.u)}</small></div>${k.pv == null ? '' : `<div class="pv">ก่อนหน้า ${esc(k.pv)} ${k.pv.endsWith('%') ? '' : esc(k.u)}</div>`}</div>`).join('')}</div>
       <div class="ft">${foot}</div><div class="nb">${s.n}</div></div>
       <div class="rp"><div class="tw" ${hit}>${tableHtml(s.table)}</div>
@@ -554,7 +554,7 @@
         }
         sd.addShape(pres.ShapeType.rect, { x: 0, y: 0, w: X(290), h: 7.5, fill: { color: '040F2A', transparency: 20 }, line: { color: '040F2A', width: 0 } });
         sd.addShape(pres.ShapeType.rect, { x: X(287), y: 0, w: X(3), h: 7.5, fill: { color: 'FFA21A' }, line: { color: 'FFA21A', width: 0 } });
-        sd.addText([{ text: s.t1, options: { color: 'FFFFFF', breakLine: true } }, { text: s.t2, options: { color: 'FFA21A' } }], { x: X(24), y: X(34), w: X(250), h: X(100), fontFace: F, fontSize: 26, bold: true, valign: 'top' });
+        sd.addText([{ text: s.t1, options: { color: 'FFFFFF', breakLine: true } }, ...s.t2.split('\n').map((x, i, ar) => ({ text: x, options: { color: 'FFA21A', breakLine: i < ar.length - 1 } }))], { x: X(24), y: X(34), w: X(250), h: X(100), fontFace: F, fontSize: 26, bold: true, valign: 'top' });
         s.kpis.forEach((k, i) => {
           const y = X(150 + i * 110);
           sd.addShape(pres.ShapeType.rect, { x: X(24), y, w: X(4), h: X(92), fill: { color: 'FFA21A' }, line: { color: 'FFA21A', width: 0 } });
