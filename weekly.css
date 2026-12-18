@@ -174,10 +174,15 @@
 .wk-sl .rp { left: 246px; }
 .wk-sl .wk-t { border-spacing: 0 6px; }
 .wk-sl .wk-t th { font-size: 21px; } .wk-sl .wk-t tr.g th { font-size: 17px; }
-.wk-sl .wk-t td { font-size: 16px; padding: 9px 4px; } .wk-sl .wk-t td.lab { font-size: 13px; }
-.wk-sl .wk-t.sm th { font-size: 17px; } .wk-sl .wk-t.sm td { font-size: 16px; padding: 9px 4px; } .wk-sl .wk-t.sm td.lab { font-size: 13px; }
+.wk-sl .wk-t td { font-size: 18.5px; padding: 9px 4px; } .wk-sl .wk-t td.lab { font-size: 13px; }
+.wk-sl .wk-t.sm th { font-size: 17px; } .wk-sl .wk-t.sm td { font-size: 18.5px; padding: 9px 4px; } .wk-sl .wk-t.sm td.lab { font-size: 13px; }
 .wk-t td.lab i { width: 12px; height: 12px; }
 .wk-sl .ch { font-size: 17px; } .wk-lg { font-size: 14.5px; }
 
 /* รอบ 5 : สีตัวอักษรน้ำเงิน/ส้มสว่างขึ้น */
 .wk-sl .wk-t td.v1, .wk-sl .kp .pv { color: #5cc8ff !important; } .wk-sl .wk-t td.v2 { color: #ffb62e !important; }
+
+/* รอบ 6 : ตัวเลขหนาขึ้น */
+.wk-sl .wk-t td:not(.lab) { -webkit-text-stroke: .6px currentColor; }
+
+.wk-sl .tt { white-space: nowrap; }
