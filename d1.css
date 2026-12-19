@@ -562,3 +562,22 @@ td,th{border-bottom-color:#5b8cff1f!important}
 .fu td{border-bottom-color:#ffffff0a!important}.wk td{border-bottom-color:#ffffff0a!important}
 .dash{border-top-color:#ffffff14!important}
 .rv{justify-content:space-between}
+
+/* ---------- รอบ 17 ---------- */
+.hint2{font-size:17px!important}.hint2 svg{width:26px!important;height:26px!important}
+/* ตุ่มหน้าข้อความไม่ทับตัวอักษร */
+body.vT3 td:first-child{padding-left:14px!important}
+body.vT3 .row{padding-left:14px!important}
+/* หัวข้อทุกการ์ดเท่ากับ "จำนวนเบิกผลิต" */
+html body.vN2.vT3.bgA .main .c.c h3{font-size:19px!important;font-weight:600!important;text-align:left!important;margin:0 0 6px!important;white-space:nowrap;line-height:1.25}
+html body.vN2.vT3.bgA .main .c.c h3::before{display:inline-block!important;height:.95em!important}
+html body.vN2.vT3.bgA .main .s1 h3{font-size:calc(19px/1.18)!important}
+html body.vN2.vT3.bgA .main .wst h3{white-space:normal}
+html body.vN2.vT3.bgA .main .rwk h3,html body.vN2.vT3.bgA .main .cv h3{white-space:nowrap}
+.col2>.wst{flex:5 1 0}.col2>.idl{flex:4 1 0}
+html body.vN2.vT3.bgA .main .wst.c.c h3{white-space:normal!important;line-height:1.2!important;margin:0!important;flex:1 1 auto;min-width:0}
+.wst .wsn{flex:none}
+/* รอบ 18: หัวแบบ L */
+body.bgA .top{background:linear-gradient(90deg,#ffa21af0,#ff9410e6 470px,#ff8a0088 640px,#0a3a9a99 860px,#0a2a7a22)!important}
+.ttl small.tag{background:linear-gradient(90deg,#0f3fd0,#2f8cff)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
+.ttl small.sub{color:#1a56e8!important}
