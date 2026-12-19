@@ -351,3 +351,38 @@ th{font-weight:600!important}
 #d1Cal2 .cf .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#19d3ff;margin-right:6px;vertical-align:middle}
 #d1Cal2 .cf button{padding:6px 16px;border-radius:14px;border:1px solid #ffb62e88;background:#ff8a001f;color:#ffc25a;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .kp>:nth-child(1) img{width:196px!important;height:146px!important}
+/* ===== รอบ 12: ลดความเข้มของเส้นขอบ/แสง ===== */
+body.vU7_3 .c:not(.k){background:linear-gradient(#19b8ffa0,#19b8ffa0) left top/22px 1px no-repeat,linear-gradient(#19b8ffa0,#19b8ffa0) left top/1px 22px no-repeat,linear-gradient(#19b8ffa0,#19b8ffa0) right top/22px 1px no-repeat,linear-gradient(#19b8ffa0,#19b8ffa0) right top/1px 22px no-repeat,linear-gradient(#19b8ffa0,#19b8ffa0) left bottom/22px 1px no-repeat,linear-gradient(#19b8ffa0,#19b8ffa0) left bottom/1px 22px no-repeat,linear-gradient(#19b8ffa0,#19b8ffa0) right bottom/22px 1px no-repeat,linear-gradient(#19b8ffa0,#19b8ffa0) right bottom/1px 22px no-repeat,linear-gradient(180deg,#0a3a9e1c,#0a22600c);box-shadow:0 0 22px #19b8ff16,inset 0 0 0 1px #19b8ff1e,inset 0 0 30px #19b8ff0a}
+body.vU7_3 .k.p{background:linear-gradient(#8a3cf0a0,#8a3cf0a0) left top/26px 2px no-repeat,linear-gradient(#8a3cf0a0,#8a3cf0a0) left top/2px 26px no-repeat,linear-gradient(#8a3cf0a0,#8a3cf0a0) right top/26px 2px no-repeat,linear-gradient(#8a3cf0a0,#8a3cf0a0) right top/2px 26px no-repeat,linear-gradient(#8a3cf0a0,#8a3cf0a0) left bottom/26px 2px no-repeat,linear-gradient(#8a3cf0a0,#8a3cf0a0) left bottom/2px 26px no-repeat,linear-gradient(#8a3cf0a0,#8a3cf0a0) right bottom/26px 2px no-repeat,linear-gradient(#8a3cf0a0,#8a3cf0a0) right bottom/2px 26px no-repeat,linear-gradient(90deg,#8a3cf000,#8a3cf0cc,#8a3cf000) bottom/100% 3px no-repeat,radial-gradient(200px 110px at 0% 0%,#8a3cf099,#8a3cf000 70%),linear-gradient(115deg,transparent 0 38%,#ffffff1a 40% 46%,transparent 48%),linear-gradient(100deg,#8a3cf050,#8a3cf014 55%,#8a3cf006);box-shadow:0 0 28px #8a3cf026,inset 0 0 0 1px #8a3cf026}
+body.vU7_3 .k.gr{background:linear-gradient(#19c660a0,#19c660a0) left top/26px 2px no-repeat,linear-gradient(#19c660a0,#19c660a0) left top/2px 26px no-repeat,linear-gradient(#19c660a0,#19c660a0) right top/26px 2px no-repeat,linear-gradient(#19c660a0,#19c660a0) right top/2px 26px no-repeat,linear-gradient(#19c660a0,#19c660a0) left bottom/26px 2px no-repeat,linear-gradient(#19c660a0,#19c660a0) left bottom/2px 26px no-repeat,linear-gradient(#19c660a0,#19c660a0) right bottom/26px 2px no-repeat,linear-gradient(#19c660a0,#19c660a0) right bottom/2px 26px no-repeat,linear-gradient(90deg,#19c66000,#19c660cc,#19c66000) bottom/100% 3px no-repeat,radial-gradient(200px 110px at 0% 0%,#19c66099,#19c66000 70%),linear-gradient(115deg,transparent 0 38%,#ffffff1a 40% 46%,transparent 48%),linear-gradient(100deg,#19c66050,#19c66014 55%,#19c66006);box-shadow:0 0 28px #19c66026,inset 0 0 0 1px #19c66026}
+body.vU7_3 .k.bl{background:linear-gradient(#2fb3ffa0,#2fb3ffa0) left top/26px 2px no-repeat,linear-gradient(#2fb3ffa0,#2fb3ffa0) left top/2px 26px no-repeat,linear-gradient(#2fb3ffa0,#2fb3ffa0) right top/26px 2px no-repeat,linear-gradient(#2fb3ffa0,#2fb3ffa0) right top/2px 26px no-repeat,linear-gradient(#2fb3ffa0,#2fb3ffa0) left bottom/26px 2px no-repeat,linear-gradient(#2fb3ffa0,#2fb3ffa0) left bottom/2px 26px no-repeat,linear-gradient(#2fb3ffa0,#2fb3ffa0) right bottom/26px 2px no-repeat,linear-gradient(#2fb3ffa0,#2fb3ffa0) right bottom/2px 26px no-repeat,linear-gradient(90deg,#2fb3ff00,#2fb3ffcc,#2fb3ff00) bottom/100% 3px no-repeat,radial-gradient(200px 110px at 0% 0%,#2fb3ff99,#2fb3ff00 70%),linear-gradient(115deg,transparent 0 38%,#ffffff1a 40% 46%,transparent 48%),linear-gradient(100deg,#2fb3ff50,#2fb3ff14 55%,#2fb3ff06);box-shadow:0 0 28px #2fb3ff26,inset 0 0 0 1px #2fb3ff26}
+body.vU7_3 .k.ye{background:linear-gradient(#ffc81aa0,#ffc81aa0) left top/26px 2px no-repeat,linear-gradient(#ffc81aa0,#ffc81aa0) left top/2px 26px no-repeat,linear-gradient(#ffc81aa0,#ffc81aa0) right top/26px 2px no-repeat,linear-gradient(#ffc81aa0,#ffc81aa0) right top/2px 26px no-repeat,linear-gradient(#ffc81aa0,#ffc81aa0) left bottom/26px 2px no-repeat,linear-gradient(#ffc81aa0,#ffc81aa0) left bottom/2px 26px no-repeat,linear-gradient(#ffc81aa0,#ffc81aa0) right bottom/26px 2px no-repeat,linear-gradient(#ffc81aa0,#ffc81aa0) right bottom/2px 26px no-repeat,linear-gradient(90deg,#ffc81a00,#ffc81acc,#ffc81a00) bottom/100% 3px no-repeat,radial-gradient(200px 110px at 0% 0%,#ffc81a99,#ffc81a00 70%),linear-gradient(115deg,transparent 0 38%,#ffffff1a 40% 46%,transparent 48%),linear-gradient(100deg,#ffc81a50,#ffc81a14 55%,#ffc81a06);box-shadow:0 0 28px #ffc81a26,inset 0 0 0 1px #ffc81a26}
+body.vU7_3 .k.or{background:linear-gradient(#ff7a1aa0,#ff7a1aa0) left top/26px 2px no-repeat,linear-gradient(#ff7a1aa0,#ff7a1aa0) left top/2px 26px no-repeat,linear-gradient(#ff7a1aa0,#ff7a1aa0) right top/26px 2px no-repeat,linear-gradient(#ff7a1aa0,#ff7a1aa0) right top/2px 26px no-repeat,linear-gradient(#ff7a1aa0,#ff7a1aa0) left bottom/26px 2px no-repeat,linear-gradient(#ff7a1aa0,#ff7a1aa0) left bottom/2px 26px no-repeat,linear-gradient(#ff7a1aa0,#ff7a1aa0) right bottom/26px 2px no-repeat,linear-gradient(#ff7a1aa0,#ff7a1aa0) right bottom/2px 26px no-repeat,linear-gradient(90deg,#ff7a1a00,#ff7a1acc,#ff7a1a00) bottom/100% 3px no-repeat,radial-gradient(200px 110px at 0% 0%,#ff7a1a99,#ff7a1a00 70%),linear-gradient(115deg,transparent 0 38%,#ffffff1a 40% 46%,transparent 48%),linear-gradient(100deg,#ff7a1a50,#ff7a1a14 55%,#ff7a1a06);box-shadow:0 0 28px #ff7a1a26,inset 0 0 0 1px #ff7a1a26}
+/* ===== รอบ 12: จัดระเบียบ ===== */
+.kp{height:138px!important}
+.k img{width:128px!important;height:112px!important}
+.kp>:nth-child(1) img{width:168px!important;height:124px!important}
+.main{height:calc(var(--H,1000px) - 24px - 108px - 138px - 20px)!important;overflow:hidden!important}
+.rc,.lc{min-height:0!important}
+.rc .g1,.rc .g2{min-height:0!important}
+.rc .g1>.c,.rc .g2>.c,.rc .g1>div{min-height:0!important}
+.lc .s1,.lc .s2{min-height:0!important}
+/* ส่วนหัวขวา: ลดขนาดตัวอักษรลง ~10% */
+.hint{font-size:17px!important}.hint svg{width:19px;height:19px}
+.dt .lbl small{font-size:19px!important}.dt .lbl em{font-size:21px!important}
+.dt .cal b{font-size:64px!important}.dt .cal span{font-size:35px!important}
+.dt .dnav{width:50px!important;height:68px!important;font-size:38px!important}
+.dt .dsave{height:68px!important;width:68px!important}
+/* ลดความหนาตัวอักษร */
+.ttl h1,.c h3,.k .big,.dt .cal b,.dt .cal span,.k .tx b{font-weight:600!important}
+[style*="font-weight:800"],[style*="font-weight:700"]{font-weight:600!important}
+.up,.dn{font-weight:600}
+/* ตารางเชื้อเพลิง: บีบแถวให้พอดีกับฟอนต์จริง */
+.rc .g2>.c:nth-child(4) table td,.rc .g2>.c:nth-child(4) table th{padding-top:2.2px!important;padding-bottom:2.2px!important;line-height:1.12!important}
+.rc .g2>.c:nth-child(4) table{font-size:12px!important}
+.rc .g2>.c:nth-child(4) table td,.rc .g2>.c:nth-child(4) table th{padding-top:1.1px!important;padding-bottom:1.1px!important}
+.rc .g2>.c:nth-child(4) img{height:34px!important;width:auto!important}
+.rc .g2>.c:nth-child(4){padding-top:8px!important;padding-bottom:6px!important}
+.rc .g2>.c:nth-child(4) h3{margin-bottom:0!important}
+body.rm .rc .g2>.c:nth-child(4) table td,body.rm .rc .g2>.c:nth-child(4) table th{padding-top:1.1px!important;padding-bottom:1.1px!important}
+body.rm .rc .g2>.c:nth-child(4) table{font-size:12px!important}
