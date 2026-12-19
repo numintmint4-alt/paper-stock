@@ -707,3 +707,25 @@ html body .fu tr.fic td{vertical-align:bottom!important}
 .wst>.wli{flex:1 1 0!important;justify-content:space-evenly}
 .wst>hr.wl{margin:2px 0}
 .wst>h3,.idl>h3{flex:none!important}
+/* ---------- รอบ 28 ---------- */
+.rc .g1{flex:0 0 var(--g1h,321px)!important;height:var(--g1h,321px)!important}
+.rc .g2{flex:1 1 0!important}
+html body.vU7_3 .rc .g2{grid-template-columns:calc(100% - 1102px) 250px 265px 1fr!important}
+.fu tr.fh th small{display:block;font-size:10px;font-weight:400;color:#cfe0ff;line-height:1}
+.cvr b small,.wr b small{font-size:11px;font-weight:400;color:#a9c4f0}
+.fu .fi,html body .fu .fi{height:62px!important}
+html body .fu table td{font-size:13px!important}
+html body .rc .g2 .fu table td,html body .rc .g2 .fu table th{padding-top:1.6px!important;padding-bottom:1.6px!important}
+html body.rm .rc .g2 .fu table td,html body.rm .rc .g2 .fu table th{padding-top:1.9px!important;padding-bottom:1.9px!important}
+/* บีบการ์ดแถวกลางให้พอดีความสูงใหม่ */
+.rwk{padding-top:6px!important;padding-bottom:5px!important}
+.rwk .cvh img{height:34px!important}
+.rwk .rwo{padding:1px 7px!important}.rwk .rwo>div b{font-size:16px!important}
+.rwk .rwc{gap:3px!important}
+.rwk>.rwg{max-height:20px;font-size:13px!important}.rwg .bar{height:6px!important}
+.rwk>small{font-size:13.5px!important;margin-top:2px!important}
+.rwk .sec{font-size:15px!important}.rwk .dash{margin:1px 0!important}
+html body .sk .skc{gap:4px}html body .sk .skc .chip{padding:2px 10px}.sk .skc .chip b{font-size:18px}
+html body .sk .skn b{font-size:28px!important;line-height:1}html body .sk .skn small{line-height:1.05}
+.sk .skr{line-height:1.05}.sk .skr b{font-size:16px}.sk h3{margin-bottom:2px!important}
+html body .dn1 .row{padding:0!important;line-height:1.1!important}
