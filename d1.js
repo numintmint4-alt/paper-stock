@@ -241,19 +241,14 @@
       <div class="skrs">${rw('ม้วนเต็ม', st.full, 'cy', '#2fb3ff')}${rw('ม้วนเศษ', st.scrap, 'or', '#ffb62e')}${rw('ม้วนรอกรอ', st.wait, 'gy', '#dfe6f3')}</div></div>`;
   }
   function chartCard(sm) {
-    const n = lastDay(S.year, S.month), selD = Number(S.day.slice(8, 10)), I = sm.rl.iR, P = sm.rl.pR;
+    const n = lastDay(S.year, S.month), selD = Number(S.day.slice(8, 10)), I = sm.rl.iKg, P = sm.rl.pKg;
     let mx = 1, si = 0, sp = 0; for (let d = 1; d <= n; d++) { mx = Math.max(mx, I[d] || 0, P[d] || 0); si += I[d] || 0; sp += P[d] || 0; }
-    mx *= 1.12;
-    let cols = '', pts = [];
-    for (let d = 1; d <= n; d++) {
-      const a = I[d] || 0, b = P[d] || 0;
-      cols += `<div class="rcc">${a > 0 ? `<i class="ri" style="height:${a / mx * 100}%"><span>${fmt(Math.round(a))}</span></i>` : ''}${b > 0 ? `<em class="rp" style="bottom:${b / mx * 100}%"><u>${fmt(Math.round(b))}</u></em>` : ''}<span class="rd2${d === selD ? ' sel' : ''}">${d}</span></div>`;
-      if (b > 0) pts.push([(d - .5) / n * 100, 100 - b / mx * 100]);
-    }
-    const line = pts.length > 1 ? `<svg class="rln" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ')}" fill="none" stroke="#ff8a2a" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>` : '';
-    const sum = `<div class="dsum" style="color:#7dff9a;border-color:#27d86a88;background:#27d86a14">รวมเดือน เบิกใช้ <b>${fmt(Math.round(si))}</b> · ผลิต <b>${fmt(Math.round(sp))}</b> Roll</div>`;
-    return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ม้วน เทียบ ผลิต (Roll) ${TH_FULL[S.month - 1]} ปี ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้ (Roll)</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต (Roll)</span></div>
-      <div class="rch" id="ch">${line}${cols}</div></div>`;
+    let cols = '';
+    const bar = (v, c) => v > 0 ? `<div class="kb"><span>${fmt(Math.round(v))}</span><i class="${c}" style="height:calc((100% - 48px) * ${(v / mx).toFixed(4)})"></i></div>` : '';
+    for (let d = 1; d <= n; d++) cols += `<div class="rcc">${bar(I[d] || 0, 'kbi')}${bar(P[d] || 0, 'kbp')}<span class="rd2${d === selD ? ' sel' : ''}">${d}</span></div>`;
+    const sum = `<div class="dsum" style="color:#7dff9a;border-color:#27d86a88;background:#27d86a14">รวมเดือน เบิกใช้ <b>${fmt(Math.round(si))}</b> · ผลิต <b>${fmt(Math.round(sp))}</b> Kg.</div>`;
+    return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ เทียบ ผลิต (Kg.) ${TH_FULL[S.month - 1]} ปี ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้ (Kg.)</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต (Kg.)</span></div>
+      <div class="rch kch" id="ch">${cols}</div></div>`;
   }
   function downCard(sm) {
     const rows = ['C1', 'C2', 'C3'].map(c => {
@@ -282,13 +277,11 @@
       <div class="wmo"><small>รวมทั้งเดือน</small><div><b>${OK(w.monTot)}</b> <small>Kg</small>${pm == null ? '' : ' <span>' + fmt(pm, 2) + '%</span>'}</div></div></div>`;
   }
   function convCard(sm) {
-    const r = sm.roll, pc = (full, feed) => full > 0 ? feed / full * 100 : 0, bar = p => `<div class="cbr"><i style="height:${100 - Math.min(100, p)}%;background:#dfe6f3"></i><i style="height:${Math.min(100, p)}%;background:#a47bff"></i></div>`;
-    const top = (t, full, feed) => { const p = pc(full, feed); return `<div><div class="sec">${t}</div><b class="pu cbp">${full > 0 ? fmt(p, 2) + '%' : '-'}</b><small>ผ่านราง</small></div>`; };
-    const lst = (full, feed) => { const non = Math.max(0, full - feed); return `<div class="cbl"><div><span>ม้วนเต็ม</span><b>${OK(full)} <small>Roll</small></b></div><div><span class="pu">ผ่านราง</span><b class="pu">${OK(feed)} <small>Roll</small></b></div><div><span class="gy">ไม่ผ่านราง</span><b class="gy">${OK(non)} <small>Roll</small></b></div></div>`; };
-    return `<div class="c cv"><div class="cvh"><h3>ลำเลียงราง<br><small>Conveyer เพื่อการผลิต</small></h3><img src="img/d1_conv.png" alt=""></div>
-      <div class="cb2">${top('วันนี้', r.dayFull, r.dayFeed)}${top('รวมทั้งเดือน', r.monFull, r.monFeed)}</div>
-      <div class="cbb">${bar(pc(r.dayFull, r.dayFeed))}${bar(pc(r.monFull, r.monFeed))}</div>
-      <div class="cb2">${lst(r.dayFull, r.dayFeed)}${lst(r.monFull, r.monFeed)}</div></div>`;
+    const r = sm.roll;
+    const gg = (t, full, feed) => { const p = full > 0 ? feed / full * 100 : 0, pp = Math.min(p, 100) / 100, x = 70 - 52 * Math.cos(Math.PI * pp), y = 70 - 52 * Math.sin(Math.PI * pp), non = Math.max(0, full - feed);
+      return `<div class="gg"><div class="sec">${t}</div><svg viewBox="0 0 140 82"><path d="M18 70 A52 52 0 0 1 122 70" stroke="#16346f" stroke-width="12" fill="none" stroke-linecap="round"/>${pp > 0 ? `<path d="M18 70 A52 52 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" stroke="#a47bff" stroke-width="12" fill="none" stroke-linecap="round"/>` : ''}<text x="70" y="68" text-anchor="middle" fill="#cdbcff" font-size="${full > 0 ? 21 : 22}" font-weight="600">${full > 0 ? fmt(p, 2) + '%' : '-'}</text></svg>
+        <div class="ggl"><span>เต็ม <b>${OK(full)}</b></span><span class="pu">ผ่านราง <b>${OK(feed)}</b></span><span class="gy">ไม่ผ่านราง <b>${OK(non)}</b></span></div></div>`; };
+    return `<div class="c cv"><div class="cvh"><h3>ลำเลียงราง<br><small>Conveyer เพื่อการผลิต</small></h3><img src="img/d1_conv.png" alt=""></div>${gg('วันนี้', r.dayFull, r.dayFeed)}<hr class="wl">${gg('รวมทั้งเดือน', r.monFull, r.monFeed)}<div class="ggu">หน่วย: Roll</div></div>`;
   }
   function recvCard(sm) {
     const rc = sm.rc, sum = o => Object.values(o).reduce((a, x) => ({ n: a.n + x.n, kg: a.kg + x.kg }), { n: 0, kg: 0 });
@@ -324,15 +317,17 @@
     const gb = keys.map(k => { const v = rw.gMon[k] || 0; return `<div class="rwg"><span>${k}</span><div class="bar"><i class="bc" style="width:${v / mx * 100}%"></i></div><b>${v ? fmt(v) : '-'}</b></div>`; }).join('');
     return `<div class="c rwk"><div class="cvh"><h3>เบิกรอกรอ<br>– รับจากกรอ</h3><img src="img/d1_rewind.png" alt=""></div>${sec('วันนี้', rw.day)}<hr class="dash">${sec('รวมทั้งเดือน', rw.mon)}<div class="sp"></div><small>เบิกรอกรอ แยกเกรด (เดือนนี้)</small>${gb}</div>`;
   }
-  const FU = { D: 'L', B: 'L', G: 'Kg.' };   // หน่วยเชื้อเพลิง: ดีเซล/เบนซิน = ลิตร, แก๊ส = กก. (ยังไม่ยืนยัน)
+  const FU = { D: 'L', B: 'L', G: 'Tank' };   // หน่วยเชื้อเพลิง: ดีเซล/เบนซิน = ลิตร, แก๊ส = กก. (ยังไม่ยืนยัน)
   function fuelCard(sm) {
     const f = sm.fuel, forks = (S.forks || []).slice(), numOf = n => { const m = String(n).match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9; };
     forks.sort((a, b) => numOf(a.name) - numOf(b.name) || String(a.name).localeCompare(String(b.name)));
     const T = { dD: 0, dM: 0, bD: 0, bM: 0, gD: 0, gM: 0 };
     const nm = n => { n = String(n); const i = n.lastIndexOf('-'); return i > 0 ? `#${esc(n.slice(i + 1).trim())} - ${esc(n.slice(0, i).trim())}` : esc(n); };
+    const MX = { D: 1, B: 1, G: 1 }; forks.forEach(x => { const g = fuelGroup(x.fuel); MX[g] = Math.max(MX[g], f.mon['f' + x.id] || 0); });
+    const mb = (v, g, c) => `<div class="fb"><i style="width:${v / MX[g] * 100}%;background:${c}"></i><span>${OK(v)}</span></div>`;
     const rows = forks.map(x => { const k = 'f' + x.id, d = f.day[k] || 0, m = f.mon[k] || 0, g = fuelGroup(x.fuel), c = [0, 0, 0, 0, 0, 0];
       if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = d; c[3] = m; T.bD += d; T.bM += m; } else { c[4] = d; c[5] = m; T.gD += d; T.gM += m; }
-      return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td>${OK(c[3])}</td><td class="gn">${OK(c[4])}</td><td class="gn">${OK(c[5])}</td></tr>`; }).join('');
+      return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td>${c[1] ? mb(c[1], 'D', '#27d86a44') : '-'}</td><td>${OK(c[2])}</td><td>${c[3] ? mb(c[3], 'B', '#ff5a5a44') : '-'}</td><td class="gn">${OK(c[4])}</td><td>${c[5] ? mb(c[5], 'G', '#35c4ff55') : '-'}</td></tr>`; }).join('');
     const tot = `<tr class="tt"><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bD)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
     const fi = (x0, x1) => { const sc = 58 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 58px no-repeat"></i>`; };
     return `<div class="c fu">
@@ -485,7 +480,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=19"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=21"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
