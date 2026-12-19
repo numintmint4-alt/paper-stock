@@ -223,8 +223,8 @@
   }
   function kpRow(sm) {
     const { mon, dd, roll } = sm;
-    const mc = (c, cls, img) => `<div class="c k ${cls}"><img src="d1_${img}.png" alt=""><div class="tx">เครื่องลูกฟูก : ${c.toLowerCase()}<div class="big">${kgTxt(dd[c])} <small>Kg.</small></div><div style="margin-top:6px">ยอดเบิกผลิตรวมทั้งเดือน<br><b style="font-size:21px">${kgTxt(mon[c])}</b> <small>Kg.</small></div></div></div>`;
-    return `<div class="kp"><div class="c k p"><img src="d1_machine.png" style="width:230px;height:170px" alt=""><div class="tx">ยอดเบิกผลิต<div class="big">${kgTxt(dd.total)} <small>Kg.</small></div><div style="margin-top:6px">ยอดเบิกผลิตรวมทั้งเดือน<br><b style="font-size:21px">${kgTxt(mon.total)}</b> <small>Kg.</small></div></div></div>
+    const mc = (c, cls, img) => `<div class="c k ${cls}"><img src="img/d1_${img}.png" alt=""><div class="tx">เครื่องลูกฟูก : ${c.toLowerCase()}<div class="big">${kgTxt(dd[c])} <small>Kg.</small></div><div style="margin-top:6px">ยอดเบิกผลิตรวมทั้งเดือน<br><b style="font-size:21px">${kgTxt(mon[c])}</b> <small>Kg.</small></div></div></div>`;
+    return `<div class="kp"><div class="c k p"><img src="img/d1_machine.png" style="width:230px;height:170px" alt=""><div class="tx">ยอดเบิกผลิต<div class="big">${kgTxt(dd.total)} <small>Kg.</small></div><div style="margin-top:6px">ยอดเบิกผลิตรวมทั้งเดือน<br><b style="font-size:21px">${kgTxt(mon.total)}</b> <small>Kg.</small></div></div></div>
       ${mc('C1', 'gr', 'c1')}${mc('C2', 'bl', 'c2')}${mc('C3', 'ye', 'c3')}
       <div class="c k or"><h4>ยอดเบิกกระดาษ (จำนวนม้วน)</h4><div style="display:flex;justify-content:space-around;align-items:baseline"><span>ม้วนเต็ม <b style="font-size:32px;font-style:italic">${OK(roll.dayFull)}</b> <small>Roll</small></span><span>ม้วนเศษ <b style="font-size:32px;font-style:italic">${OK(roll.dayPart)}</b> <small>Roll</small></span></div>
       <div style="border-top:1px dashed #fff6;margin-top:4px;padding-top:2px;display:flex;justify-content:space-around;align-items:baseline"><span>รวมทั้งเดือน ม้วนเต็ม <b style="font-size:21px">${OK(roll.monFull)}</b> <small>Roll</small></span><span>ม้วนเศษ <b style="font-size:21px">${OK(roll.monPart)}</b> <small>Roll</small></span></div></div></div>`;
@@ -282,7 +282,7 @@
     const r = sm.roll, blk = (full, feed) => { const non = Math.max(0, full - feed), pp = full > 0 ? feed / full * 100 : 0, np = full > 0 ? non / full * 100 : 0;
       return `<div class="row"><span>ยอดเบิกม้วนเต็ม</span><b>${fmt(full)} ม้วน</b></div><div class="row"><span>ผ่านราง</span><b class="pu">${fmt(feed)} ม้วน</b></div><div class="row"><span>ไม่ผ่านราง</span><b>${fmt(non)} ม้วน</b></div>
       <div class="bar" style="margin:8px 0 2px"><i style="width:${pp}%;background:#8a63f0"></i><i style="width:${np}%;background:#d9ccff"></i></div>${full > 0 ? `<div style="display:flex;justify-content:space-between;font-size:11px"><i class="pu">ผ่านราง, ${fmt(pp, 2)}%</i><i>ไม่ผ่านราง, ${fmt(np, 2)}%</i></div>` : ''}`; };
-    return `<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><h3>ลำเลียงราง<br><small style="font-size:12px">Conveyer เพื่อการผลิต</small></h3><img src="d1_conv.png" style="height:56px" alt=""></div>${blk(r.dayFull, r.dayFeed)}<h3 style="margin-top:10px;font-size:16px">รวมทั้งเดือน</h3>${blk(r.monFull, r.monFeed)}</div>`;
+    return `<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><h3>ลำเลียงราง<br><small style="font-size:12px">Conveyer เพื่อการผลิต</small></h3><img src="img/d1_conv.png" style="height:56px" alt=""></div>${blk(r.dayFull, r.dayFeed)}<h3 style="margin-top:10px;font-size:16px">รวมทั้งเดือน</h3>${blk(r.monFull, r.monFeed)}</div>`;
   }
   function recvCard(sm) {
     const rc = sm.rc, sum = o => Object.values(o).reduce((a, x) => ({ n: a.n + x.n, kg: a.kg + x.kg }), { n: 0, kg: 0 });
@@ -292,7 +292,7 @@
     const rowM = k => { const o = rc.mon[k] || z, c = SUPS[k][2]; return `<div class="row"><span class="${c}">${SUPS[k][0]}</span><b class="${c}">${o.n ? fmt(o.n) : '-'} Roll</b><b class="${c}">${o.kg ? fmt(o.kg) : '-'} Kg.</b></div>`; };
     const bar = (o, t) => `<div class="bar" style="margin-top:6px">${keys.map(k => `<i style="width:${t > 0 ? (o[k] || z).kg / t * 100 : 0}%;background:${SUPS[k][3]}"></i>`).join('')}</div>`;
     const pcs = (o, t) => `<div style="display:flex;justify-content:space-between;font-size:11px">${keys.map(k => `<span class="${SUPS[k][2]}">${t > 0 ? fmt((o[k] || z).kg / t * 100, 2) : '0.00'}%</span>`).join('')}</div>`;
-    return `<div class="c s2"><div style="display:flex;justify-content:space-between;align-items:center"><h3>ยอดรับกระดาษเข้าคลัง</h3><img src="d1_target.png" style="height:44px" alt=""></div>
+    return `<div class="c s2"><div style="display:flex;justify-content:space-between;align-items:center"><h3>ยอดรับกระดาษเข้าคลัง</h3><img src="img/d1_target.png" style="height:44px" alt=""></div>
       <div style="font-size:13px">ณ วันที่ ${dayTxt(S.day)} <b style="font-size:22px">${dt.n ? fmt(dt.n) : '-'}</b> Roll</div>${keys.map(rowD).join('')}${bar(rc.day, dt.kg)}${pcs(rc.day, dt.kg)}
       <div style="font-size:13px;margin-top:10px">รวมทั้งเดือน <b style="font-size:22px">${mt.n ? fmt(mt.n) : '-'}</b> Roll</div>${keys.map(rowM).join('')}${bar(rc.mon, mt.kg)}</div>`;
   }
@@ -303,7 +303,7 @@
       return `<div class="wtw"><table style="color:${c}"><tr><th>Grade</th><th>GSM</th><th>เลขม้วน</th><th>นน.</th><th>ชั่งจริง</th><th>ต่าง</th></tr>${rows.map(r => { const d = r.sys != null ? r.real - r.sys : null;
         return `<tr><td>${esc(r.g || '-')}</td><td>${r.z != null ? r.z : '-'}</td><td>${esc(r.sn)}</td><td>${r.sys != null ? fmt(r.sys) : '-'}</td><td>${fmt(r.real)}</td><td>${d == null || d === 0 ? '-' : (d > 0 ? '' : '') + fmt(d)}</td></tr>`; }).join('')}</table></div>`; };
     return `<div class="c" style="padding:10px"><h3 style="text-align:center;font-size:19px">สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า</h3><div style="display:flex;gap:14px"><div style="flex:1;min-width:0"><div class="gn" style="text-align:center;font-weight:800;margin:4px 0 2px">มหาชัย คราฟท์ เปเปอร์</div>${tb('MKP', '#7dff9a')}</div>
-      <div style="flex:1;min-width:0"><div class="or2" style="text-align:center;font-weight:800;margin:4px 0 2px">เอลีท คราฟท์ เปเปอร์</div>${tb('EKP', '#ffd36a')}</div></div><img src="d1_fork.png" style="position:absolute;right:10px;bottom:8px;height:72px" alt=""></div>`;
+      <div style="flex:1;min-width:0"><div class="or2" style="text-align:center;font-weight:800;margin:4px 0 2px">เอลีท คราฟท์ เปเปอร์</div>${tb('EKP', '#ffd36a')}</div></div><img src="img/d1_fork.png" style="position:absolute;right:10px;bottom:8px;height:72px" alt=""></div>`;
   }
   function scrapCard(sm) {
     const sc = sm.sc, z = { t: 0, bd: 0, kg: 0 }, sum = o => Object.values(o).reduce((a, x) => ({ t: a.t + x.t, bd: a.bd + x.bd, kg: a.kg + x.kg }), { ...z });
@@ -316,7 +316,7 @@
   function rewindCard(sm) {
     const rw = sm.rw, keys = ['CA', 'KA', 'KI', 'KK', 'KW'], mx = Math.max(1, ...keys.map(k => rw.gMon[k] || 0)), HB = 46;
     const bars = keys.map(k => { const v = rw.gMon[k] || 0; return `<div style="text-align:center;font-size:11px">${v ? fmt(v) : '-'}<i style="display:block;width:16px;height:${Math.max(v ? 4 : 1, v / mx * HB)}px;background:linear-gradient(#1e90ff,#0a3b9a);margin:auto"></i>${k}</div>`; }).join('');
-    return `<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><h3>เบิกรอกรอ<br>– รับจากกรอ</h3><img src="d1_rewind.png" style="height:52px" alt=""></div>
+    return `<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><h3>เบิกรอกรอ<br>– รับจากกรอ</h3><img src="img/d1_rewind.png" style="height:52px" alt=""></div>
       <table><tr><th></th><th>เบิกรอกรอ</th><th>รับจากกรอ</th></tr><tr><td style="text-align:left">จำนวน (Roll)</td><td>${OK(rw.day.outN)}</td><td>${OK(rw.day.inN)}</td></tr><tr><td style="text-align:left">น้ำหนัก (kg.)</td><td>${OK(rw.day.outW)}</td><td>${OK(rw.day.inW)}</td></tr></table>
       <h3 style="margin-top:8px;font-size:16px">รวมทั้งเดือน</h3><table><tr><td style="text-align:left">จำนวน (Roll)</td><td class="cy"><b>${OK(rw.mon.outN)}</b></td><td class="cy"><b>${OK(rw.mon.inN)}</b></td></tr><tr><td style="text-align:left">น้ำหนัก (kg.)</td><td class="cy"><b>${OK(rw.mon.outW)}</b></td><td class="cy"><b>${OK(rw.mon.inW)}</b></td></tr></table>
       <div style="display:flex;gap:18px;align-items:flex-end;height:78px;margin-top:8px;justify-content:space-around">${bars}</div></div>`;
@@ -330,7 +330,7 @@
       if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = m; T.bM += m; } else { c[3] = d; c[4] = m; T.gD += d; T.gM += m; }
       return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td class="gn">${OK(c[3])}</td><td class="gn">${OK(c[4])}</td></tr>`; }).join('');
     const tot = `<tr><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
-    return `<div class="c"><div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><h3 style="flex:1">เชื้อเพลิง<br><small style="font-size:11px;font-weight:400;opacity:.8">ด. = รวมทั้งเดือน</small></h3><img src="d1_fuel.png" style="height:44px" alt=""></div>
+    return `<div class="c"><div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><h3 style="flex:1">เชื้อเพลิง<br><small style="font-size:11px;font-weight:400;opacity:.8">ด. = รวมทั้งเดือน</small></h3><img src="img/d1_fuel.png" style="height:44px" alt=""></div>
       <table style="font-size:11px"><tr><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
   }
   function page(sm, st) {
