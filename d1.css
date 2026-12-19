@@ -581,3 +581,27 @@ html body.vN2.vT3.bgA .main .wst.c.c h3{white-space:normal!important;line-height
 body.bgA .top{background:linear-gradient(90deg,#ffa21af0,#ff9410e6 470px,#ff8a0088 640px,#0a3a9a99 860px,#0a2a7a22)!important}
 .ttl small.tag{background:linear-gradient(90deg,#0f3fd0,#2f8cff)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
 .ttl small.sub{color:#1a56e8!important}
+/* ---------- รอบ 19 ---------- */
+.ttl small.sub{font-weight:700!important}.ttl small.sub .hint2{font-weight:500!important;flex:none}
+.ttl small.sub{flex-wrap:nowrap!important;white-space:nowrap!important}
+/* น้ำหนักสูญเสีย แบบ A */
+.col2>.wst{flex:9 1 0!important}.col2>.idl{flex:10 1 0!important}
+.wst{justify-content:space-between}
+.wst .wsn{display:flex;align-items:baseline;gap:6px}.wst .wsn b{font-size:30px!important}.wst .wsn small{font-size:12px}.wst .wsn em{font-style:normal;font-size:13px;color:#a9c4f0;margin-left:6px}
+.wst .wsc{flex:none!important;margin:0!important}.wst .wsc b{font-size:17px}
+/* เบิกรอกรอ / ลำเลียงราง / ส่งเศษอัด ให้เต็มกรอบ */
+.rwk,.cv,.sc{justify-content:space-between!important}
+.rwk .sec,.cv .sec{font-size:16px!important}
+.rwo b{font-size:20px!important}.rwo>small{font-size:14px!important}.rwo span{font-size:13px!important}.rwo{padding:3px 9px!important}
+.rwk>small{font-size:13.5px!important;font-weight:600;color:#fff!important}
+.rwg{font-size:14px!important;margin-top:0!important;grid-template-columns:28px 1fr 46px!important}.rwg .bar{height:8px!important}
+.cvp b{font-size:30px!important}.cvp span{font-size:14px!important}.cvr{font-size:15px!important}.cvr b{font-size:16px!important}
+.sc .scl{font-size:14px!important;white-space:normal}.sc .scl b{font-size:19px!important}.sc>small{font-size:14px!important}
+.sc .don.rn span{width:76px!important;height:76px!important;font-size:15px!important}.sc .scr .don{width:98px!important;height:98px!important}
+.sct{font-size:15px!important}.sct b{font-size:30px!important}.sct span{font-size:14px!important}
+/* ไอคอนเชื้อเพลิง ใหญ่ขึ้น */
+.fu .fi,html body .fu .fi{height:58px!important}
+.wst .wsn em{margin-left:2px}.wst .wsn b{font-size:28px!important}
+.rwo{padding:2px 9px!important}.rwo b{font-size:19px!important}.rwg{font-size:13px!important}.rwg .bar{height:7px!important}
+.rwk .sec{font-size:15px!important;margin-top:0!important}.rwk .dash{margin:2px 0!important}
+.fu .fi,html body .fu .fi{height:60px!important}
