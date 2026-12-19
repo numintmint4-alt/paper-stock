@@ -386,3 +386,20 @@ body.vU7_3 .k.or{background:linear-gradient(#ff7a1aa0,#ff7a1aa0) left top/26px 2
 .rc .g2>.c:nth-child(4) h3{margin-bottom:0!important}
 body.rm .rc .g2>.c:nth-child(4) table td,body.rm .rc .g2>.c:nth-child(4) table th{padding-top:1.1px!important;padding-bottom:1.1px!important}
 body.rm .rc .g2>.c:nth-child(4) table{font-size:12px!important}
+/* ===== รอบ 13 ===== */
+.ttl>div{display:grid!important;grid-template-columns:auto auto;column-gap:14px;align-items:baseline;justify-content:start}
+.ttl small.tag{grid-column:1;grid-row:1;font-size:26px!important;letter-spacing:5px!important;font-weight:600!important;white-space:nowrap}
+.ttl small.tag::after{content:" :";letter-spacing:0;margin-left:6px}
+.ttl h1{grid-column:2;grid-row:1;white-space:nowrap;margin:0}
+.ttl small.sub{grid-column:1 / 3;grid-row:2}
+.ttl .mk{height:76px!important}
+.hint{font-size:15px!important}.hint svg{width:17px;height:17px}
+/* ป้ายกำกับการ์ดบนสุด ให้ขนาดเท่ากันทุกใบ = 17px */
+.kp .k .tx,.kp .k.or,.kp .k.or span,.kp .k.or div{font-size:17px!important}
+.kp .k.or h4{font-size:17px!important;font-weight:600!important}
+.kp .k .big small,.kp .k .tx small,.kp .k.or small{font-size:17px!important}
+.kp .k .big{font-size:32px!important}
+.kp .k .tx b{font-size:22px!important}
+.kp .k.or b{font-size:32px!important}
+.kp .k.or div:nth-of-type(2) b,.kp .k.or span b{}
+.kp .k.or div:last-child b,.kp .k.or div+div b{font-size:22px!important}
