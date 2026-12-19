@@ -23,7 +23,6 @@
 <link rel="stylesheet" href="theme3.css">
 <link rel="stylesheet" href="tables.css">
 <link rel="stylesheet" href="dashboard.css">
-<link rel="stylesheet" href="wdash.css">
 <link rel="stylesheet" href="weekly.css">
 <link rel="stylesheet" href="fifo.css">
 <link rel="stylesheet" href="idle.css">
@@ -117,25 +116,6 @@
     <div id="tab-weekly" class="hidden"></div>
     <div id="tab-d1" class="hidden"></div>
 
-    <div id="tab-wdash" class="hidden">
-      <div class="wd-sticky">
-      <section class="wd-hero">
-        <span class="wd-tag"><i></i><span id="wdUpdated">กำลังโหลดข้อมูล…</span></span>
-        <h1>Dashboard : <span>Paper Roll Stock Management</span></h1>
-        <div class="wd-daybar" id="wdDayBar"></div>
-        <div class="wd-btns"><button type="button" id="wdRefresh">⟳ รีเฟรช</button><button type="button" id="wdImg">Export รูป</button></div>
-      </section>
-      <div class="wd-filt">
-        <span class="wd-seg"><button type="button" class="on" id="wdModeM">รายเดือน</button><button type="button" id="wdModeY">รายปี</button></span>
-        <select id="wdYear" title="ปี"></select>
-        <select id="wdMonthSel" class="wd-mf" title="เดือน"></select>
-        <span class="wd-dwrap wd-mf"><button type="button" id="wdDayBtn" class="wd-daybtn">ณ วันที่</button><div id="wdCal" class="wd-cal hidden"></div></span>
-        <button type="button" id="wdPrev" class="wd-nv wd-mf" title="วันก่อนหน้า (ข้ามวันอาทิตย์)">‹</button><button type="button" id="wdNext" class="wd-nv wd-mf" title="วันถัดไป (ข้ามวันอาทิตย์)">›</button>
-        <span class="wd-mf wd-lab">ทางลัด:</span><button type="button" id="wdYest" class="wd-short wd-mf">เมื่อวาน</button><button type="button" id="wdLast" class="wd-short wd-mf">วันล่าสุดที่มีข้อมูล</button>
-      </div>
-      </div>
-      <div id="wdBody"><div class="wd-loading">⏳ กำลังโหลดข้อมูล…</div></div>
-    </div>
 
     <div id="tab-matrix" class="hidden">
       <div class="card">
@@ -1483,7 +1463,6 @@
 <script src="usage-check.js"></script>
 <script src="daily.js"></script>
 <script src="dashboard.js"></script>
-<script src="wdash.js"></script>
 <script src="weekly.js"></script>
 <script src="d1.js"></script>
 <script src="fifo.js"></script>
