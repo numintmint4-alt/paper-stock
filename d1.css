@@ -797,3 +797,23 @@ html body .fu tr.tt td{font-size:13px!important}
 body:not(.rm) .fb{height:13.5px!important;min-height:13.5px}body:not(.rm) .fb span{font-size:11.5px;line-height:1}
 html body:not(.rm) .fu table td{padding-top:0!important;padding-bottom:0!important}
 .fb:not(:has(i)){background:none}
+/* รอบ 34: เชื้อเพลิง แบบ B ตามต้นแบบ (วัน | เดือนมีแถบ) */
+.fu td.fdv{text-align:right!important;padding-right:4px!important;font-size:12.5px!important}
+.fu td.fmv{text-align:left!important;padding-left:2px!important}
+.fu th.fdh{text-align:right!important;padding-right:4px!important;font-size:11px!important;background:none!important}
+.fu th.fmh{text-align:left!important;padding-left:5px!important;font-size:11px!important;background:none!important}
+.fu tr:not(.fic):not(.fh) td{background:none!important}
+.fu tr.fh th{background:none!important;border-bottom:1px solid #35c4ff88!important}
+.fb{background:none!important;justify-content:flex-start!important;padding:0 0 0 3px!important;height:16px!important;min-height:16px}
+.fb i{opacity:.38!important;top:1px!important;bottom:1px!important;border-radius:2px!important}
+.fb span{font-weight:600!important;font-size:12.5px!important;color:#fff}.fb span.z{color:#8fa6cf;font-weight:400!important}
+.fu td.fmv.gn,.fu td.fmv.cy{font-weight:700;padding-left:5px!important}
+body:not(.rm) .fb{height:14px!important;min-height:14px}body:not(.rm) .fb span{font-size:11.5px!important}
+/* รอบ 35: ลำเลียงราง จัดแถวให้ตรงกับส่งเศษอัด */
+.fu th.fmh{text-transform:none!important}
+html body .cv .cvh+.gg{flex:none!important;height:116px}
+html body.rm .cv .cvh+.gg{height:208px}
+html body .cv hr.wl+.gg{flex:1 1 0!important}
+html body .cv hr.wl{margin:0!important;flex:none}
+html body .cv .cvh+.gg{height:135px;margin-top:-19px}
+html body.rm .cv .cvh+.gg{height:204px;margin-top:4px}
