@@ -217,7 +217,7 @@
 
   function hdr() {
     const [y, m, d] = S.day.split('-').map(Number), today = isoOf(new Date());
-    return `<div class="top"><div class="ttl"><i class="mk"></i><div><small class="tag">DASHBOARD</small><h1>PAPER ROLL <b>CONTROL</b></h1><small class="sub">ระบบรายงานและติดตามสถานะคลังม้วนกระดาษ<span class="hint2"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v10l2.6-2.2L14 17l2-1-2.4-5.2H17z"/></svg>คลิกที่ตัวเลขหรือการ์ดเพื่อดูที่มาของข้อมูล</span></small></div></div>
+    return `<div class="top"><div class="ttl"><i class="mk"></i><div><small class="tag">DASHBOARD</small><h1>PAPER ROLL <b>CONTROL</b></h1><small class="sub">ระบบรายงานและติดตามสถานะคลังม้วนกระดาษ<span class="hint2"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v10l2.6-2.2L14 17l2-1-2.4-5.2H17z"/></svg>คลิกที่ตัวเลขหรือการ์ดเพื่อดูที่มาของข้อมูล</span></small></div></div>
       <div class="dt"><div class="lbl"><small>ข้อมูล ณ วันที่</small><em>วัน${WDN[dowOf(S.day)]}</em></div><button type="button" class="dnav" data-s="-1" title="วันก่อนหน้า">‹</button>
         <div class="cal" id="d1Cal" title="คลิกเพื่อเลือกวันที่"><b>${d}</b><span>${TH_FULL[m - 1]} ${y + 543}</span></div>
         <button type="button" class="dnav" data-s="1" title="วันถัดไป">›</button>
@@ -266,11 +266,11 @@
       else v = '<b>-</b>';
       return `<div class="row"><span>เครื่องลูกฟูก : ${c.toLowerCase()}</span>${v}</div>`;
     }).join('');
-    return `<div class="c dn1"><h3 style="text-align:center">เวลาเลิกเครื่องลูกฟูก</h3>${rows}</div>`;
+    return `<div class="c dn1"><h3>เวลาเลิกเครื่องลูกฟูก</h3>${rows}</div>`;
   }
   function idleCard(sm) {
     const id = sm.idle, mp = id.monWork > 0 ? id.monWait / id.monWork * 100 : null;
-    return `<div class="c idl"><h3 style="text-align:center">เครื่องลูกฟูกจอดรอ</h3><div class="row"><span>เวลาทำงาน</span><b class="cy">${OK(id.dayWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b>${OK(id.dayWait)} นาที</b></div>
+    return `<div class="c idl"><h3>เครื่องลูกฟูกจอดรอ</h3><div class="row"><span>เวลาทำงาน</span><b class="cy">${OK(id.dayWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b>${OK(id.dayWait)} นาที</b></div>
       <div class="idt">เวลาสูญเสียรวม</div><div class="row"><span>เวลาทำงาน</span><b class="gn">${OK(id.monWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b class="gn">${OK(id.monWait)} นาที</b></div><div class="row"><span>เปอร์เซ็นการ</span><b class="gn">${mp == null ? '-' : fmt(mp, 2) + ' %'}</b></div></div>`;
   }
   function wasteCard(sm) {
@@ -447,6 +447,7 @@
       try { await d.fonts.ready; } catch (e) { /* ไม่รองรับ */ }
       await Promise.all([...d.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
       if (!w.html2canvas) await new Promise((ok, no) => { const s = d.createElement('script'); s.src = window.D1_H2C || H2C; s.onload = ok; s.onerror = () => no(new Error('โหลดตัวช่วยบันทึกรูปไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต)')); d.head.appendChild(s); });
+      const st2 = d.createElement('style'); st2.textContent = '.c{border:1px solid #6f9bff88!important;box-shadow:none!important}.c::before{box-shadow:none!important;opacity:.8!important}.ttl small.tag{background:none!important;-webkit-text-fill-color:#2a6df0!important;color:#2a6df0!important}'; d.head.appendChild(st2);
       flattenDonuts(d, w); flattenVertical(d, w); await new Promise(r => setTimeout(r, 150));
       const cv = await w.html2canvas(b, { backgroundColor: '#00266f', scale: 2, width: W, height: H, windowWidth: W, windowHeight: H, x: 0, y: 0, scrollX: 0, scrollY: 0, useCORS: true, logging: false });
       await new Promise(res => cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `PaperRollControl_${S.day}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); res(); }, 500); }, 'image/png'));
@@ -480,7 +481,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=10"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=12"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
