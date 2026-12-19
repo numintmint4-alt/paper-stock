@@ -1,570 +1,886 @@
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const pad = n => String(n).padStart(2, '0');
-  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
-  const fmt = (v, d = 0) => { v = num(v); if (d === 0 && S.yrFlag && !Number.isInteger(v) && Math.abs(v) < 100) d = 1; return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const isFSC = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
-  const machOf = v => { const m = /([123])/.exec(String(v || '')); return m ? 'C' + m[1] : null; };
-  const nowTxt = () => { const n = new Date(); return n.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + n.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); };
-  const dayTxt = iso => { if (iso === '0000-00-00') return 'ทั้งปี ' + (S.year + 543); const [y, m, d] = iso.split('-').map(Number); return `${d} ${TH_M[m - 1]} ${y + 543}`; };
-  const lastDay = (y, m) => new Date(y, m, 0).getDate();
-  const TH_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-  const WDN = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'], WDS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-  const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const dowOf = iso => new Date(iso + 'T00:00:00').getDay();
-  // วันเริ่มต้น = เมื่อวาน (ข้ามวันอาทิตย์)
-  function defDay() { const d = new Date(); d.setDate(d.getDate() - 1); while (d.getDay() === 0) d.setDate(d.getDate() - 1); return isoOf(d); }
-  const tonS = kg => fmt(kg / 1000, 3);
-  const sgnT = kg => (kg > 0 ? '+' : '') + tonS(kg);
-  async function ensureMaster() {
-    try { if (typeof masterCache === 'undefined' || !masterCache.length) await loadMaster(); } catch (e) { console.warn('[wdash] master', e); }
-    S.std = {}; try { masterCache.forEach(m => { S.std[m.item_code] = Number(m.std_weight_kg) || 0; }); } catch (e) { /* ไม่มี master */ }
+// ═══════════════════════════════════════════════════════════════
+//  บันทึกข้อมูลประจำวัน (คลังม้วนกระดาษ) — 9 หมวด
+//  ตารางรายเดือนแสดงอย่างเดียว → กดปุ่ม "กรอกข้อมูล" เปิดหน้าต่างกรอก
+//  ตารางสลับ: วันที่เป็นหัวคอลัมน์ รายการเป็นแถว / ไอคอน + ต่อท้ายวันที่ว่าง = กรอก / ไอคอนปากกาต่อท้ายวันที่ที่บันทึกแล้ว = แก้ไข
+//  สิทธิ์ "กรอก" = profiles.can_daily  สิทธิ์ "แก้ไข" = profiles.can_daily_edit (admin มีทั้งสอง) ตรวจที่ฐานข้อมูล
+//  อ่านจาก daily_log / daily_scrap_trips / daily_po_lines  เขียนผ่านฟังก์ชัน daily_save_day / daily_delete_day
+// ═══════════════════════════════════════════════════════════════
+const DL = { inited: false, ym: '', sec: 'hours', cache: null, emps: null, forks: null, items: null, itemsErr: false, grades: null, poList: [], msgT: 0 };
+const DL_BUYERS = ['MKP', 'EKP'];
+const DL_SUPS_DEFAULT = ['MKP', 'EKP', 'SCK', 'ICP', 'PJP', 'UTP'];
+let DL_SUPS = DL_SUPS_DEFAULT.slice();   // รายชื่อผู้ขายของ "เที่ยวรถรับม้วน" — โหลดจากผู้ขายที่เปิด PO ได้ (paper_suppliers) ใน dlLoadSups()
+const DL_TRUCKS = ['12 ล้อ', 'พ่วง', 'เทรลเลอร์'];
+const dlF = (k, l, type, g) => ({ k, l, type: type || 'num', g });
+const dlMany = (pre, arr, g, type) => arr.map(x => dlF(pre + x, x, type, g));
+const DL_SECS = [
+  { k: 'hours', t: 'ชั่วโมงทำงาน', kind: 'hours' },
+  { k: 'down', t: 'เวลาเลิกเครื่องลูกฟูก', kind: 'grid', totLabel: 'เฉลี่ย', fields: [dlF('C1', 'C1', 'time'), dlF('C2', 'C2', 'time'), dlF('C3', 'C3', 'time')], hint: 'พิมพ์เวลาเลิกแบบ 16.40 (= 16:40 น.) หรือพิมพ์ข้อความ เช่น "เครื่อง PM" / "ไม่ได้ผลิต" ช่อง "เฉลี่ย" คือเวลาเลิกเฉลี่ยของวันที่มีเวลา' },
+  { k: 'idle', t: 'จอดรอกระดาษ', kind: 'grid', fields: [dlF('work', 'เวลาทำงาน (นาที)'), dlF('wait', 'เวลาจอดรอ (นาที)'), dlF('mach', 'เครื่อง/กะ', 'text')],
+    calc: [{ l: '%', fn: g => g('work') > 0 ? (g('wait') / g('work') * 100).toFixed(2) + '%' : '' }] },
+  { k: 'waste', t: 'กระดาษเสีย', kind: 'grid', fields: [dlF('w13', '1-3 ชิ้น'), dlF('w4', '4 ชิ้นขึ้นไป'), dlF('cut', 'ขาดกรอ'), dlF('crack', 'รอยสั้นบูน'), dlF('core', 'โคนแกน'), dlF('inb', 'ขาเข้า'), dlF('corep', 'โคนแกนผลิต')] , hint: 'น้ำหนัก (กก.)' },
+  { k: 'conveyer', t: 'จำนวนม้วนป้อนราง', kind: 'grid',
+    fields: [...dlMany('full_', ['C1/1', 'C1/2', 'C2/1', 'C2/2'], 'ยอดเบิกม้วนเต็ม'), ...dlMany('part_', ['C1/1', 'C1/2', 'C2/1', 'C2/2'], 'ยอดเบิกม้วนเศษ'), ...dlMany('feed_', ['C1/1', 'C1/2', 'C2/1', 'C2/2'], 'ป้อนผ่านราง'), dlF('cnt', 'จำนวน', 'num', 'เครื่องนับ')],
+    calc: ['C1/1', 'C1/2', 'C2/1', 'C2/2'].map(m => ({ l: m, g: '% การใช้ราง', fn: g => g('full_' + m) > 0 ? (g('feed_' + m) / g('full_' + m) * 100).toFixed(2) + '%' : '' })),
+    hint: '% การใช้ราง = ป้อนผ่านราง ÷ ยอดเบิกม้วนเต็ม (คำนวณให้อัตโนมัติ)' },
+  { k: 'receive', t: 'เที่ยวรถรับม้วน', kind: 'grid', po: true, fields: [],
+    calc: [{ l: 'รวม', fn: g => { const t = DL_SUPS.reduce((a, s) => a + g(s), 0); return t ? dlFmtN(t) : ''; } }], hint: 'จำนวนเที่ยวรถ (คัน) แยกตามผู้ขาย' },
+  { k: 'weigh', t: 'สุ่มชั่งน้ำหนักรับม้วน', kind: 'weigh' },
+  { k: 'trips', t: 'ส่งเศษ', kind: 'trips' },
+  { k: 'rewind', t: 'เบิกกรอ-รับกรอ', kind: 'grid', fields: [dlF('out_n', 'ม้วน', 'num', 'เบิกกรอ'), dlF('out_w', 'น้ำหนัก (กก.)', 'num', 'เบิกกรอ'), dlF('in_n', 'ม้วน', 'num', 'รับกรอ'), dlF('in_w', 'น้ำหนัก (กก.)', 'num', 'รับกรอ')] },
+  { k: 'fuel', t: 'เชื้อเพลิง', kind: 'grid',
+    fields: [], hint: 'จำนวนลิตร รายชื่อรถมาจากบริหารจัดการคลัง › ทะเบียนรถโฟล์คลิฟท์' }
+];
+const DL_TH_M = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const DL_ERR = {
+  NO_PERMISSION: 'ไม่มีสิทธิ์กรอกข้อมูล', NO_EDIT_PERMISSION: 'ไม่มีสิทธิ์แก้ไขข้อมูลที่บันทึกแล้ว (ขอสิทธิ์แก้ไขจาก admin)', BAD_SECTION: 'ไม่รู้จักหมวดนี้'
+};
+
+const dlIc = {
+  prev: '<path d="M15 5l-7 7 7 7"/>', save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>', user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/>',
+  pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>'
+};
+function dlSvg(n, s) { s = s || 16; return `<svg class="dl-ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${dlIc[n]}</svg>`; }
+
+
+const DL_TAB_IC = {
+  hours: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  down: '<path d="M12 3v8"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/>',
+  idle: '<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
+  waste: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 12h6M9 16h4"/>',
+  conveyer: '<rect x="3" y="9" width="18" height="6" rx="3"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/>',
+  receive: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>',
+  weigh: '<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a2.8 2.8 0 0 0 5 0zM19 8l-2.5 6a2.8 2.8 0 0 0 5 0z"/>',
+  trips: '<path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8"/>',
+  rewind: '<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+  fuel: '<path d="M12 3c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 9.5 9 7 12 3z"/>'
+};
+const dlTabIc = k => `<svg class="dl-tic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${DL_TAB_IC[k] || ''}</svg>`;
+
+const dlPad = n => String(n).padStart(2, '0');
+const dlNum = v => { const n = Number(v); return isNaN(n) ? 0 : n; };
+function dlFmtN(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+const dlIsAdmin = () => typeof isAdmin === 'function' && isAdmin();
+const dlCanEdit = () => dlIsAdmin() || !!(currentProfile && (currentProfile.can_daily || currentProfile.can_daily_edit));   // กรอกวันที่ว่าง
+const dlCanModify = () => dlIsAdmin() || !!(currentProfile && currentProfile.can_daily_edit);                                  // แก้/ลบที่บันทึกแล้ว
+function dlThDate(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${Number(y) + 543}`; }
+function dlDaysIn(ym) { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); }
+function dlNowYm() { const d = new Date(); return `${d.getFullYear()}-${dlPad(d.getMonth() + 1)}`; }
+const dlSec = k => DL_SECS.find(s => s.k === k);
+const dlDays = () => [...Array(dlDaysIn(DL.ym))].map((_, i) => `${DL.ym}-${dlPad(i + 1)}`);
+
+function dlParseTime(s) {
+  s = String(s || '').trim();
+  if (!s) return { num: null, text: null };
+  const m = /^(\d{1,2})[.:](\d{1,2})$/.exec(s);
+  if (m && Number(m[2]) < 60) return { num: Number(m[1]) * 60 + Number(m[2]), text: null };
+  if (/^\d{1,2}$/.test(s)) return { num: Number(s) * 60, text: null };
+  return { num: null, text: s };
+}
+function dlTimeStr(r) { if (!r) return ''; if (r.value_text) return r.value_text; if (r.value_num == null) return ''; const n = Math.round(Number(r.value_num)); return `${dlPad(Math.floor(n / 60))}.${dlPad(n % 60)}`; }
+function dlClock(min) { min = Math.round(min) % 1440; return `${dlPad(Math.floor(min / 60))}.${dlPad(min % 60)}`; }
+function dlHm(min) { min = Math.round(min); return `${Math.floor(min / 60).toLocaleString('en-US')} ชม. ${min % 60} นาที`; }
+
+function dlMsg(t, bad) {
+  const el = $('dlMsg'); if (!el) return;
+  el.className = 'dl-msg ' + (bad ? 'bad' : 'ok'); el.textContent = t; el.style.display = t ? '' : 'none';
+  clearTimeout(DL.msgT); if (t && !bad) DL.msgT = setTimeout(() => { el.style.display = 'none'; }, 3500);
+}
+
+// ───────────────── โหลดข้อมูล ─────────────────
+async function dlLoadEmps() {
+  if (DL.emps) return DL.emps;
+  const { data, error } = await supabase.from('mg_employees').select('id, emp_code, full_name, status').order('emp_code');
+  if (error) throw error;
+  DL.emps = data || []; return DL.emps;
+}
+async function dlLoadForks() {
+  if (DL.forks) return DL.forks;
+  const { data, error } = await supabase.from('mg_forklifts').select('id, name, fuel, sort_order').order('sort_order').order('id');
+  if (error) throw error; DL.forks = data || []; return DL.forks;
+}
+const dlFuelGroup = f => { const t = String(f || ''); if (/ดีเซล/.test(t)) return 'ดีเซล'; if (/แก๊ส|LPG/i.test(t)) return 'เบนซิน/แก๊ส'; if (/เบนซิน/.test(t)) return 'เบนซิน'; return t.trim() || 'ไม่ระบุ'; };
+async function dlLoadItems() {
+  const { data, error } = await supabase.from('daily_items').select('item_key, label, sort_no, active').eq('section', 'waste').order('sort_no').order('id');
+  DL.itemsErr = !!error || !data || !data.length; DL.items = DL.itemsErr ? null : data;
+}
+const dlWasteBase = () => DL.items || dlSec('waste').fields.map((f, i) => ({ item_key: f.k, label: f.l, sort_no: i + 1, active: true }));
+// ฟิลด์จริงของหมวด (กระดาษเสีย = จากหัวข้อที่ Admin จัดการ, เชื้อเพลิง = จากทะเบียนรถโฟล์คลิฟท์)
+function dlFields(sec, activeOnly) {
+  if (sec.k === 'waste') {
+    const has = k => DL.cache && DL.cache.log.some(r => r.section === 'waste' && r.item === k);
+    return dlWasteBase().filter(i => i.active || (!activeOnly && has(i.item_key))).map(i => dlF(i.item_key, i.label));
   }
+  if (sec.k === 'fuel') {
+    const order = ['ดีเซล', 'เบนซิน', 'เบนซิน/แก๊ส'], fs = (DL.forks || []).map(f => ({ f, g: dlFuelGroup(f.fuel) }));
+    fs.sort((a, b) => { const x = order.indexOf(a.g), y = order.indexOf(b.g); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.g.localeCompare(b.g); });
+    return fs.map(o => dlF('f' + o.f.id, o.f.name, 'num', o.g));
+  }
+  if (sec.k === 'receive') return DL_SUPS.map(x => dlF(x, x));
+  return sec.fields || [];
+}
+async function dlLoadGrades() {
+  if (DL.grades) return DL.grades;
+  const base = ['CA097', 'CA105', 'CA112', 'CA125', 'CA150', 'CA185', 'KA125', 'KA150', 'KA185', 'KA230', 'KI125', 'KI150', 'KI185', 'KK125', 'KK150', 'KK185', 'TG105', 'CA230/085', 'KW140', 'KW170'];
+  let more = [];
+  try { const { data } = await supabase.from('price_master').select('gradegram'); more = (data || []).map(r => String(r.gradegram || '').trim()).filter(Boolean); } catch (e) { /* ใช้รายการพื้นฐาน */ }
+  DL.grades = [...new Set([...base, ...more])].sort(); return DL.grades;
+}
 
-  const WASTE_NAMES = { w13: '1-3 ชิ้น', w4: '4 ชิ้นขึ้นไป', cut: 'ขาดกรอ', crack: 'รอยสั้นบูน', core: 'โคนแกน', inb: 'ขาเข้า', corep: 'โคนแกนผลิต' };
-  const WASTE_COL = ['#ec4899', '#ff8a1f', '#a855f7', '#22d3ee', '#fde047', '#34d399', '#2563eb', '#f472b6'];
-  const S = { lay: 'b', chartTab: 'roll', pendingDay: null, lastData: null, std: {}, mode: 'm', y: null, wasteNames: null, year: null, month: null, day: null, years: [], days: [], d: null, loading: false, inited: false, token: 0 };
-
-  async function latestUsageDate() {
+// ผู้ขายของ "เที่ยวรถรับม้วน" = ผู้ขายที่เปิด PO สั่งม้วนกระดาษได้ (paper_suppliers ที่ active) + ผู้ขายที่มีข้อมูลบันทึกไว้แล้วในเดือนนี้ (ข้อมูลเก่าไม่หาย)
+async function dlLoadSups() {
+  if (!DL.supBase) {
+    let codes = [];
     try {
-      const { data } = await supabase.from('usage_records_raw').select('usage_date').eq('is_valid', true).order('usage_date', { ascending: false }).limit(1);
-      return data && data[0] ? data[0].usage_date : null;
-    } catch (e) { return null; }
+      const { data, error } = await supabase.from('paper_suppliers').select('code').eq('is_active', true).order('code');
+      if (!error && data) codes = data.map(r => String(r.code || '').trim()).filter(Boolean);
+    } catch (e) { /* ใช้รายการเริ่มต้น */ }
+    DL.supBase = codes.length ? [...new Set(codes)] : DL_SUPS_DEFAULT.slice();
   }
-  async function firstUsageDate() {
-    try {
-      const { data } = await supabase.from('usage_records_raw').select('usage_date').eq('is_valid', true).order('usage_date', { ascending: true }).limit(1);
-      return data && data[0] ? data[0].usage_date : null;
-    } catch (e) { return null; }
-  }
+  const used = DL.cache ? DL.cache.log.filter(r => r.section === 'receive').map(r => String(r.item || '').trim()).filter(Boolean) : [];
+  DL_SUPS = [...new Set([...DL.supBase, ...used])];
+}
+async function dlLoadPoList() {
+  DL.poList = [];
+  try {
+    const a = DL.ym + '-01', b = `${DL.ym}-${dlPad(dlDaysIn(DL.ym))}`;
+    const { data } = await supabase.from('po_receive').select('po_no').gte('po_date', a).lte('po_date', b);
+    DL.poList = [...new Set((data || []).map(r => String(r.po_no || '').trim()).filter(Boolean))].sort();
+  } catch (e) { /* พิมพ์เองได้ */ }
+}
+async function dlLoadMonth() {
+  const ym = DL.ym, a = ym + '-01', b = `${ym}-${dlPad(dlDaysIn(ym))}`;
+  const [log, trips, po] = await Promise.all([
+    fetchAllRows(() => supabase.from('daily_log').select('id, log_date, section, item, sub, value_num, value_text').gte('log_date', a).lte('log_date', b).order('id')),
+    fetchAllRows(() => supabase.from('daily_scrap_trips').select('id, log_date, buyer, trips, bundles, weight_kg, truck').gte('log_date', a).lte('log_date', b).order('id')),
+    fetchAllRows(() => supabase.from('daily_po_lines').select('id, log_date, kind, po_no, sup, qty').gte('log_date', a).lte('log_date', b).order('id'))
+  ]);
+  const idx = {};
+  log.forEach(r => { idx[`${r.log_date}|${r.section}|${r.item}|${r.sub}`] = r; });
+  DL.cache = { log, trips, po, idx };
+}
+const dlGet = (sec, date, item, sub) => DL.cache.idx[`${date}|${sec}|${item}|${sub || ''}`];
+const dlTripsOn = d => DL.cache.trips.filter(t => t.log_date === d);
+const dlPoOn = d => DL.cache.po.filter(t => t.log_date === d);
+function dlHasDay(sec, d) {
+  if (sec === 'trips') return dlTripsOn(d).length > 0;
+  if (sec === 'receive' && dlPoOn(d).length) return true;
+  return DL.cache.log.some(r => r.log_date === d && r.section === sec);
+}
 
-  async function fetchMonth(y, m) { return fetchRange(`${y}-${pad(m)}-01`, `${y}-${pad(m)}-${pad(lastDay(y, m))}`); }
-  // เบิกใช้ = usage_records (เหมือนรายงานการเบิกใช้ม้วนกระดาษ) · ถ้าไม่มีคอลัมน์ corrugator_no จะแยกเครื่องจาก usage_records_raw
-  async function fetchIssued(a, b) {
-    const q = cols => fetchAllRows(() => supabase.from('usage_records').select(cols).gte('usage_date', a).lte('usage_date', b));
-    try { return { rows: await q('usage_date, item_code, used_kgs, corrugator_no'), mach: true }; }
-    catch (e) { return { rows: await q('usage_date, item_code, used_kgs'), mach: false }; }
+// ───────────────── เริ่มต้น ─────────────────
+async function initDailyTab() {
+  if (!DL.inited) {
+    DL.inited = true; DL.ym = dlNowYm();
+    $('dlMonths').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m && !m.classList.contains('dis')) { DL.ym = m.dataset.m; dlRefresh(); } });
+    $('dlYear').addEventListener('click', dlYearOpen);
+    document.addEventListener('click', e => { if (!e.target.closest('#dlYear') && !e.target.closest('.dl-ypop')) document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); });
+    $('dlTabs').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) { DL.sec = k.dataset.k; dlRefresh(); } });
+    $('dlBody').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) dlBodyAct(b.dataset.act, b.dataset.day, b); });
+    $('dlExcel').addEventListener('click', dlExcel);
+    $('dlWho').addEventListener('click', dlOpenWho);
+    $('dlItems').addEventListener('click', dlOpenItems);
+    $('dlDetail').addEventListener('click', dlOpenDetail);
+    $('dlTabs').innerHTML = DL_SECS.map(s => `<span class="sub-tab dl-t" data-k="${s.k}">${dlTabIc(s.k)}${s.t}</span>`).join('');
   }
-  const fetchRaw = (a, b) => fetchAllRows(() => supabase.from('usage_records_raw').select('usage_date, corrugator_no, used_kgs, item_code, sbjob_no').eq('is_valid', true).gte('usage_date', a).lte('usage_date', b));
-  async function fetchRange(a, b) {
-    const [iss, raw, conv, rcv, trips] = await Promise.all([
-      fetchIssued(a, b), fetchRaw(a, b),
-      fetchAllRows(() => supabase.from('daily_log').select('log_date, section, item, sub, value_num, value_text').in('section', ['conveyer', 'down', 'idle', 'waste', 'fuel', 'rewind', 'weigh']).gte('log_date', a).lte('log_date', b)),
-      fetchAllRows(() => supabase.from('receive_rolls').select('rec_date, supplier, kgs').gte('rec_date', a).lte('rec_date', b)).catch(e => { console.warn('[wdash] receive_rolls', e); return []; }),
-      fetchAllRows(() => supabase.from('daily_scrap_trips').select('log_date, buyer, trips, bundles, weight_kg, truck').gte('log_date', a).lte('log_date', b)).catch(e => { console.warn('[wdash] scrap_trips', e); return []; })
-    ]);
-    return { usage: iss.rows, usageMach: iss.mach, raw, conv, rcv, trips };
-  }
-  async function fetchPrevUsage(y, m) {
-    return (await fetchIssued(`${y}-${pad(m)}-01`, `${y}-${pad(m)}-${pad(lastDay(y, m))}`)).rows;
-  }
-  async function loadForks() {
-    if (S.forks) return;
-    try { const { data } = await supabase.from('mg_forklifts').select('id, name, fuel, sort_order').order('sort_order').order('id'); S.forks = data || []; } catch (e) { S.forks = []; }
-  }
-  const fuelGroup = f => { const t = String(f || ''); if (/ดีเซล/.test(t)) return 'D'; if (/แก๊ส|LPG/i.test(t)) return 'G'; if (/เบนซิน/.test(t)) return 'B'; return 'B'; };
-  const supOf = x => { const u = String(x || '').toUpperCase(); return (u.includes('MKP') || u.includes('มหาชัย')) ? 'MKP' : (u.includes('EKP') || u.includes('เอลีท')) ? 'EKP' : (u.includes('SIAM') || u.includes('สยาม') || u.includes('SKP')) ? 'SK' : 'อื่น ๆ'; };
+  dlRefresh();
+}
+async function dlRefresh() {
+  $('dlWho').classList.toggle('hidden', !dlIsAdmin());
+  $('dlRoleNote').textContent = !dlCanEdit() ? 'คุณดูข้อมูลได้อย่างเดียว (ขอสิทธิ์กรอกจาก admin)' : (!dlCanModify() ? 'คุณกรอกวันที่ว่างได้ ส่วนการแก้ไขข้อมูลที่บันทึกแล้วต้องมีสิทธิ์แก้ไข' : '');
+  $('dlTabs').querySelectorAll('.dl-t').forEach(t => t.classList.toggle('active', t.dataset.k === DL.sec));
+  $('dlBody').innerHTML = '<div class="dl-empty">กำลังโหลด...</div>';
+  try { if (DL.sec === 'hours') await dlLoadEmps(); if (DL.sec === 'fuel') { DL.forks = null; await dlLoadForks(); } if (DL.sec === 'waste') await dlLoadItems(); await dlLoadMonth(); if (DL.sec === 'receive') await dlLoadSups(); }
+  catch (e) { $('dlBody').innerHTML = `<div class="dl-empty">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)}<br><small>ถ้าเพิ่งเริ่มใช้งาน ให้รัน daily.sql และ daily2.sql ใน Supabase ก่อน</small></div>`; return; }
+  dlFillMonths();
+  $('dlItems').classList.toggle('hidden', !(dlIsAdmin() && DL.sec === 'waste'));
+  $('dlDetail').classList.toggle('hidden', DL.sec !== 'rewind');
+  const done = dlDays().filter(d => dlHasDay(DL.sec, d)).length;
+  $('dlInfo').textContent = `${DL_TH_M[Number(DL.ym.slice(5)) - 1]} ${Number(DL.ym.slice(0, 4)) + 543}`;
+  $('dlDone').textContent = `บันทึกแล้ว ${done}/${dlDaysIn(DL.ym)} วัน`;
+  const M = dlModel();
+  const kIc = l => /วันที่บันทึก/.test(l) ? '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 15l2 2 4-4"/>' : '<path d="M5 20V10M12 20V4M19 20v-7"/>';
+  $('dlKpi').innerHTML = M.kpi.map(([c, l, v, u], i) => `<div class="dl-kc${i === 0 ? ' hero' : ''}" style="--c:${c}"><span class="dl-arc"></span><small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${kIc(l)}</svg>${l}</small><b>${v}<i>${u || ''}</i></b></div>`).join('');
+  $('dlBody').innerHTML = DL.sec === 'weigh' ? dlWeighHtml() : dlTableHtml(M) + (DL.sec === 'receive' ? dlPoTableHtml() : '');
+}
+window.dailyChipText = () => { const el = $('dlInfo'); return el ? el.textContent : ''; };
+function dlFillMonths() {
+  const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1, y = Number(DL.ym.slice(0, 4));
+  $('dlYear').innerHTML = `${y + 543}<span class="dl-yc"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
+  const MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  $('dlMonths').innerHTML = MS.map((t, i) => { const v = `${y}-${dlPad(i + 1)}`, fut = y > cy || (y === cy && i + 1 > cm); return `<span class="dl-mch${v === DL.ym ? ' on' : ''}${fut ? ' dis' : ''}" data-m="${v}">${t}</span>`; }).join('');
+}
+function dlYearOpen() {
+  const was = document.querySelector('.dl-ypop'); document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); if (was) return;
+  const btn = $('dlYear'), r = btn.getBoundingClientRect(), cy = new Date().getFullYear(), cur = Number(DL.ym.slice(0, 4));
+  const ys = []; for (let y = cy; y >= cy - 6; y--) ys.push(y); if (!ys.includes(cur)) ys.push(cur);
+  const pop = document.createElement('div'); pop.className = 'dl-pop dl-ypop';
+  pop.innerHTML = ys.map(y => `<div class="dl-po${y === cur ? ' on' : ''}" data-y="${y}">${y + 543}</div>`).join('');
+  pop.style.minWidth = Math.max(r.width, 110) + 'px'; pop.style.left = r.left + 'px'; pop.style.top = (r.bottom + 4) + 'px';
+  document.body.appendChild(pop);
+  pop.addEventListener('click', e => {
+    const o = e.target.closest('[data-y]'); if (!o) return;
+    const y = Number(o.dataset.y), now = new Date(); let m = Number(DL.ym.slice(5));
+    if (y === now.getFullYear() && m > now.getMonth() + 1) m = now.getMonth() + 1;
+    DL.ym = `${y}-${dlPad(m)}`; pop.remove(); dlRefresh();
+  });
+}
 
-  function summarize(cur, prevUsage) {
-    const day = S.day;
-    const mon = { total: 0, C1: 0, C2: 0, C3: 0 }, dd = { total: 0, C1: 0, C2: 0, C3: 0 };
-    const dates = new Set();
-    cur.usage.forEach(r => {
-      const kg = num(r.used_kgs);
-      mon.total += kg; if (r.usage_date === day) dd.total += kg;
-      dates.add(r.usage_date);
-    });
-    const machSrc = cur.usageMach && cur.usage.some(r => machOf(r.corrugator_no)) ? cur.usage : (cur.raw || []);
-    machSrc.forEach(r => {
-      const kg = num(r.used_kgs), mc = machOf(r.corrugator_no); if (!mc) return;
-      mon[mc] += kg; if (r.usage_date === day) dd[mc] += kg;
-    });
-    // ม้วน = กก. ÷ น้ำหนักมาตรฐาน (Data Master) · เบิกใช้ = usage_records · ใช้ตามผลผลิต = raw ที่มี sbjob_no
-    const rl = { iKg: {}, pKg: {}, iR: {}, pR: {}, noStd: 0 };
-    const addR = (rows, kO, rO) => rows.forEach(r => {
-      const d = Number(String(r.usage_date).slice(8, 10)), kg = num(r.used_kgs), std = S.std[r.item_code];
-      kO[d] = (kO[d] || 0) + kg; if (std) rO[d] = (rO[d] || 0) + kg / std; else rl.noStd += kg;
-    });
-    addR(cur.usage, rl.iKg, rl.iR);
-    addR((cur.raw || []).filter(r => String(r.sbjob_no || '').trim() !== ''), rl.pKg, rl.pR);
-    const roll = { dayFull: 0, dayPart: 0, monFull: 0, monPart: 0, dayFeed: 0, monFeed: 0 };
-    cur.conv.forEach(r => {
-      if (r.section !== 'conveyer') return;
-      const it = String(r.item || ''), v = num(r.value_num);
-      const isF = it.startsWith('full_'), isP = it.startsWith('part_');
-      if (it.startsWith('feed_')) { roll.monFeed += v; if (r.log_date === day) roll.dayFeed += v; return; }
-      if (!isF && !isP) return;
-      if (isF) roll.monFull += v; else roll.monPart += v;
-      if (r.log_date === day) { if (isF) roll.dayFull += v; else roll.dayPart += v; }
-      dates.add(r.log_date);
-    });
-    const prevTotal = prevUsage.reduce((s, r) => s + num(r.used_kgs), 0);
-    // รายวัน (กก.) ปีนี้ / ปีก่อน
-    const perDay = {}, prevPerDay = {};
-    cur.usage.forEach(r => { const d = Number(String(r.usage_date).slice(8, 10)); perDay[d] = (perDay[d] || 0) + num(r.used_kgs); });
-    prevUsage.forEach(r => { const d = Number(String(r.usage_date).slice(8, 10)); prevPerDay[d] = (prevPerDay[d] || 0) + num(r.used_kgs); });
-    // เวลาเลิก / จอดรอ / สูญเสีย
-    const down = { C1: [], C2: [], C3: [] }, downDay = {}, idle = { dayWork: 0, dayWait: 0, monWork: 0, monWait: 0, by: {} };
-    const idHasLine = {}, idWait = {}, idMach = {};
-    const idAdd = (k, date, v) => { const o = idle.by[k] || (idle.by[k] = { day: 0, mon: 0 }); o.mon += v; if (date === day) o.day += v; };
-    const waste = { day: {}, mon: {}, dayTot: 0, monTot: 0 };
-    cur.conv.forEach(r => {
-      if (r.section === 'down' && down[r.item]) {
-        if (r.value_num != null && r.value_num !== '') down[r.item].push({ d: r.log_date, m: num(r.value_num) });
-        if (r.log_date === day) downDay[r.item] = r.value_num != null && r.value_num !== '' ? { m: num(r.value_num) } : { t: r.value_text || '' };
-      } else if (r.section === 'idle' && r.item === 'line') {
-        const [ms] = String(r.value_text || '').split('|'), v = num(r.value_num), k = String(ms || '').trim();
-        if (v > 0) { idHasLine[r.log_date] = true; idAdd(/^C[123]\/[12]$/.test(k) ? k : '-', r.log_date, v); }
-      } else if (r.section === 'idle' && r.item === 'mach') {
-        idMach[r.log_date] = String(r.value_text || '').split(',').map(s => s.trim()).filter(Boolean);
-      } else if (r.section === 'idle' && (r.item === 'work' || r.item === 'wait')) {
-        if (r.item === 'wait') idWait[r.log_date] = num(r.value_num);
-        const v = num(r.value_num), k = r.item === 'work' ? 'Work' : 'Wait';
-        idle['mon' + k] += v; if (r.log_date === day) idle['day' + k] += v;
-      } else if (r.section === 'waste') {
-        const v = num(r.value_num); if (!v) return; dates.add(r.log_date);
-        waste.mon[r.item] = (waste.mon[r.item] || 0) + v; waste.monTot += v;
-        if (r.log_date === day) { waste.day[r.item] = (waste.day[r.item] || 0) + v; waste.dayTot += v; }
-      }
-    });
-    Object.keys(idWait).forEach(dt => { const v = idWait[dt]; if (!(v > 0) || idHasLine[dt]) return; const ms = idMach[dt] || []; idAdd(ms.length === 1 && /^C[123]\/[12]$/.test(ms[0]) ? ms[0] : '-', dt, v); });
-    const rc = { day: {}, mon: {} };
-    (cur.rcv || []).forEach(r => {
-      const k = supOf(r.supplier), kg = num(r.kgs);
-      const m = rc.mon[k] = rc.mon[k] || { n: 0, kg: 0 }; m.n++; m.kg += kg;
-      if (r.rec_date === day) { const d = rc.day[k] = rc.day[k] || { n: 0, kg: 0 }; d.n++; d.kg += kg; }
-    });
-    const fuel = { day: {}, mon: {}, days: new Set() };
-    cur.conv.forEach(r => {
-      if (r.section !== 'fuel' || !/^f\d+$/.test(r.item || '')) return;
-      const v = num(r.value_num); fuel.days.add(r.log_date);
-      fuel.mon[r.item] = (fuel.mon[r.item] || 0) + v; if (r.log_date === day) fuel.day[r.item] = (fuel.day[r.item] || 0) + v;
-    });
-    // เบิกกรอ-รับกรอ
-    const rw = { day: { outN: 0, outW: 0, inN: 0, inW: 0 }, mon: { outN: 0, outW: 0, inN: 0, inW: 0 }, gDay: {}, gMon: {} };
-    const gGroup = x => { const l = (String(x || '').toUpperCase().match(/^[A-Z]+/) || [''])[0].replace(/F/g, ''); return ['CA', 'KA', 'KI', 'KK', 'KW'].includes(l) ? l : 'อื่น ๆ'; };
-    cur.conv.forEach(r => {
-      if (r.section !== 'rewind') return;
-      const v = num(r.value_num), isDay = r.log_date === day;
-      const mk = { out_n: 'outN', out_w: 'outW', in_n: 'inN', in_w: 'inW' }[r.item];
-      if (mk) { rw.mon[mk] += v; if (isDay) rw.day[mk] += v; }
-      else if (r.item === 'out_g') { const g = gGroup(r.sub); rw.gMon[g] = (rw.gMon[g] || 0) + v; if (isDay) rw.gDay[g] = (rw.gDay[g] || 0) + v; }
-      if (mk || r.item === 'out_g') dates.add(r.log_date);
-    });
-    // ส่งเศษขายออก
-    const sc = { day: {}, mon: {}, truckDay: {}, truckMon: {} };
-    (cur.trips || []).forEach(t => {
-      const b = t.buyer || 'อื่น ๆ', n = num(t.trips) || 1;
-      const add = (o, k) => { const x = o[k] = o[k] || { t: 0, bd: 0, kg: 0 }; x.t += n; x.bd += num(t.bundles); x.kg += num(t.weight_kg); };
-      add(sc.mon, b); if (t.truck) sc.truckMon[t.truck] = (sc.truckMon[t.truck] || 0) + n;
-      if (t.log_date === day) { add(sc.day, b); if (t.truck) sc.truckDay[t.truck] = (sc.truckDay[t.truck] || 0) + n; }
-      dates.add(t.log_date);
-    });
-    // สุ่มชั่งน้ำหนักม้วน
-    const wm = new Map();
-    cur.conv.forEach(r => {
-      if (r.section !== 'weigh') return;
-      const k = r.log_date + '|' + r.item; let o = wm.get(k);
-      if (!o) { o = { d: r.log_date, sn: r.item, sup: '', g: '', z: null, sys: null, real: null }; wm.set(k, o); }
-      const vn = r.value_num == null ? null : Number(r.value_num);
-      if (r.sub === 'real') o.real = vn; else if (r.sub === 'sys') o.sys = vn; else if (r.sub === 'grade') o.g = r.value_text || '';
-      else if (r.sub === 'size') o.z = vn; else if (r.sub === 'sup') o.sup = r.value_text || '';
-    });
-    const wrows = [...wm.values()].filter(o => o.real != null).sort((a, b) => a.d.localeCompare(b.d) || String(a.sn).localeCompare(String(b.sn)));
-    wrows.forEach(o => dates.add(o.d));
-    const lastD = [...dates].sort().pop();
-    return { rl, rw, sc, wrows, rc, fuel, fuelOf: lastD ? Number(lastD.slice(8, 10)) : 0, mon, dd, roll, prevTotal, perDay, prevPerDay, down, downDay, idle, waste, dates: [...dates].sort() };
+// ───────────────── โมเดลตารางรายเดือน (วันที่เป็นหัวคอลัมน์ รายการเป็นแถว) ─────────────────
+// คืน { grouped, rows:[{g,l,vals:[ต่อวัน],tot}], kpi }
+function dlModel() {
+  const days = dlDays(), sec = dlSec(DL.sec), kc = (c, l, v, u) => [c, l, v, u];
+  const daysDone = days.filter(d => dlHasDay(sec.k, d)).length;
+  if (sec.kind === 'weigh') return { grouped: false, rows: [], kpi: dlWeighKpi(daysDone, days.length) };
+  if (sec.kind === 'trips') {
+    const T = DL.cache.trips, f = (b, k, d) => T.filter(t => t.buyer === b && (!d || t.log_date === d)).reduce((s, t) => s + dlNum(t[k]), 0);
+    const rows = [];
+    DL_BUYERS.forEach(b => [['trips', 'คัน'], ['bundles', 'มัด'], ['weight_kg', 'น้ำหนัก (กก.)']].forEach(([k, l]) => {
+      rows.push({ g: b, l, vals: days.map(d => { const x = f(b, k, d); return x ? dlFmtN(x) : ''; }), tot: dlFmtN(f(b, k)) });
+    }));
+    rows.push({ g: 'ประเภทรถ', l: 'ประเภท', vals: days.map(d => [...new Set(dlTripsOn(d).map(t => t.truck).filter(Boolean))].join(', ')), tot: '' });
+    const w = b => f(b, 'weight_kg'), tw = w('MKP') + w('EKP'), p = b => tw ? (w(b) / tw * 100).toFixed(2) + '%' : '-';
+    return { grouped: true, rows, kpi: [kc('#1d6bea', 'MKP', dlFmtN(f('MKP', 'trips')), `คัน · ${p('MKP')}`), kc('#6d4fd6', 'EKP', dlFmtN(f('EKP', 'trips')), `คัน · ${p('EKP')}`), kc('#e8700a', 'น้ำหนักรวม', dlFmtN(tw), 'กก.'), kc('#14935a', 'มัดรวม', dlFmtN(f('MKP', 'bundles') + f('EKP', 'bundles')), 'มัด')] };
   }
+  if (sec.kind === 'hours') {
+    const emps = DL.emps.filter(e => e.status === 'Active' || DL.cache.log.some(r => r.section === 'hours' && r.item === String(e.id)));
+    const rows = []; let w = 0, o = 0, os = 0;
+    const hasS = (e, k) => DL.cache.log.some(r => r.section === 'hours' && r.item === String(e.id) && r.sub === k);
+    emps.forEach(e => [['work', 'ทำงาน'], ['ot', 'OT ปกติ'], ['ots', 'OT สนับสนุน'], ...[1, 2, 3, 4].map(i => ['ot' + i, 'OT' + i])].forEach(([k, l]) => {
+      if (/^ot\d$/.test(k) && !hasS(e, k)) return;
+      let sum = 0;
+      const vals = days.map(d => { const r = dlGet('hours', d, String(e.id), k); const x = r && r.value_num != null ? Number(r.value_num) : null; if (x != null) sum += x; return x == null ? '' : dlFmtN(x); });
+      if (k === 'work') w += sum; else if (k === 'ots') os += sum; else o += sum;
+      rows.push({ g: e.full_name, l, vals, tot: sum ? dlFmtN(sum) : '' });
+    }));
+    return { grouped: true, rows, kpi: [kc('#1d6bea', 'ชั่วโมงทำงานรวม', dlFmtN(w), 'ชม.'), kc('#e8700a', 'OT รวม (ปกติ + OT1-4)', dlFmtN(o), 'ชม.'), kc('#6d4fd6', 'OT สนับสนุนรวม', dlFmtN(os), 'ชม.'), kc('#14935a', 'วันที่บันทึกแล้ว', daysDone, `/ ${days.length} วัน`)] };
+  }
+  // grid
+  const F = dlFields(sec), calc = sec.calc || [], sums = {}, cnts = {}, rows = [];
+  F.forEach(f => {
+    sums[f.k] = 0;
+    const vals = days.map(d => {
+      const r = dlGet(sec.k, d, f.k);
+      if (f.type === 'time') { if (r && r.value_num != null) { sums[f.k] += Number(r.value_num); cnts[f.k] = (cnts[f.k] || 0) + 1; } const t = dlTimeStr(r); return t && !r.value_text ? t + ' น.' : t; }
+      if (f.type === 'text') return r && r.value_text ? r.value_text : '';
+      if (r && r.value_num != null) { sums[f.k] += Number(r.value_num); return dlFmtN(Number(r.value_num)); } return '';
+    });
+    rows.push({ g: f.g || '', l: f.l, vals, tot: f.type === 'text' ? '' : f.type === 'time' ? (cnts[f.k] ? dlClock(sums[f.k] / cnts[f.k]) + ' น.' : '') : (sums[f.k] ? dlFmtN(sums[f.k]) : '') });
+  });
+  const gs = k => sums[k] || 0;
+  calc.forEach(c => {
+    const vals = days.map(d => { const g = k => { const r = dlGet(sec.k, d, k); return r && r.value_num != null ? Number(r.value_num) : 0; }; return dlHasDay(sec.k, d) ? c.fn(g) : ''; });
+    rows.push({ g: c.g || '', l: c.l, vals, tot: c.fn(gs) });
+  });
+  return { grouped: rows.some(r => r.g), rows, kpi: dlGridKpi(sec, sums, gs, daysDone, days.length, cnts) };
+}
+function dlGridKpi(sec, sums, gs, done, nd, cnts) {
+  const kc = (c, l, v, u) => [c, l, v, u], dn = kc('#14935a', 'วันที่บันทึกแล้ว', done, `/ ${nd} วัน`), sm = ks => ks.reduce((a, k) => a + gs(k), 0);
+  const all = pre => dlFields(sec).filter(f => f.k.startsWith(pre)).map(f => f.k);
+  switch (sec.k) {
+    case 'down': { const av = k => cnts[k] ? dlClock(sums[k] / cnts[k]) : '-', c3 = DL.cache.log.filter(r => r.section === 'down' && r.item === 'C3' && r.value_text).length; return [kc('#1d6bea', 'C1 เวลาเลิกเฉลี่ย', av('C1'), 'น.'), kc('#6d4fd6', 'C2 เวลาเลิกเฉลี่ย', av('C2'), 'น.'), kc('#0f3b94', 'C3 มีข้อความ (เช่น ไม่ได้ผลิต)', c3, 'วัน'), dn]; }
+    case 'waste': { const fs = dlFields(sec), top = fs.map(f => [f.l, gs(f.k)]).sort((a, b) => b[1] - a[1]).slice(0, 2); return [kc('#e8700a', 'น้ำหนักรวมทั้งหมด', dlFmtN(sm(fs.map(f => f.k))), 'กก.'), ...top.map((t, i) => kc(['#1d6bea', '#6d4fd6'][i], t[0], dlFmtN(t[1]), 'กก.')), dn]; }
+    case 'rewind': return [kc('#1d6bea', 'เบิกกรอ', dlFmtN(gs('out_n')), 'ม้วน'), kc('#0f3b94', 'น้ำหนักเบิกกรอ', dlFmtN(gs('out_w')), 'กก.'), kc('#6d4fd6', 'รับกรอ', dlFmtN(gs('in_n')), 'ม้วน'), kc('#e8700a', 'น้ำหนักรับกรอ', dlFmtN(gs('in_w')), 'กก.')];
+    case 'idle': return [kc('#1d6bea', 'เวลาทำงานรวม', dlFmtN(gs('work') / 60), 'ชม.'), kc('#e8700a', 'เวลาจอดรอรวม', dlFmtN(gs('wait')), 'นาที'), kc('#6d4fd6', '% จอดรอ', gs('work') ? (gs('wait') / gs('work') * 100).toFixed(2) : '-', '%'), dn];
+    case 'conveyer': { const full = sm(all('full_')), feed = sm(all('feed_')); return [kc('#1d6bea', 'ยอดเบิกม้วนเต็ม', dlFmtN(full), 'ม้วน'), kc('#6d4fd6', 'ป้อนผ่านราง', dlFmtN(feed), 'ม้วน'), kc('#e8700a', '% การใช้ราง', full ? (feed / full * 100).toFixed(2) : '-', '%'), kc('#0f3b94', 'เครื่องนับจำนวน', dlFmtN(gs('cnt')), 'ม้วน')]; }
+    case 'fuel': { const tot = {}; dlFields(sec).forEach(f => { tot[f.g] = (tot[f.g] || 0) + gs(f.k); }); return [...Object.entries(tot).slice(0, 3).map(([g, v], i) => kc(['#1d6bea', '#6d4fd6', '#e8700a'][i], g, dlFmtN(v), 'ลิตร')), dn]; }
+    default: { const t = sm(DL_SUPS), top = DL_SUPS.map(x => [x, gs(x)]).sort((a, b) => b[1] - a[1]).slice(0, 2), cl = ['#1d6bea', '#6d4fd6']; return [...top.map(([x, v], i) => kc(cl[i], x, dlFmtN(v), 'คัน')), kc('#e8700a', 'รวมทุกผู้ขาย', dlFmtN(t), 'คัน'), dn];}
+  }
+}
+function dlDayHead(d) {
+  const n = Number(d.slice(8)), has = dlHasDay(DL.sec, d);
+  if (has) return dlCanModify() ? `<th class="dl-dh">${n}<button type="button" class="dl-ib" data-act="edit" data-day="${d}" title="แก้ไขข้อมูลวันที่ ${dlThDate(d)}">${dlSvg('pen', 14)}</button></th>` : `<th class="dl-dh">${n}</th>`;
+  return dlCanEdit() ? `<th class="dl-dh">${n}<button type="button" class="dl-ib add" data-act="fill" data-day="${d}" title="กรอกข้อมูลวันที่ ${dlThDate(d)}">${dlSvg('plus', 14)}</button></th>` : `<th class="dl-dh">${n}</th>`;
+}
+function dlTableHtml(M) {
+  const g = M.grouped, W2 = g ? 150 : 170, W3 = g ? 84 : 100, days = dlDays(), L3 = W2, NC = 2 + days.length;
+  const head = `<tr><th class="dl-s" style="left:0;min-width:${W2}px;max-width:${W2}px">รายการ</th><th class="dl-s o" style="left:${L3}px;min-width:${W3}px;max-width:${W3}px">${esc(dlSec(DL.sec).totLabel || 'รวม')}</th>${days.map(dlDayHead).join('')}</tr>`;
+  const DOT = ['#1d6bea', '#e8700a', '#6d4fd6', '#14935a', '#0891b2', '#c026d3'];
+  let last = null, k = 0;
+  const body = M.rows.map(r => {
+    let h = '';
+    if (g && r.g !== last) { last = r.g; k = 0; h += `<tr class="dl-bandr"><td class="dl-band" colspan="${NC}"><span class="dl-bn">${esc(r.g)}</span></td></tr>`; }
+    const dot = g ? `<span class="dl-dot2" style="background:${DOT[k % DOT.length]}"></span>` : '';
+    k++;
+    h += `<tr><td class="dl-s dl-it" style="left:0;min-width:${W2}px;max-width:${W2}px">${dot}${esc(r.l)}</td><td class="dl-s dl-tt" style="left:${L3}px;min-width:${W3}px;max-width:${W3}px">${esc(r.tot)}</td>`;
+    return h + r.vals.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>';
+  }).join('');
+  return `<div class="dl-wrap"><table class="data-table dl-mt${g ? ' dl-grp' : ''}"><thead>${head}</thead><tbody>${body}</tbody></table></div>${dlSec(DL.sec).hint ? `<div class="dl-hint">${esc(dlSec(DL.sec).hint)}</div>` : ''}`;
+}
+const DL_KIND = { recv: 'Receive เที่ยวรถ', pending: 'PO ค้างส่ง', closed: 'PO ตัดจบ' };
+function dlPoTableHtml() {
+  const rows = [...DL.cache.po].sort((a, b) => a.log_date.localeCompare(b.log_date) || a.id - b.id);
+  return `<h4 class="dl-h4">รายการ PO ประจำเดือน</h4><div class="dl-wrap dl-wrap2"><table class="data-table"><thead><tr><th>วันที่</th><th>ประเภท</th><th>PO</th><th>SUP</th><th>จำนวน</th></tr></thead><tbody>${rows.length ? rows.map(r => `<tr><td>${Number(r.log_date.slice(8))}</td><td>${DL_KIND[r.kind] || r.kind}</td><td>${esc(r.po_no || '')}</td><td>${esc(r.sup || '')}</td><td>${r.qty == null ? '' : dlFmtN(Number(r.qty))}</td></tr>`).join('') : '<tr><td colspan="5" class="dl-empty">ยังไม่มีรายการ</td></tr>'}</tbody></table></div>`;
+}
 
-  async function loadWasteNames() {
-    try {
-      const { data } = await supabase.from('daily_items').select('item_key, label').eq('section', 'waste');
-      if (data && data.length) { S.wasteNames = {}; data.forEach(r => { S.wasteNames[r.item_key] = r.label; }); }
-    } catch (e) { /* ใช้ชื่อพื้นฐาน */ }
-  }
-  async function fetchStock(day) {
-    let useDate = day;
-    const call = async d => {
-      const { data, error } = await supabase.rpc('get_stock_matrix', { p_stock_date: d, p_grades: null, p_customers: null, p_locations: null, p_roll_status: null });
-      if (error) throw error; return data || [];
-    };
-    let rows = await call(useDate);
-    if (!rows.length) {
-      const { data } = await supabase.from('stock_balance').select('stock_date').lte('stock_date', day).order('stock_date', { ascending: false }).limit(1);
-      if (data && data[0] && data[0].stock_date !== day) { useDate = data[0].stock_date; rows = await call(useDate); }
+// ───────────────── หน้าต่าง / รหัส ─────────────────
+function dlOverlay(html, w) {
+  const ov = document.createElement('div'); ov.className = 'dl-ov';
+  ov.innerHTML = `<div class="dl-md" style="width:${w || 640}px">${html}</div>`;
+  document.body.appendChild(ov); return ov;
+}
+function dlBodyAct(act, day, btn) {
+  if (act === 'fill') dlOpenEntry(day, false);
+  else if (act === 'edit') dlOpenEntry(day, true);
+  else if (act === 'pick') dlWeighPick(btn);
+}
+
+// ───────────────── รายการเลือกแบบกำหนดเอง (ไม่ใช้ select ของเบราว์เซอร์) ─────────────────
+function dlDd(attr, list, cur, ph) {
+  const arr = cur && !list.includes(cur) ? [...list, cur] : list, p = ph || 'เลือก';
+  return `<div class="dl-dd" data-opts="${esc(JSON.stringify(arr))}" data-ph="${esc(p)}"><input type="hidden" ${attr} value="${esc(cur || '')}"><button type="button" class="dl-in dl-sel dl-ddb${cur ? '' : ' ph'}" data-dd>${esc(cur || p)}</button></div>`;
+}
+function dlDdSet(dd, v, fire) {
+  const hv = dd.querySelector('input'), b = dd.querySelector('[data-dd]');
+  hv.value = v || ''; b.textContent = v || dd.dataset.ph; b.classList.toggle('ph', !v);
+  if (fire) hv.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function dlDdClose() { document.querySelectorAll('.dl-pop').forEach(p => p.remove()); }
+function dlDdOpen(ov, btn) {
+  const was = document.querySelector('.dl-pop'); dlDdClose(); if (was && was._for === btn) return;
+  const dd = btn.closest('.dl-dd'), opts = JSON.parse(dd.dataset.opts), cur = dd.querySelector('input').value, r = btn.getBoundingClientRect();
+  const pop = document.createElement('div'); pop._for = btn; pop.className = 'dl-pop';
+  pop.innerHTML = [['', dd.dataset.ph], ...opts.map(o => [o, o])].map(([v, t]) => `<div class="dl-po${v === cur ? ' on' : ''}${v === '' ? ' ph' : ''}" data-v="${esc(v)}">${esc(t)}${v === cur && v !== '' ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>' : ''}</div>`).join('');
+  pop.style.minWidth = Math.max(r.width, 130) + 'px'; pop.style.left = r.left + 'px';
+  ov.appendChild(pop);
+  const h = pop.offsetHeight; pop.style.top = (r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - 4 - h) : r.bottom + 4) + 'px';
+  pop.addEventListener('click', e => { const o = e.target.closest('.dl-po'); if (!o) return; dlDdSet(dd, o.dataset.v, true); dlDdClose(); });
+}
+
+// ───────────────── ตัวช่วยสร้างช่องกรอก ─────────────────
+const DL_SIZES = [...Array(30)].map((_, i) => String(40 + i * 2));
+const DL_DOWN_CHIPS = ['ไม่ได้ผลิต', 'เครื่อง PM', 'หยุดยาว'];
+const dlIn = (f, val, ro) => `<label class="dl-fl"><span>${esc(f.l)}</span><input class="dl-in${ro ? ' dl-lock' : ''}" data-k="${esc(f.k)}" value="${esc(val)}"${ro ? ' readonly' : ''} ${f.type === 'num' ? 'inputmode="decimal"' : ''}></label>`;
+const dlVal = (sec, day, f) => { const r = dlGet(sec, day, f.k); return f.type === 'time' ? dlTimeStr(r) : f.type === 'text' ? (r && r.value_text) || '' : (r && r.value_num != null ? r.value_num : ''); };
+const dlDel = (a, t) => `<button type="button" class="dl-x" ${a} title="${t || 'ลบ'}">${dlSvg('trash', 18)}</button>`;
+
+function dlTimeCard(f, day) {
+  const r = dlGet('down', day, f.k), raw = dlTimeStr(r), m = /^(\d{2})\.(\d{2})$/.exec(raw), txt = r && r.value_text ? r.value_text : '';
+  const chips = [...DL_DOWN_CHIPS, ...(txt && !DL_DOWN_CHIPS.includes(txt) ? [txt] : [])];
+  return `<div class="dl-tc dl-tm" data-tk="${f.k}"><div class="dl-th"><span class="dl-tn">${esc(f.l)}</span></div>
+    <div class="dl-time">${dlDd('data-h="1"', [...Array(24)].map((_, i) => dlPad(i)), m ? m[1] : '', 'ชม.')}<b>:</b>${dlDd('data-m="1"', [...Array(60)].map((_, i) => dlPad(i)), m ? m[2] : '', 'นาที')}</div>
+    <div class="dl-chips">${chips.map(c => `<button type="button" class="dl-chip${c === txt ? ' on' : ''}" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <input type="hidden" data-k="${f.k}" value="${esc(raw)}"></div>`;
+}
+function dlTimeSync(card) {
+  const on = card.querySelector('.dl-chip.on'), h = card.querySelector('[data-h]').value, m = card.querySelector('[data-m]').value;
+  card.querySelector('input[data-k]').value = on ? on.dataset.chip : (h || m) ? `${h || '00'}.${m || '00'}` : '';
+}
+function dlTripRow(t, i) {
+  return `<div class="dl-tc"><div class="dl-th"><span class="dl-tn">เที่ยวที่ ${(i || 0) + 1}</span><span class="dl-sub3">1 เที่ยว = 1 คัน</span><span class="dl-sp"></span>${dlDel('data-deltrip', 'ลบเที่ยวนี้')}</div>
+    <div class="dl-g2"><label><span>ผู้รับ</span>${dlDd('data-f="buyer"', DL_BUYERS, t.buyer)}</label><label><span>ประเภทรถ</span>${dlDd('data-f="truck"', DL_TRUCKS, t.truck)}</label>
+    <label><span>มัด</span><input class="dl-in" data-f="bundles" inputmode="numeric" value="${t.bundles ?? ''}"></label><label><span>น้ำหนัก (กก.)</span><input class="dl-in" data-f="weight_kg" inputmode="decimal" value="${t.weight_kg ?? ''}"></label></div></div>`;
+}
+function dlPoRow(kind, p) {
+  return `<div class="dl-por c2"><label><span>PO</span><input class="dl-in" data-f="po_no" list="dlPoList" value="${esc(p.po_no || '')}"></label><label><span>SUP</span>${dlDd('data-f="sup"', DL_SUPS, p.sup)}</label>${dlDel('data-delpo', 'ลบรายการ')}</div>`;
+}
+function dlIdleLine(l, i) {
+  return `<div class="dl-tc dl-il"><div class="dl-th"><span class="dl-tn">รายการที่ ${i + 1}</span><span class="dl-sp"></span>${dlDel('data-delidle', 'ลบรายการนี้')}</div>
+    <div class="dl-g3"><label><span>เครื่อง</span>${dlDd('data-f="m"', ['C1', 'C2', 'C3'], l.m)}</label><label><span>กะ</span>${dlDd('data-f="s"', ['1', '2'], l.s)}</label><label><span>จอดรอ (นาที)</span><input class="dl-in" data-f="min" inputmode="decimal" value="${l.min ?? ''}"></label></div>
+    <label class="dl-w"><span>สาเหตุ (ถ้ามี)</span><input class="dl-in" data-f="why" value="${esc(l.why || '')}"></label></div>`;
+}
+function dlIdleLinesOn(day) {
+  const rows = DL.cache.log.filter(r => r.log_date === day && r.section === 'idle' && r.item === 'line').sort((a, b) => Number(a.sub) - Number(b.sub));
+  if (rows.length) return rows.map(r => { const [ms, why] = String(r.value_text || '').split('|'), [m, s] = (ms || '').split('/'); return { m, s, min: r.value_num, why }; });
+  const w = dlGet('idle', day, 'wait'), mc = dlGet('idle', day, 'mach');
+  if (w && w.value_num != null) { const [m, s] = String((mc && mc.value_text) || '').split(',')[0].trim().split('/'); return [{ m, s, min: w.value_num }]; }
+  return [{}];
+}
+function dlRwLine(kind, g, q) {
+  return `<div class="dl-ln">${kind === 'g' ? dlDd('data-f="k"', DL.grades || [], g, 'เกรด') : dlDd('data-f="k"', DL_SIZES, g, 'Size')}<input class="dl-in" data-f="q" inputmode="numeric" placeholder="จำนวน" value="${q ?? ''}">${dlDel('data-delln', 'ลบแถว')}</div>`;
+}
+function dlRwBlock(b, title, day) {
+  const get = k => DL.cache.log.filter(r => r.log_date === day && r.section === 'rewind' && r.item === `${b}_${k}`).sort((x, y) => x.id - y.id);
+  const gl = get('g'), sl = get('s'), w = dlGet('rewind', day, `${b}_w`);
+  const col = (k, h, add, rows) => `<div class="dl-rc"><div class="dl-lb"><b>${h}</b> · จำนวน (ม้วน)</div><div data-lines="${k}">${(rows.length ? rows : [{}]).map(r => dlRwLine(k, r.sub, r.value_num)).join('')}</div><button type="button" class="dl-mini" data-addln="${k}">${dlSvg('plus', 13)}${add}</button></div>`;
+  return `<div class="dl-tc dl-rw" data-b="${b}"><div class="dl-th"><b class="dl-rwt">${title}</b><span class="dl-auto" data-tot>รวม 0 ม้วน</span></div>
+    <div class="dl-g2" style="gap:14px">${col('g', 'เกรด-แกรม', 'เพิ่มเกรด', gl)}${col('s', 'Size', 'เพิ่ม Size', sl)}</div><div class="dl-chk" data-chk></div>
+    <label class="dl-w" style="max-width:230px"><span>น้ำหนักรวม (กก.)</span><input class="dl-in" data-k="${b}_w" inputmode="decimal" value="${w && w.value_num != null ? w.value_num : ''}"></label></div>`;
+}
+function dlRwSums(blk) {
+  const sum = k => [...blk.querySelectorAll(`[data-lines="${k}"] .dl-ln`)].reduce((a, ln) => a + (ln.querySelector('[data-f="k"]').value ? dlNum(ln.querySelector('[data-f="q"]').value) : 0), 0);
+  return [sum('g'), sum('s')];
+}
+function dlRwRefresh(blk) {
+  const [g, s] = dlRwSums(blk), c = blk.querySelector('[data-chk]');
+  blk.querySelector('[data-tot]').textContent = `รวม ${dlFmtN(g)} ม้วน`;
+  if (!g && !s) { c.textContent = ''; c.className = 'dl-chk'; }
+  else if (g === s) { c.textContent = `รวมเกรด ${dlFmtN(g)} = รวม Size ${dlFmtN(s)} ✓`; c.className = 'dl-chk ok'; }
+  else { c.textContent = `รวมเกรด ${dlFmtN(g)} ไม่เท่ากับ รวม Size ${dlFmtN(s)}`; c.className = 'dl-chk bad'; }
+}
+function dlIdleRefresh(ov) {
+  const sum = [...ov.querySelectorAll('.dl-il [data-f="min"]')].reduce((a, i) => a + dlNum(i.value), 0), w = dlNum((ov.querySelector('[data-k="work"]') || {}).value);
+  const el = ov.querySelector('#dlIdleSum'); if (el) el.textContent = `รวมจอดรอ ${dlFmtN(sum)} นาที${w > 0 && sum ? ` · ${(sum / w * 100).toFixed(2)} % ของเวลาทำงาน` : ''}`;
+}
+
+// ดึงยอดเบิกม้วนเต็ม/เศษ ต่อเครื่อง/กะ จากรายงานเบิกใช้ (usage_records_raw) + สถานะม้วนจากสต๊อก (stock_balance)
+const DL_MACHS = ['C1/1', 'C1/2', 'C2/1', 'C2/2'];
+// เกณฑ์ม้วนเต็ม: Dia. ก่อนใช้งาน >= ค่านี้ = ม้วนเต็ม, ต่ำกว่า = ม้วนเศษ  (ค่าชั่วคราว — ปรับให้ตรงกับเกณฑ์ Stock ได้ที่นี่ที่เดียว)
+const DL_FULL_DIA = 111;   // Dia.ก่อนใช้งาน ตั้งแต่ค่านี้ = ม้วนเต็ม (ค่าที่ตรงกับ Excel วันที่ 1/12/2569 — ปรับได้ที่เดียว)
+async function dlConvAuto(day) {
+  const rows = await fetchAllRows(() => supabase.from('usage_records_raw').select('id, corrugator_no, doc_shift, roll_ssn, dimeter, used_kgs').eq('usage_date', day).eq('is_valid', true).order('id'));
+  // 1 ม้วนที่นับ = เลขม้วน + Dia.ก่อนใช้งาน ที่ต่างกัน (เบิกใหม่หลังรับคืนที่ Dia. เล็กลง = นับเป็นอีกม้วน)
+  // ตัดซ้ำเฉพาะเลขม้วน + Dia. เท่ากัน ในเครื่อง/กะเดียวกัน
+  const seen = {}, v = {}; DL_MACHS.forEach(m => { seen[m] = new Set(); v['full_' + m] = 0; v['part_' + m] = 0; });
+  let noDia = 0, unused = 0;
+  rows.forEach(r => {
+    const m = `${String(r.corrugator_no || '').trim()}/${String(r.doc_shift || '').trim()}`;
+    if (!seen[m]) return;
+    if (r.used_kgs != null && r.used_kgs !== '' && Number(r.used_kgs) === 0) { unused++; return; }   // เบิกแล้วรับคืนเท่าเดิม (ไม่ได้ใช้) ไม่นับ
+    const d = Number(r.dimeter); if (r.dimeter == null || r.dimeter === '' || isNaN(d)) { noDia++; return; }
+    const key = String(r.roll_ssn || r.id) + '|' + d; if (seen[m].has(key)) return; seen[m].add(key);
+    v[(d >= DL_FULL_DIA ? 'full_' : 'part_') + m]++;
+  });
+  return { rows: rows.length, noDia, unused, v };
+}
+
+// ───────────────── หน้าต่างกรอก ─────────────────
+async function dlOpenEntry(day, editing) {
+  if (DL.sec === 'weigh') return dlWeighEntry(day, editing);
+  const sec = dlSec(DL.sec), F = dlFields(sec, true);
+  let body = '', wide = 600;
+  if (sec.k === 'rewind') await dlLoadGrades();
+  if (sec.k === 'receive') await dlLoadPoList();
+  if (sec.k === 'trips') {
+    const rows = dlTripsOn(day); body = `<div id="dlTrips">${(rows.length ? rows : [{}]).map(dlTripRow).join('')}</div>
+      <div class="dl-add"><button type="button" data-addtrip>${dlSvg('plus')}เพิ่มเที่ยว</button><span>วันเดียวมีหลายเที่ยวได้</span></div>`;
+  } else if (sec.k === 'down') {
+    wide = 580; body = `<div class="dl-sub">เลือก ชั่วโมง : นาที ที่เลิกเครื่อง หรือกดปุ่มสถานะแทน (ถ้าเลือกสถานะ จะไม่ใช้เวลา)</div>` + sec.fields.map(f => dlTimeCard(f, day)).join('');
+  } else if (sec.k === 'idle') {
+    const w = dlGet('idle', day, 'work');
+    body = `<div style="max-width:250px"><label class="dl-fl"><span>เวลาทำงานรวม (นาที)</span><input class="dl-in" data-k="work" inputmode="decimal" value="${w && w.value_num != null ? w.value_num : ''}"></label></div>
+      <div class="dl-gh">รายการจอดรอ <span class="dl-sub3">ถ้าจอดรอหลายเครื่อง/หลายกะ ให้เพิ่มทีละรายการ</span></div><div id="dlIdle">${dlIdleLinesOn(day).map(dlIdleLine).join('')}</div>
+      <div class="dl-add"><button type="button" data-addidle>${dlSvg('plus')}เพิ่มรายการ</button></div><div class="dl-chk" id="dlIdleSum" style="margin-top:12px"></div>`;
+  } else if (sec.k === 'rewind') {
+    wide = 700; body = dlRwBlock('out', 'เบิกกรอ', day) + dlRwBlock('in', 'รับกรอ', day);
+  } else if (sec.k === 'conveyer') {
+    wide = 640;
+    body = `<div class="dl-sub" id="dlConvNote">กำลังดึงยอดเบิกม้วนเต็ม/เศษจากรายงานเบิกใช้...</div>` + DL_MACHS.map(m => { const [c, s] = m.split('/');
+      return `<div class="dl-tc"><div class="dl-th"><span class="dl-tn">${c} กะ ${s}</span></div><div class="dl-g3">${dlIn({ k: 'full_' + m, l: 'เบิกม้วนเต็ม (อัตโนมัติ)', type: 'num' }, dlVal('conveyer', day, { k: 'full_' + m, type: 'num' }), true)}${dlIn({ k: 'part_' + m, l: 'เบิกม้วนเศษ (อัตโนมัติ)', type: 'num' }, dlVal('conveyer', day, { k: 'part_' + m, type: 'num' }), true)}${dlIn({ k: 'feed_' + m, l: 'ป้อนผ่านราง (กรอก)', type: 'num' }, dlVal('conveyer', day, { k: 'feed_' + m, type: 'num' }))}</div></div>`; }).join('')
+      + `<div style="max-width:250px">${dlIn({ k: 'cnt', l: 'เครื่องนับ จำนวน (ม้วน)', type: 'num' }, dlVal('conveyer', day, { k: 'cnt', type: 'num' }))}</div>`;
+  } else if (sec.kind === 'grid') {
+    const groups = []; F.forEach(f => { const g = f.g || ''; let o = groups.find(x => x.g === g); if (!o) { o = { g, fs: [] }; groups.push(o); } o.fs.push(f); });
+    if (sec.k === 'fuel') wide = 680;
+    body = (F.length ? groups.map(o => `${o.g ? `<div class="dl-gh">${esc(o.g)}</div>` : ''}<div class="dl-fg${sec.k === 'fuel' ? ' dl-fg3' : ''}">${o.fs.map(f => dlIn(f, dlVal(sec.k, day, f))).join('')}</div>`).join('') : '<div class="dl-empty">ยังไม่มีหัวข้อ</div>');
+    if (sec.hint) body += `<div class="dl-hint">${esc(sec.hint)}</div>`;
+    if (sec.po) {
+      const po = dlPoOn(day).filter(p => p.kind === 'recv');
+      body += `<datalist id="dlPoList">${DL.poList.map(p => `<option value="${esc(p)}">`).join('')}</datalist><div class="dl-gh">${DL_KIND.recv} <span class="dl-sub3">PO ที่รับเข้าในเดือนนี้เลือกจากรายการได้ หรือพิมพ์เอง</span> <button type="button" class="dl-mini" data-addpo="recv">${dlSvg('plus', 13)}เพิ่ม</button></div><div class="dl-pot" data-kind="recv">${po.map(p => dlPoRow('recv', p)).join('')}</div>`;
     }
-    const t = { full: 0, scrap: 0, wait: 0, nf: 0, fsc: 0 };
-    rows.forEach(r => {
-      const f = num(r.full_count), s = num(r.scrap_count), w = num(r.waiting_count), n = f + s + w;
-      t.full += f; t.scrap += s; t.wait += w;
-      if (isFSC(r.grade)) t.fsc += n; else t.nf += n;
-    });
-    t.total = t.full + t.scrap + t.wait; t.date = useDate; t.empty = !rows.length;
-    const bg = {}; rows.forEach(r => { const k = String(r.grade || '-'); const o = bg[k] || (bg[k] = { full: 0, scrap: 0, wait: 0 }); o.full += num(r.full_count); o.scrap += num(r.scrap_count); o.wait += num(r.waiting_count); });
-    t.byGrade = bg;
-    return t;
+  } else {
+    await dlLoadEmps();
+    const emps = DL.emps.filter(e => e.status === 'Active' || DL.cache.log.some(r => r.log_date === day && r.section === 'hours' && r.item === String(e.id)));
+    const v = (e, s) => { const r = dlGet('hours', day, String(e.id), s); return r && r.value_num != null ? r.value_num : ''; };
+    body = `<div class="dl-sub2"><input class="dl-q" id="dlQ" placeholder="ค้นหาชื่อ / รหัส"><span class="dl-sp"></span><button type="button" data-all8>${dlSvg('user')}ทุกคน 8 ชม.</button></div>
+      <div class="dl-er dl-erh"><span>พนักงาน</span><span>ทำงาน (ชม.)</span><span>OT ปกติ</span><span>OT สนับสนุน</span><span></span></div>
+      <div id="dlHours">${emps.map(e => { const more = [1, 2, 3, 4].some(i => v(e, 'ot' + i) !== '');
+        return `<div class="dl-ee" data-e="${e.id}" data-name="${esc(e.full_name)}" data-q="${esc((e.full_name + ' ' + e.emp_code).toLowerCase())}"><div class="dl-er"><div class="dl-en"><b>${esc(e.full_name)}</b><small>${esc(e.emp_code)}</small></div>
+          <input class="dl-in" data-s="work" inputmode="decimal" value="${v(e, 'work')}"><input class="dl-in" data-s="ot" inputmode="decimal" value="${v(e, 'ot')}"><input class="dl-in" data-s="ots" inputmode="decimal" value="${v(e, 'ots')}">
+          <button type="button" class="dl-mt2${more ? ' open' : ''}" data-more title="OT1-OT4 (ปกติไม่ใช้)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+          <div class="dl-more${more ? '' : ' hidden'}"><div class="dl-lb">OT พิเศษ (ปกติไม่ใช้)</div><div class="dl-g4">${[1, 2, 3, 4].map(i => `<label><span>OT${i}</span><input class="dl-in" data-s="ot${i}" inputmode="decimal" value="${v(e, 'ot' + i)}"></label>`).join('')}</div></div></div>`; }).join('')}</div>`;
   }
-
-  /* ============================ Dashboard 1 : วาดหน้า ============================ */
-  const OK = (v, d) => v > 0 ? fmt(v, d || 0) : '-';
-  const SUPS = { EKP: ['เอลีท', 'เอลีท คราฟท์ เปเปอร์', 'or2', '#f2b600'], MKP: ['มหาชัย', 'มหาชัย คราฟท์ เปเปอร์', 'gn', '#0fa84a'], SK: ['สยามคราฟท์', 'สยามคราฟท์ เปเปอร์', 'cy', '#1e90ff'], 'อื่น ๆ': ['อื่น ๆ', 'ผู้ขายอื่น ๆ', 'cy', '#8aa4d6'] };
-  const pc2 = (v, t) => t > 0 ? fmt(v / t * 100, 2) + '%' : '-';
-  const clk = m => `${Math.floor(Math.round(m) / 60) % 24}.${pad(Math.round(m) % 60)}`;
-  const kgTxt = v => v > 0 ? fmt(v) : '-';
-
-  function hdr() {
-    const [y, m, d] = S.day.split('-').map(Number), today = isoOf(new Date());
-    return `<div class="top"><div class="ttl"><i class="mk"></i><div><small class="tag">DASHBOARD</small><h1>PAPER ROLL <b>CONTROL</b></h1><small class="sub">ระบบรายงานและติดตามสถานะคลังม้วนกระดาษ<span class="hint2"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v10l2.6-2.2L14 17l2-1-2.4-5.2H17z"/></svg>คลิกที่ตัวเลขหรือการ์ดเพื่อดูที่มาของข้อมูล</span></small></div></div>
-      <div class="dt"><div class="lbl"><small>ข้อมูล ณ วันที่</small><em>วัน${WDN[dowOf(S.day)]}</em></div><button type="button" class="dnav" data-s="-1" title="วันก่อนหน้า">‹</button>
-        <div class="cal" id="d1Cal" title="คลิกเพื่อเลือกวันที่"><b>${d}</b><span>${TH_FULL[m - 1]} ${y + 543}</span></div>
-        <button type="button" class="dnav" data-s="1" title="วันถัดไป">›</button>
-        <button type="button" class="dsave" id="d1Save" title="บันทึกหน้านี้เป็นรูปภาพ (PNG)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></button></div></div>`;
-  }
-  function kpRow(sm) {
-    const { mon, dd, roll } = sm;
-    const mc = (c, cls, img) => `<div class="c k ${cls}"><img src="img/d1_${img}.png" alt=""><div class="tx">เครื่องลูกฟูก : ${c.toLowerCase()}<div class="big">${kgTxt(dd[c])} <small>Kg.</small></div><div style="margin-top:6px">ยอดเบิกผลิตรวมทั้งเดือน<br><b style="font-size:21px">${kgTxt(mon[c])}</b> <small>Kg.</small></div></div></div>`;
-    return `<div class="kp"><div class="c k p"><img src="img/d1_machine.png" style="width:230px;height:170px" alt=""><div class="tx">ยอดเบิกผลิต<div class="big">${kgTxt(dd.total)} <small>Kg.</small></div><div style="margin-top:6px">ยอดเบิกผลิตรวมทั้งเดือน<br><b style="font-size:21px">${kgTxt(mon.total)}</b> <small>Kg.</small></div></div></div>
-      ${mc('C1', 'gr', 'c1')}${mc('C2', 'bl', 'c2')}${mc('C3', 'ye', 'c3')}
-      <div class="c k or"><h4>ยอดเบิกกระดาษ (จำนวนม้วน)</h4><div style="display:flex;justify-content:space-around;align-items:baseline"><span>ม้วนเต็ม <b style="font-size:32px;font-style:italic">${OK(roll.dayFull)}</b> <small>Roll</small></span><span>ม้วนเศษ <b style="font-size:32px;font-style:italic">${OK(roll.dayPart)}</b> <small>Roll</small></span></div>
-      <div style="border-top:1px dashed #fff6;margin-top:4px;padding-top:2px;display:flex;justify-content:space-around;align-items:baseline"><span>รวมทั้งเดือน ม้วนเต็ม <b style="font-size:21px">${OK(roll.monFull)}</b> <small>Roll</small></span><span>ม้วนเศษ <b style="font-size:21px">${OK(roll.monPart)}</b> <small>Roll</small></span></div></div></div>`;
-  }
-  function stockCard(st) {
-    if (st.empty) return `<div class="c s1" style="zoom:1.2"><h3>Stock คงเหลือ</h3><div style="font-size:13px;opacity:.8;margin-top:8px">ไม่มีข้อมูล Stock ณ วันที่ ${dayTxt(S.day)}</div></div>`;
-    const p = v => st.total > 0 ? v / st.total * 100 : 0;
-    const rw = (l, v, c, col) => `<div class="skr"><span>${l}</span><div class="bar"><i style="width:${p(v)}%;background:${col}"></i></div><b>${fmt(v)}</b><span class="${c}">${fmt(p(v), 2)}%</span></div>`;
-    return `<div class="c s1 sk" style="zoom:1.2"><h3>Stock คงเหลือ</h3>
-      <div class="skt"><div class="skn"><small>ม้วนทั้งหมด</small><b>${fmt(st.total)}</b><small>Roll</small></div>
-      <div class="skc"><div class="chip n cy"><span>Non-FSC</span><b>${fmt(st.nf)}</b></div><div class="chip f gn"><span>FSC</span><b>${fmt(st.fsc)}</b></div></div></div>
-      <div class="skrs">${rw('ม้วนเต็ม', st.full, 'cy', '#2fb3ff')}${rw('ม้วนเศษ', st.scrap, 'or', '#ffb62e')}${rw('ม้วนรอกรอ', st.wait, 'gy', '#dfe6f3')}</div></div>`;
-  }
-  function chartCard(sm) {
-    const n = lastDay(S.year, S.month), selD = Number(S.day.slice(8, 10)), cur = sm.perDay, prev = sm.prevPerDay, HMAX = 150;
-    let mx = 0; for (let d = 1; d <= n; d++) mx = Math.max(mx, cur[d] || 0, prev[d] || 0);
-    const yy = x => String(x + 543).slice(2);
-    let cols = '', dl = '', sa = 0, sb = 0;
-    for (let d = 1; d <= n; d++) {
-      const a = prev[d] || 0, b = cur[d] || 0;
-      const bw = (v, cls, col) => v > 0 ? `<div class="bw"><span class="bl" style="color:${col}">${fmt(v)}</span><i class="${cls}" style="height:${Math.max(2, v / mx * HMAX)}px"></i></div>` : `<div class="bw"></div>`;
-      cols += `<div style="flex-direction:column;justify-content:flex-end"><span class="bs">${bw(a, 'pv', '#19d3ff')}${bw(b, 'cr', '#ff8a2a')}</span><span style="font-size:10px;text-align:center;margin-top:2px;font-weight:700${d === selD ? ';color:#ffb62e' : ''}">${d}</span></div>`;
-      if (d <= selD) { const df = b - a; if (a || b) { sa += a; sb += b; } dl += `<div><span class="${df > 0 ? 'up' : df < 0 ? 'dn' : 'z'}">${(a || b) && df ? (df > 0 ? '+' : '−') + fmt(Math.abs(df)) : '-'}</span></div>`; }
-      else dl += `<div><span class="z">-</span></div>`;
+  const ov = dlOverlay(`<div class="dl-mh">${editing ? 'แก้ไขข้อมูล' : 'กรอกข้อมูล'} · ${esc(sec.t)} · ${dlThDate(day)}</div><div class="dl-mb">${body}<div id="dlErr" class="dl-perr" style="text-align:left"></div></div>
+    <div class="dl-mf">${editing && dlCanModify() ? `<button type="button" class="dl-del" data-del>${dlSvg('trash')}ลบข้อมูลวันนี้</button>` : ''}<span class="dl-sp"></span><button type="button" data-x>ยกเลิก</button><button type="button" class="primary" data-save>${dlSvg('save')}บันทึก</button></div>`, wide);
+  const err = m => { ov.querySelector('#dlErr').textContent = m; };
+  ov.querySelectorAll('.dl-rw').forEach(dlRwRefresh); if (sec.k === 'idle') dlIdleRefresh(ov);
+  if (sec.k === 'conveyer') dlConvAuto(day).then(o => {
+    const n = ov.querySelector('#dlConvNote'); if (!n || !ov.isConnected) return;
+    Object.entries(o.v).forEach(([k, val]) => { const i = ov.querySelector(`[data-k="${k}"]`); if (i) i.value = val; });
+    if (!o.rows) { ov.querySelectorAll('.dl-lock').forEach(i => { i.readOnly = false; i.classList.remove('dl-lock'); }); n.textContent = 'ไม่พบข้อมูลเบิกใช้ของวันนี้ในรายงานเบิกใช้ — กรอกเองได้ (ถ้านำเข้ารายงานแล้วให้ปิดแล้วเปิดใหม่)'; }
+    else n.textContent = `ดึงจากรายงานเบิกใช้ ${dlThDate(day)} แล้ว (${o.rows} รายการ) · แยกเต็ม/เศษจาก Dia.ก่อนใช้งาน (เต็ม = ตั้งแต่ ${DL_FULL_DIA})` + (o.unused ? ` · ไม่นับ ${o.unused} ม้วนที่เบิกแล้วรับคืนเท่าเดิม` : '') + (o.noDia ? ` · ${o.noDia} รายการไม่มี Dia. จึงไม่ถูกนับ` : '');
+  }).catch(e => { const n = ov.querySelector('#dlConvNote'); if (n) n.textContent = 'ดึงจากรายงานเบิกใช้ไม่สำเร็จ (' + (e.message || e) + ') — กรอกเองได้'; ov.querySelectorAll('.dl-lock').forEach(i => { i.readOnly = false; i.classList.remove('dl-lock'); }); });
+  ov.addEventListener('input', e => {
+    if (e.target.id === 'dlQ') { const q = e.target.value.trim().toLowerCase(); ov.querySelectorAll('#dlHours .dl-ee').forEach(tr => { tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'; }); }
+    const blk = e.target.closest('.dl-rw'); if (blk) dlRwRefresh(blk);
+    if (e.target.closest('#dlIdle') || e.target.dataset.k === 'work') dlIdleRefresh(ov);
+  });
+  ov.addEventListener('change', e => {
+    const card = e.target.closest('.dl-tm'); if (card) { const h = card.querySelector('[data-h]').value, m = card.querySelector('[data-m]').value; if (h || m) card.querySelectorAll('.dl-chip.on').forEach(c => c.classList.remove('on')); dlTimeSync(card); }
+    const blk = e.target.closest('.dl-rw'); if (blk) dlRwRefresh(blk);
+  });
+  ov.addEventListener('click', async e => {
+    if (!e.target.closest('.dl-pop') && !e.target.closest('[data-dd]')) dlDdClose();
+    if (e.target === ov) return;                       // คลิกพื้นหลังไม่ปิด (กันกรอกค้างหาย)
+    const dd = e.target.closest('[data-dd]'); if (dd) { dlDdOpen(ov, dd); return; }
+    const t = e.target.closest('button'); if (!t) return;
+    const chip = t.dataset.chip;
+    if (chip !== undefined) { const card = t.closest('.dl-tm'), was = t.classList.contains('on'); card.querySelectorAll('.dl-chip.on').forEach(c => c.classList.remove('on')); if (!was) { t.classList.add('on'); card.querySelectorAll('.dl-dd').forEach(d => dlDdSet(d, '')); } dlTimeSync(card); return; }
+    if (t.hasAttribute('data-x')) ov.remove();
+    else if (t.dataset.addtrip !== undefined) { const tb = ov.querySelector('#dlTrips'); tb.insertAdjacentHTML('beforeend', dlTripRow({}, tb.children.length)); }
+    else if (t.dataset.deltrip !== undefined) { const tb = ov.querySelector('#dlTrips'), tr = t.closest('.dl-tc'); if (tb.children.length === 1) { tr.querySelectorAll('.dl-dd').forEach(d => dlDdSet(d, '')); tr.querySelectorAll('input.dl-in').forEach(i => { i.value = ''; }); } else { tr.remove(); [...tb.children].forEach((r, i) => { r.querySelector('.dl-tn').textContent = 'เที่ยวที่ ' + (i + 1); }); } }
+    else if (t.dataset.addidle !== undefined) { const tb = ov.querySelector('#dlIdle'); tb.insertAdjacentHTML('beforeend', dlIdleLine({}, tb.children.length)); }
+    else if (t.dataset.delidle !== undefined) { const tb = ov.querySelector('#dlIdle'), tr = t.closest('.dl-il'); if (tb.children.length === 1) { tr.querySelectorAll('.dl-dd').forEach(d => dlDdSet(d, '')); tr.querySelectorAll('input.dl-in').forEach(i => { i.value = ''; }); } else { tr.remove(); [...tb.children].forEach((r, i) => { r.querySelector('.dl-tn').textContent = 'รายการที่ ' + (i + 1); }); } dlIdleRefresh(ov); }
+    else if (t.dataset.addln) { const box = t.closest('.dl-rw').querySelector(`[data-lines="${t.dataset.addln}"]`); box.insertAdjacentHTML('beforeend', dlRwLine(t.dataset.addln)); }
+    else if (t.dataset.delln !== undefined) { const ln = t.closest('.dl-ln'), box = ln.parentElement, blk = t.closest('.dl-rw'); if (box.children.length === 1) { dlDdSet(ln.querySelector('.dl-dd'), ''); ln.querySelector('[data-f="q"]').value = ''; } else ln.remove(); dlRwRefresh(blk); }
+    else if (t.dataset.addpo) { ov.querySelector('.dl-pot').insertAdjacentHTML('beforeend', dlPoRow('recv', {})); }
+    else if (t.dataset.delpo !== undefined) t.closest('.dl-por').remove();
+    else if (t.dataset.more !== undefined) { const ee = t.closest('.dl-ee'); ee.querySelector('.dl-more').classList.toggle('hidden'); t.classList.toggle('open'); }
+    else if (t.dataset.all8 !== undefined) ov.querySelectorAll('#dlHours .dl-ee').forEach(tr => { if (tr.style.display === 'none') return; const w = tr.querySelector('[data-s="work"]'); if (w && !w.value.trim()) w.value = '8'; });
+    else if (t.dataset.save !== undefined) {
+      let pay; try { pay = dlCollect(ov, sec, day); } catch (x) { err(x.message); return; }
+      if (pay.empty) { err('ยังไม่ได้กรอกข้อมูล'); return; }
+      t.disabled = true; err('');
+      const { data, error } = await supabase.rpc('daily_save_day', { p_date: day, p_section: sec.k, p_log: pay.log, p_trips: pay.trips, p_po: pay.po });
+      t.disabled = false;
+      if (error) { err('บันทึกไม่สำเร็จ: ' + error.message + ' (ถ้ายังไม่ได้รัน daily3.sql ให้รันก่อน)'); return; }
+      if (data !== 'OK') { err(data === 'NO_EDIT_PERMISSION' ? 'วันนี้มีข้อมูลบันทึกไว้แล้ว (อาจมีคนบันทึกไปก่อน) และคุณไม่มีสิทธิ์แก้ไขข้อมูลที่บันทึกแล้ว' : (DL_ERR[data] || data)); return; }
+      ov.remove(); await dlRefresh(); dlMsg('บันทึกแล้ว', false);
+    } else if (t.dataset.del !== undefined) {
+      if (!confirm(`ลบข้อมูล "${sec.t}" ของวันที่ ${dlThDate(day)} ทั้งหมด ?`)) return;
+      const { data, error } = await supabase.rpc('daily_delete_day', { p_date: day, p_section: sec.k });
+      if (error) { err('ลบไม่สำเร็จ: ' + error.message); return; }
+      if (data !== 'OK') { err(DL_ERR[data] || data); return; }
+      ov.remove(); await dlRefresh(); dlMsg('ลบข้อมูลแล้ว', false);
     }
-    const dd = sb - sa, pc = sa > 0 ? dd / sa * 100 : null, col = dd >= 0 ? '#5dff9a' : '#ff7a7a';
-    const sum = pc == null ? '' : `<div class="dsum" style="color:${col};border-color:${col}88;background:${col}14">ผลต่างสะสม 1–${selD} ${TH_M[S.month - 1]} ${dd >= 0 ? '+' : '−'}${fmt(Math.abs(dd))} Kg (${dd >= 0 ? '+' : '−'}${fmt(Math.abs(pc), 1)}%)</div>`;
-    return `<div class="c" style="grid-column:auto"><h3>จำนวนเบิกผลิต (Kg.) ${TH_FULL[S.month - 1]} ปี ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>ปี ${yy(S.year - 1)}</span><span><i style="background:#ff6a0f"></i>ปี ${yy(S.year)}</span></div>
-      <div class="chart" id="ch">${cols}</div><div class="dlt"><b>ผลต่าง</b> = ยอดเบิกปี ${yy(S.year)} − ปี ${yy(S.year - 1)} ของวันเดียวกัน (Kg.) · <span class="up">เขียว = เพิ่มขึ้น</span> · <span class="dn">แดง = ลดลง</span> · วันที่ยังไม่ถึงแสดง "-"</div><div class="dl">${dl}</div></div>`;
-  }
-  function downCard(sm) {
-    const rows = ['C1', 'C2', 'C3'].map(c => {
-      const o = sm.downDay[c]; let v;
-      if (o && o.m != null) v = `<b class="gn">${clk(o.m)} น.</b>`;
-      else if (o && o.t) v = `<b class="gn">${esc(o.t)}</b>`;
-      else if (!(sm.dd[c] > 0)) v = '<b style="color:#ff4a4a">ไม่มีผลิต</b>';
-      else v = '<b>-</b>';
-      return `<div class="row"><span>เครื่องลูกฟูก : ${c.toLowerCase()}</span>${v}</div>`;
-    }).join('');
-    return `<div class="c dn1"><h3>เวลาเลิกเครื่องลูกฟูก</h3>${rows}</div>`;
-  }
-  function idleCard(sm) {
-    const id = sm.idle, mp = id.monWork > 0 ? id.monWait / id.monWork * 100 : null;
-    const ib = (n, v, c) => `<div class="ib" style="--c:${c}"><small>${n}</small><div><b>${OK(v)}</b> <span>นาที</span></div></div>`;
-    return `<div class="c idl"><h3>เครื่องลูกฟูกจอดรอ</h3><div class="sec">วันนี้</div>${ib('เวลาทำงาน', id.dayWork, '#35c4ff')}${ib('เครื่องลูกฟูกจอด', id.dayWait, '#ffb62e')}
-      <div class="sec">เวลาสูญเสียรวม</div>${ib('เวลาทำงาน', id.monWork, '#27d86a')}${ib('เครื่องลูกฟูกจอด', id.monWait, '#ffb62e')}<div class="ipc"><span>เปอร์เซ็นต์การจอด</span><b>${mp == null ? '-' : fmt(mp, 2) + ' %'}</b></div></div>`;
-  }
-  function wasteCard(sm) {
-    const w = sm.waste, keys = [...new Set([...Object.keys(w.mon), ...Object.keys(w.day)])].sort((a, b) => (w.mon[b] || 0) - (w.mon[a] || 0));
-    const nm = k => (S.wasteNames && S.wasteNames[k]) || WASTE_NAMES[k] || k, COL = ['#35c4ff', '#27d86a', '#ffb62e', '#a47bff', '#ff7a7a', '#dfe6f3'];
-    const cells = keys.map((k, i) => `<div style="border-top:2px solid ${COL[i % COL.length]}"><small>${esc(nm(k))}</small><b>${OK(w.day[k])}</b></div>`).join('') || '<div style="font-size:12px;opacity:.7;grid-column:1/-1">ยังไม่มีข้อมูลกระดาษเสียในเดือนนี้</div>';
-    const pm = sm.mon.total > 0 ? w.monTot / sm.mon.total * 100 : null;
-    const rows = keys.map((k, i) => `<div class="wr"><i style="background:${COL[i % COL.length]}"></i><span>${esc(nm(k))}</span><b>${OK(w.day[k])}</b></div>`).join('') || '<div style="font-size:12px;opacity:.7">ยังไม่มีข้อมูลกระดาษเสียในเดือนนี้</div>';
-    return `<div class="c wst"><h3>น้ำหนักกระดาษสูญเสีย</h3><div class="wtd"><small>วันนี้</small><div><b>${OK(w.dayTot)}</b> <small>Kg.</small></div></div><hr class="wl"><div class="wli">${rows}</div><hr class="wl">
-      <div class="wmo"><small>รวมทั้งเดือน</small><div><b>${OK(w.monTot)}</b> <small>Kg</small>${pm == null ? '' : ' <span>' + fmt(pm, 2) + '%</span>'}</div></div></div>`;
-  }
-  function convCard(sm) {
-    const r = sm.roll, blk = (t, full, feed) => { const non = Math.max(0, full - feed), pp = full > 0 ? feed / full * 100 : 0, np = full > 0 ? non / full * 100 : 0;
-      return `<div class="cvb"><div class="sec">${t}</div><div class="cvp"><b class="pu">${full > 0 ? fmt(pp, 2) + '%' : '-'}</b><span>ผ่านราง</span></div><div class="bar"><i class="bp" style="width:${pp}%"></i><i class="bw" style="width:${np}%"></i></div>
-      <div class="cvr"><span>ยอดเบิกม้วนเต็ม</span><b>${OK(full)}</b></div><div class="cvr"><span class="pu">ผ่านราง</span><b class="pu">${OK(feed)}</b></div><div class="cvr"><span class="gy">ไม่ผ่านราง</span><b class="gy">${OK(non)}</b></div></div>`; };
-    return `<div class="c cv"><div class="cvh"><h3>ลำเลียงราง<br><small>Conveyer เพื่อการผลิต</small></h3><img src="img/d1_conv.png" alt=""></div>${blk('วันนี้', r.dayFull, r.dayFeed)}<hr class="dash">${blk('รวมทั้งเดือน', r.monFull, r.monFeed)}</div>`;
-  }
-  function recvCard(sm) {
-    const rc = sm.rc, sum = o => Object.values(o).reduce((a, x) => ({ n: a.n + x.n, kg: a.kg + x.kg }), { n: 0, kg: 0 });
-    const dt = sum(rc.day), mt = sum(rc.mon), keys = ['EKP', 'MKP', 'SK'].concat(rc.mon['อื่น ๆ'] || rc.day['อื่น ๆ'] ? ['อื่น ๆ'] : []);
-    const z = { n: 0, kg: 0 };
-    const rows = o => keys.map(k => { const v = o[k] || z, c = SUPS[k][2]; return `<div class="rvr"><i style="background:${SUPS[k][3]}"></i><span class="${c}">${SUPS[k][1]}</span><b class="${c}">${v.n ? fmt(v.n) : '-'}</b><b class="${c}">${v.kg ? fmt(v.kg) : '-'} <small>Kg.</small></b></div>`; }).join('');
-    const bar = (o, t) => `<div class="bar" style="margin-top:4px">${keys.map(k => `<i style="width:${t > 0 ? (o[k] || z).kg / t * 100 : 0}%;background:${SUPS[k][3]}"></i>`).join('')}</div>`;
-    const pcs = (o, t) => `<div class="rvp">${keys.map(k => `<span class="${SUPS[k][2]}">${t > 0 ? fmt((o[k] || z).kg / t * 100, 2) : '0.00'}%</span>`).join('')}</div>`;
-    const sec = (t, d, o) => `<div class="sec">${t}</div><div class="rvt"><b>${d.n ? fmt(d.n) : '-'}</b><small>Roll</small><span>${d.kg ? fmt(d.kg) : '-'} Kg.</span></div>${rows(o)}${bar(o, d.kg)}${pcs(o, d.kg)}`;
-    return `<div class="c s2 rv"><div class="cvh"><h3>ยอดรับกระดาษเข้าคลัง</h3><img src="img/d1_target.png" alt=""></div>${sec('ณ วันที่ ' + dayTxt(S.day), dt, rc.day)}<hr class="dash">${sec('รวมทั้งเดือน', mt, rc.mon)}</div>`;
-  }
-  function weighCard(sm) {
-    const dayR = sm.wrows.filter(r => r.d === S.day);
-    const tb = (sup, c, nm, cl) => { const rows = dayR.filter(r => (r.sup || '').toUpperCase().includes(sup));
-      const tot = rows.reduce((a, r) => a + (r.sys != null ? r.real - r.sys : 0), 0);
-      const head = `<div class="wh ${cl}b"><span class="${cl}">${nm}</span><span><small>รายการ</small> <b>${rows.length}</b></span><span><small>ผลต่างรวม</small> <b class="${tot < 0 ? 'rd' : ''}">${tot > 0 ? '+' : ''}${fmt(tot)}</b></span></div>`;
-      if (!rows.length) return `<div class="wc">${head}<div style="font-size:12px;opacity:.75;padding:14px 0;text-align:center">วันนี้ไม่มีรายการสุ่มชั่ง</div></div>`;
-      return `<div class="wc">${head}<div class="wtw wk"><table style="color:${c}"><tr><th>Grade</th><th>GSM</th><th>เลขม้วน</th><th>นน.</th><th>ชั่งจริง</th><th>ต่าง</th></tr>${rows.map(r => { const d = r.sys != null ? r.real - r.sys : null;
-        return `<tr><td>${esc(r.g || '-')}</td><td>${r.z != null ? r.z : '-'}</td><td>${esc(r.sn)}</td><td>${r.sys != null ? fmt(r.sys) : '-'}</td><td>${fmt(r.real)}</td><td>${d == null || d === 0 ? '-' : (d < 0 ? `<span class="rd">${fmt(d)}</span>` : fmt(d))}</td></tr>`; }).join('')}</table></div></div>`; };
-    return `<div class="c wkc"><h3>สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า</h3><img class="wfk" src="img/d1_fork.png" alt=""><div class="wkg">${tb('MKP', '#7dff9a', 'มหาชัย คราฟท์ เปเปอร์', 'gn')}${tb('EKP', '#ffd36a', 'เอลีท คราฟท์ เปเปอร์', 'or2')}</div></div>`;
-  }
-  function scrapCard(sm) {
-    const sc = sm.sc, z = { t: 0, bd: 0, kg: 0 }, sum = o => Object.values(o).reduce((a, x) => ({ t: a.t + x.t, bd: a.bd + x.bd, kg: a.kg + x.kg }), { ...z });
-    const dt = sum(sc.day), mt = sum(sc.mon), P = { MKP: ['มหาชัย คราฟท์ เปเปอร์', 'gn', '#27d86a'], EKP: ['เอลีท คราฟท์ เปเปอร์', 'or2', '#ffb62e'] };
-    const don = b => { const m = sc.mon[b] || z, pc = mt.kg > 0 ? m.kg / mt.kg * 100 : 0, [nm, cl, col] = P[b];
-      return `<div class="scr"><div class="don rn" style="background:conic-gradient(${col} 0 ${pc}%,#3d86ee66 0)"><span>${fmt(pc, 2)}%</span></div><div class="sct"><div class="${cl}">${nm}</div><b class="${cl}">${m.bd ? fmt(m.bd) : '-'}</b> <small>มัด</small><br><span>${m.kg ? fmt(m.kg) : '-'} Kg.</span></div></div>`; };
-    return `<div class="c sc"><h3>ส่งเศษอัด</h3><div class="scl">ณ วันที่ ${dayTxt(S.day)} <b>${dt.bd ? fmt(dt.bd) : '-'}</b> มัด <b>${dt.kg ? fmt(dt.kg) : '-'}</b> Kg.</div>
-      <small>รวมทั้งเดือน ${mt.bd ? fmt(mt.bd) : '-'} มัด · ${mt.kg ? fmt(mt.kg) : '-'} Kg.</small>${don('MKP')}${don('EKP')}</div>`;
-  }
-  function rewindCard(sm) {
-    const rw = sm.rw, keys = ['CA', 'KA', 'KI', 'KK', 'KW'], mx = Math.max(1, ...keys.map(k => rw.gMon[k] || 0));
-    const sec = (t, o) => `<div class="sec">${t}</div><div class="rwc"><div class="rwo"><small class="cy">เบิกรอกรอ</small><div><b>${OK(o.outN)}</b> <small>Roll</small></div><span>${OK(o.outW)} Kg.</span></div><div class="rwo g"><small class="gn">รับจากกรอ</small><div><b class="gn">${OK(o.inN)}</b> <small>Roll</small></div><span>${OK(o.inW)} Kg.</span></div></div>`;
-    const gb = keys.map(k => { const v = rw.gMon[k] || 0; return `<div class="rwg"><span>${k}</span><div class="bar"><i class="bc" style="width:${v / mx * 100}%"></i></div><b>${v ? fmt(v) : '-'}</b></div>`; }).join('');
-    return `<div class="c rwk"><div class="cvh"><h3>เบิกรอกรอ – รับจากกรอ</h3><img src="img/d1_rewind.png" alt=""></div>${sec('วันนี้', rw.day)}<hr class="dash">${sec('รวมทั้งเดือน', rw.mon)}<div class="sp"></div><small>เบิกรอกรอ แยกเกรด (เดือนนี้)</small>${gb}</div>`;
-  }
-  function fuelCard(sm) {
-    const f = sm.fuel, forks = (S.forks || []).slice(), numOf = n => { const m = String(n).match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9; };
-    forks.sort((a, b) => numOf(a.name) - numOf(b.name) || String(a.name).localeCompare(String(b.name)));
-    const T = { dD: 0, dM: 0, bD: 0, bM: 0, gD: 0, gM: 0 };
-    const nm = n => { n = String(n); const i = n.lastIndexOf('-'); return i > 0 ? `#${esc(n.slice(i + 1).trim())} - ${esc(n.slice(0, i).trim())}` : esc(n); };
-    const rows = forks.map(x => { const k = 'f' + x.id, d = f.day[k] || 0, m = f.mon[k] || 0, g = fuelGroup(x.fuel), c = [0, 0, 0, 0, 0, 0];
-      if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = d; c[3] = m; T.bD += d; T.bM += m; } else { c[4] = d; c[5] = m; T.gD += d; T.gM += m; }
-      return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td>${OK(c[3])}</td><td class="gn">${OK(c[4])}</td><td class="gn">${OK(c[5])}</td></tr>`; }).join('');
-    const tot = `<tr class="tt"><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bD)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
-    const fi = (x0, x1) => { const sc = 52 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 52px no-repeat"></i>`; };
-    return `<div class="c fu">
-      <table><colgroup><col style="width:30%"><col><col><col><col><col><col></colgroup><tr class="fic"><td class="fut"><h3>เชื้อเพลิง <small>ด. = รวมทั้งเดือน</small></h3></td><td colspan="2">${fi(6, 137)}</td><td colspan="2">${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr class="fh"><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/วัน</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
-  }
-  function page(sm, st) {
-    return `${hdr()}${kpRow(sm)}<div class="main"><div class="lc">${downCard(sm)}${stockCard(st)}${recvCard(sm)}</div>
-      <div class="rc"><div class="g g1">${chartCard(sm)}${wasteCard(sm)}${idleCard(sm)}${rewindCard(sm)}</div>
-      <div class="g g2">${weighCard(sm)}${scrapCard(sm)}${convCard(sm)}${fuelCard(sm)}</div></div></div>`;
-  }
+  });
+}
 
-
-  /* ============================ แท็บข้าง: ที่มาของข้อมูล ============================ */
-  const gradeOf = c => { const m = String(c || '').toUpperCase().match(/^([A-Z]+)\s*(\d{2,3})/); return m ? { k: m[1] + m[2], s: 'เกรด ' + m[1] + ' · ' + m[2] + ' แกรม' } : { k: String(c || '-'), s: '' }; };
-  const rowsOf = (map, sub, unit) => { const tot = Object.values(map).reduce((a, b) => a + b, 0);
-    return { rows: Object.entries(map).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k: typeof k === 'object' ? k : k, s: sub ? sub(k) : '', v })), total: tot, unit: unit || 'kg' }; };
-  function usageMap(mc, onlyDay) {
-    const cur = S.cache.cur, hasM = cur.usageMach && cur.usage.some(r => machOf(r.corrugator_no));
-    const src = mc === 'all' ? cur.usage : (hasM ? cur.usage : (cur.raw || [])).filter(r => machOf(r.corrugator_no) === mc);
-    const m = {}, sb = {}; src.forEach(r => { if (onlyDay && r.usage_date !== S.day) return; const g = gradeOf(r.item_code); m[g.k] = (m[g.k] || 0) + num(r.used_kgs); sb[g.k] = g.s; });
-    return rowsOf(m, k => sb[k]);
-  }
-  const dayLbl = () => dayTxt(S.day), monLbl = () => TH_FULL[S.month - 1] + ' ' + (S.year + 543);
-  const T2 = (a, b) => [Object.assign({ n: 'วันนี้' }, a), Object.assign({ n: 'ทั้งเดือน' }, b)];
-  const SRC_USE = 'ที่มา: บันทึกเบิกใช้ม้วนกระดาษ (usage_records) · จัดกลุ่มตามเกรด + แกรมจากรหัสสินค้า';
-  const mach = (c, name) => sm => ({ title: name + ' · เบิกผลิต', sub: `${kgTxt(c === 'all' ? sm.dd.total : sm.dd[c])} Kg. · ${dayLbl()}`, tabs: T2(usageMap(c, true), usageMap(c, false)), foot: SRC_USE + (c === 'all' ? '' : ' · แยกเครื่องจากเลขเครื่องลูกฟูก') });
-  const convRows = (kinds, onlyDay) => { const m = {}, LB = { full_: 'ม้วนเต็ม', part_: 'ม้วนเศษ', feed_: 'ผ่านราง' };
-    S.cache.cur.conv.forEach(r => { if (r.section !== 'conveyer') return; const p = Object.keys(LB).find(x => String(r.item || '').startsWith(x)); if (!p || !kinds.includes(p)) return; if (onlyDay && r.log_date !== S.day) return;
-      const mc = String(r.item).slice(p.length).toUpperCase(); const k = mc + ' · ' + LB[p]; m[k] = (m[k] || 0) + num(r.value_num); });
-    return Object.assign(rowsOf(m, null, 'ม้วน'), { sort: 'k' }); };
-  const convSpec = (title, kinds) => sm => { const a = convRows(kinds, true), b = convRows(kinds, false); [a, b].forEach(x => x.rows.sort((p, q) => p.k.localeCompare(q.k)));
-    return { title, sub: dayLbl(), tabs: T2(a, b), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › ลำเลียงราง (daily_log)' }; };
-  const supName = k => (SUPS[k] ? SUPS[k][1] : k);
-  const tblHtml = (head, body) => `<table class="dtb"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map((c, i) => `<td${i === 0 ? ' class="l"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table>`;
-  const DR = {
-    tot: mach('all', 'ยอดเบิกผลิตรวม'), C1: mach('C1', 'เครื่องลูกฟูก C1'), C2: mach('C2', 'เครื่องลูกฟูก C2'), C3: mach('C3', 'เครื่องลูกฟูก C3'),
-    roll: convSpec('ยอดเบิกกระดาษ (ม้วนเต็ม / ม้วนเศษ)', ['full_', 'part_']),
-    conv: convSpec('ลำเลียงราง · แยกเครื่อง', ['full_', 'feed_']),
-    stock: (sm, st) => { const m = {}, sb = {}; Object.entries(st.byGrade || {}).forEach(([g, o]) => { m[g] = o.full + o.scrap + o.wait; sb[g] = `เต็ม ${fmt(o.full)} · เศษ ${fmt(o.scrap)} · รอกรอ ${fmt(o.wait)}`; });
-      return { title: 'Stock คงเหลือ · แยกตามเกรด', sub: `${fmt(st.total)} Roll · ณ ${st.date ? dayTxt(st.date) : dayLbl()}`, tabs: [Object.assign({ n: 'ทั้งหมด' }, rowsOf(m, k => sb[k], 'Roll'))], foot: 'ที่มา: ฟังก์ชัน get_stock_matrix (ตาราง stock_balance) · นับจำนวนม้วนตามเกรด' }; },
-    recv: sm => { const f = o => { const m = {}, sb = {}; Object.entries(o).forEach(([k, x]) => { m[k] = x.kg; sb[k] = fmt(x.n) + ' ม้วน'; }); const r = rowsOf(m, null, 'kg'); r.rows.forEach(x => { x.s = sb[x.k]; x.k = supName(x.k); }); return r; };
-      return { title: 'ยอดรับกระดาษเข้าคลัง · แยกผู้ขาย', sub: dayLbl(), tabs: T2(f(sm.rc.day), f(sm.rc.mon)), foot: 'ที่มา: รายการรับม้วนเข้าคลัง (receive_rolls) · นับ 1 แถว = 1 ม้วน' }; },
-    chart: sm => { const n = lastDay(S.year, S.month), rows = []; for (let d = 1; d <= n; d++) { const a = sm.perDay[d] || 0, b = sm.prevPerDay[d] || 0; if (!a && !b) continue; const df = a ? a - b : null;
-        rows.push([d, a ? fmt(a) : '-', b ? fmt(b) : '-', df == null ? '-' : `<b class="${df >= 0 ? 'up' : 'dn'}">${(df > 0 ? '+' : '') + fmt(df)}</b>`]); }
-      return { title: 'จำนวนเบิกผลิต · รายวัน', sub: `${monLbl()} เทียบ ปี ${S.year + 542}`, tabs: [{ n: 'รายวัน (Kg.)', html: tblHtml(['วันที่', 'ปี ' + (S.year + 543), 'ปี ' + (S.year + 542), 'ผลต่าง'], rows) }], foot: SRC_USE }; },
-    down: sm => { const days = {}; ['C1', 'C2', 'C3'].forEach(c => sm.down[c].forEach(x => { (days[x.d] = days[x.d] || {})[c] = x.m; }));
-      const rows = Object.keys(days).sort().map(d => [Number(d.slice(8, 10)), ...['C1', 'C2', 'C3'].map(c => days[d][c] != null ? clk(days[d][c]) + ' น.' : '-')]);
-      return { title: 'เวลาเลิกเครื่องลูกฟูก · รายวัน', sub: monLbl(), tabs: [{ n: 'รายวัน', html: tblHtml(['วันที่', 'C1', 'C2', 'C3'], rows) }], foot: 'ที่มา: บันทึกข้อมูลประจำวัน › เวลาเลิกเครื่อง (daily_log)' }; },
-    idle: sm => { const f = k => { const m = {}; Object.entries(sm.idle.by).forEach(([n, o]) => { m[n === '-' ? 'ไม่ระบุสาย' : n] = o[k]; }); return rowsOf(m, null, 'นาที'); };
-      return { title: 'เครื่องลูกฟูกจอดรอ · แยกสาย', sub: `ทำงาน ${fmt(sm.idle.monWork)} นาที · สูญเสีย ${fmt(sm.idle.monWait)} นาที (เดือนนี้)`, tabs: T2(f('day'), f('mon')), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › จอดรอ (daily_log)' }; },
-    waste: sm => { const nm = k => (S.wasteNames && S.wasteNames[k]) || WASTE_NAMES[k] || k; const f = o => { const r = rowsOf(o, null, 'kg'); r.rows.forEach(x => { x.k = nm(x.k); }); return r; };
-      return { title: 'น้ำหนักกระดาษสูญเสีย · แยกรายการ', sub: dayLbl(), tabs: T2(f(sm.waste.day), f(sm.waste.mon)), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › กระดาษเสีย (daily_log)' }; },
-    weigh: sm => { const mk = rs => tblHtml(['วันที่', 'ผู้ขาย', 'Grade', 'GSM', 'เลขม้วน', 'นน.', 'ชั่งจริง', 'ต่าง'], rs.map(r => { const d = r.sys != null ? r.real - r.sys : null; return [Number(r.d.slice(8, 10)), esc(r.sup || '-'), esc(r.g || '-'), r.z != null ? r.z : '-', esc(r.sn), r.sys != null ? fmt(r.sys) : '-', fmt(r.real), d == null || d === 0 ? '-' : fmt(d)]; }));
-      return { title: 'สุ่มชั่งน้ำหนักม้วนกระดาษ · รายการทั้งหมด', sub: dayLbl(), tabs: [{ n: 'วันนี้', html: mk(sm.wrows.filter(r => r.d === S.day)) }, { n: 'ทั้งเดือน', html: mk(sm.wrows) }], foot: 'ที่มา: บันทึกข้อมูลประจำวัน › สุ่มชั่ง (daily_log)' }; },
-    scrap: sm => { const f = o => { const m = {}, sb = {}; Object.entries(o).forEach(([k, x]) => { m[k] = x.kg; sb[k] = `${fmt(x.t)} เที่ยว · ${fmt(x.bd)} มัด`; }); const r = rowsOf(m, k => sb[k], 'kg'); return r; };
-      return { title: 'ส่งเศษอัด · แยกผู้ซื้อ', sub: dayLbl(), tabs: T2(f(sm.sc.day), f(sm.sc.mon)), foot: 'ที่มา: บันทึกการส่งเศษอัด (daily_scrap_trips)' }; },
-    rewind: sm => { const f = o => rowsOf(o, null, 'kg');
-      return { title: 'เบิกรอกรอ · แยกกลุ่มเกรด', sub: dayLbl(), tabs: T2(f(sm.rw.gDay), f(sm.rw.gMon)), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › เบิกกรอ (daily_log)' }; },
-    fuel: sm => { const f = o => { const m = {}, sb = {}; (S.forks || []).forEach(x => { const v = o['f' + x.id] || 0; m[x.name] = v; sb[x.name] = x.fuel || ''; }); return rowsOf(m, k => sb[k], ''); };
-      return { title: 'เชื้อเพลิง · รายคัน', sub: dayLbl(), tabs: T2(f(sm.fuel.day), f(sm.fuel.mon)), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › เชื้อเพลิง (daily_log) ร่วมกับรายชื่อรถ (mg_forklifts)' }; }
+// ═══════════════ สุ่มชั่งน้ำหนักม้วนรับเข้า (เก็บใน daily_log: item = เลขม้วน, sub = real/sys/grade/size/sup) ═══════════════
+const dlSupOf = x => { const u = String(x || '').toUpperCase(); return u.includes('MKP') ? 'MKP' : u.includes('EKP') ? 'EKP' : (String(x || '').trim() || 'อื่น ๆ'); };
+function dlWeighRows() {
+  const m = new Map();
+  DL.cache.log.filter(r => r.section === 'weigh').forEach(r => {
+    const k = r.log_date + '|' + r.item; let o = m.get(k);
+    if (!o) { o = { d: r.log_date, sn: r.item, sup: '', g: '', z: null, sys: null, real: null }; m.set(k, o); }
+    if (r.sub === 'real') o.real = r.value_num == null ? null : Number(r.value_num);
+    else if (r.sub === 'sys') o.sys = r.value_num == null ? null : Number(r.value_num);
+    else if (r.sub === 'grade') o.g = r.value_text || '';
+    else if (r.sub === 'size') o.z = r.value_num == null ? null : Number(r.value_num);
+    else if (r.sub === 'sup') o.sup = r.value_text || '';
+  });
+  return [...m.values()].filter(o => o.real != null).sort((a, b) => a.d.localeCompare(b.d));
+}
+const dlDiff = (real, sys) => { if (real == null || sys == null || real === '' || isNaN(real)) return '<span class="dl-df none">—</span>'; const v = Math.round((real - sys) * 100) / 100; return v < 0 ? `<span class="dl-df neg">- ${dlFmtN(Math.abs(v))}</span>` : v > 0 ? `<span class="dl-df pos">+ ${dlFmtN(v)}</span>` : '<span class="dl-df zer">0</span>'; };
+function dlWeighKpi(done, nd) {
+  const rows = dlWeighRows(), n = s => rows.filter(r => r.sup === s).length, neg = rows.filter(r => r.sys != null && r.real < r.sys).length;
+  return [['#0f9d6b', 'สุ่มชั่ง MKP', n('MKP'), 'ม้วน'], ['#e8700a', 'สุ่มชั่ง EKP', n('EKP'), 'ม้วน'], ['#c62828', 'ระบบมากกว่าชั่งจริง', neg, 'ม้วน'], ['#1d6bea', 'วันที่บันทึกแล้ว', done, `/ ${nd} วัน`]];
+}
+function dlWeighHtml() {
+  const rows = dlWeighRows(), canFill = dlCanEdit(), canMod = dlCanModify();
+  const groups = [{ n: 'MKP', c: 'm', rows: rows.filter(r => r.sup === 'MKP') }, { n: 'EKP', c: 'e', rows: rows.filter(r => r.sup === 'EKP') }];
+  const oth = rows.filter(r => r.sup !== 'MKP' && r.sup !== 'EKP'); if (oth.length) groups.push({ n: 'อื่น ๆ', c: 'o', rows: oth });
+  const blk = g => {
+    const neg = g.rows.filter(r => r.sys != null && r.real < r.sys).length, tot = g.rows.reduce((a, r) => a + (r.sys == null ? 0 : r.real - r.sys), 0);
+    let h = `<div class="dl-wblk"><div class="dl-wsh ${g.c}">${g.n}<em>สุ่มชั่ง ${g.rows.length} ม้วน · ระบบมากกว่า ${neg} ม้วน · ผลต่างรวม ${tot > 0 ? '+' : ''}${dlFmtN(tot)} กก.</em></div>
+      <div class="dl-wrap dl-wrap2"><table class="data-table dl-wt"><thead><tr><th class="l">เลขม้วน</th><th>เกรด</th><th>ขนาด</th><th>นน.ในระบบ</th><th>ชั่งจริง</th><th>ผลต่าง</th></tr></thead><tbody>`;
+    if (!g.rows.length) h += '<tr><td colspan="6" class="dl-empty" style="padding:22px">ยังไม่มีข้อมูล</td></tr>';
+    let last = '';
+    g.rows.forEach(r => {
+      if (r.d !== last) { last = r.d; const c = g.rows.filter(x => x.d === r.d).length;
+        h += `<tr class="dl-bandr"><td class="dl-band" colspan="6"><span class="dl-bn">วันที่ ${Number(r.d.slice(8))} <em>${c} ม้วน</em></span>${canMod ? `<button type="button" class="dl-ib2" data-act="edit" data-day="${r.d}" title="แก้ไขข้อมูลวันที่ ${dlThDate(r.d)}">${dlSvg('pen', 14)}</button>` : ''}</td></tr>`; }
+      h += `<tr><td class="l dl-wsn2">${esc(r.sn)}</td><td>${esc(r.g)}</td><td>${r.z == null ? '' : r.z}</td><td class="r">${r.sys == null ? '' : dlFmtN(r.sys)}</td><td class="r"><b>${dlFmtN(r.real)}</b></td><td>${dlDiff(r.real, r.sys)}</td></tr>`;
+    });
+    return h + '</tbody></table></div></div>';
   };
-  const CARD_MAP = [['.kp>:nth-child(1)', 'tot'], ['.kp>:nth-child(2)', 'C1'], ['.kp>:nth-child(3)', 'C2'], ['.kp>:nth-child(4)', 'C3'], ['.kp>:nth-child(5)', 'roll'], ['.lc .s1', 'stock'], ['.lc .s2', 'recv'],
-    ['.g1>.c:nth-child(1)', 'chart'], ['.g1>div:nth-child(2)>.c:nth-child(1)', 'down'], ['.g1>div:nth-child(2)>.c:nth-child(2)', 'idle'], ['.g1>.c:nth-child(3)', 'waste'], ['.g1>.c:nth-child(4)', 'conv'],
-    ['.g2>.c:nth-child(1)', 'weigh'], ['.g2>.c:nth-child(2)', 'scrap'], ['.g2>.c:nth-child(3)', 'rewind'], ['.g2>.c:nth-child(4)', 'fuel']];
-  function tagCards() { CARD_MAP.forEach(([s, k]) => { const e = S.doc.querySelector(s); if (e) e.setAttribute('data-dr', k); }); }
-  function closeDr() { const d = S.doc; if (!d) return; ['d1Ov', 'd1Dr'].forEach(i => { const e = d.getElementById(i); if (e) e.classList.remove('on'); }); S.dr = null; }
-  function drawDr() {
-    const d = S.doc, D = S.dr; if (!D) return;
-    let o = d.getElementById('d1Ov'), p = d.getElementById('d1Dr');
-    if (!o) { o = d.createElement('div'); o.id = 'd1Ov'; p = d.createElement('div'); p.id = 'd1Dr'; d.documentElement.appendChild(o); d.documentElement.appendChild(p); }
-    const sp = D.spec, tb = sp.tabs[D.tab], many = tb.rows && tb.rows.length > 5;
-    const chip = i => ['#ff8a00', '#8fa4cf', '#c9803a'][i] || '#e6ecf8';
-    let body;
-    if (tb.html) body = `<div class="dscr">${tb.html}</div>`;
-    else {
-      const rows = tb.rows.slice(0, D.top || 9999), mx = Math.max(1, ...rows.map(r => r.v));
-      body = rows.length ? `<div class="dscr">${rows.map((r, i) => `<div class="dr"><span class="dn" style="background:${chip(i)};color:${i < 3 ? '#fff' : '#5a6b92'}">${i + 1}</span><div class="dk"><b>${esc(r.k)}</b><small>${esc(r.s || '')}</small></div><div class="db"><i style="width:${r.v / mx * 100}%"></i></div><div class="dv">${fmt(r.v)} <small>${tb.unit || ''}${tb.total > 0 && tb.unit ? ' · ' + fmt(r.v / tb.total * 100, 0) + '%' : ''}</small></div></div>`).join('')}
-        <div class="dtot"><span>รวมทั้งหมด</span><span>${fmt(tb.total)} ${tb.unit || ''}</span></div></div>` : '<div class="dscr"><div class="dempty">ไม่มีข้อมูลในช่วงนี้</div></div>';
-    }
-    p.innerHTML = `<div class="dh"><div><div class="dt1">${esc(sp.title)}</div><div class="dt2">${esc(sp.sub || '')}</div></div><button type="button" class="dx" data-act="close" title="ปิด"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-      <div class="dbar"><span class="dp">${sp.tabs.length > 1 ? sp.tabs.map((t, i) => `<span class="${i === D.tab ? 'on' : ''}" data-act="tab" data-i="${i}">${esc(t.n)}</span>`).join('') : ''}</span>
-      <span class="dp">${many ? [[5, 'Top 5'], [10, 'Top 10'], [0, 'ทั้งหมด']].map(([n, l]) => `<span class="${(D.top || 0) === n ? 'on' : ''}" data-act="top" data-n="${n}">${l}</span>`).join('') : ''}</span></div>
-      ${body}<div class="dfoot">${esc(sp.foot || '')}</div>`;
-    requestAnimationFrame(() => { o.classList.add('on'); p.classList.add('on'); });
-  }
-  function openDr(key) { const f = DR[key]; if (!f || !S.sm) return; let spec; try { spec = f(S.sm, S.st || {}); } catch (e) { console.warn('[d1] drawer', e); return; } S.dr = { spec, tab: 0, top: 10 }; drawDr(); }
-  const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-  function flattenDonuts(d, w) {                   // html2canvas ไม่รองรับ conic-gradient → วาดเป็น SVG แทน
-    d.querySelectorAll('.don').forEach(el => {
-      const bg = el.getAttribute('style') || '', m = bg.match(/conic-gradient\((.+?) 0 ([\d.]+)%\s*,\s*(.+?) 0\)/); if (!m) return;
-      const col = m[1], pc = Math.min(100, parseFloat(m[2])), rest = m[3], R = 52, C = 2 * Math.PI * 40;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="40" fill="none" stroke="${rest}" stroke-width="24"/><circle cx="52" cy="52" r="40" fill="none" stroke="${col}" stroke-width="24" stroke-dasharray="${C * pc / 100} ${C}" transform="rotate(-90 52 52)"/></svg>`;
-      el.style.background = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '") center/100% 100% no-repeat';
-    });
-  }
-  function flattenVertical(d, w) {                 // html2canvas วาดตัวอักษรแนวตั้งไม่ได้ → แปลงเป็นภาพ SVG ก่อนถ่าย
-    d.querySelectorAll('span').forEach(el => {
-      const cs = w.getComputedStyle(el); if (!/vertical/.test(cs.writingMode)) return;
-      const r = el.getBoundingClientRect(), txt = (el.textContent || '').trim(); if (!txt || !r.width || !r.height) return;
-      const fs = parseFloat(cs.fontSize), wd = Math.ceil(r.width), ht = Math.ceil(r.height);
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wd}" height="${ht}" viewBox="0 0 ${wd} ${ht}"><text transform="translate(${wd / 2 + fs * .35},${ht}) rotate(-90)" font-family="Sarabun,Noto Sans Thai,sans-serif" font-size="${fs}" font-weight="${cs.fontWeight}" fill="${cs.color}">${esc(txt)}</text></svg>`;
-      el.style.cssText += `;writing-mode:horizontal-tb;transform:none;width:${wd}px;height:${ht}px`;
-      el.innerHTML = `<img src="data:image/svg+xml;utf8,${encodeURIComponent(svg)}" width="${wd}" height="${ht}" style="display:block">`;
-    });
-  }
-  async function saveImg() {
-    if (!S.sm || S.saving) return;
-    S.saving = true; closeDr(); closeCal();
-    const W = Math.round(parseFloat(S.doc.body.style.getPropertyValue('--W'))), H = Math.round(parseFloat(S.doc.body.style.getPropertyValue('--H')));
-    const f = document.createElement('iframe');     // ถ่ายจากหน้าต่างซ่อนที่ขนาดเต็ม 1:1 → ไม่ขึ้นกับสเกล/การเลื่อน/เมนูซ้าย
-    f.style.cssText = `position:fixed;left:-30000px;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none`; document.body.appendChild(f);
-    try {
-      await new Promise(res => { f.onload = res; f.srcdoc = frameHtml(); });
-      const d = f.contentDocument, w = f.contentWindow, b = d.body;
-      d.getElementById('r').innerHTML = page(S.sm, S.st || { empty: true }); setVars(b, W, H); b.style.zoom = 1;
-      try { await d.fonts.ready; } catch (e) { /* ไม่รองรับ */ }
-      await Promise.all([...d.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
-      if (!w.html2canvas) await new Promise((ok, no) => { const s = d.createElement('script'); s.src = window.D1_H2C || H2C; s.onload = ok; s.onerror = () => no(new Error('โหลดตัวช่วยบันทึกรูปไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต)')); d.head.appendChild(s); });
-      const st2 = d.createElement('style'); st2.textContent = '.c{border:1px solid #6f9bff88!important;box-shadow:none!important}.c::before{box-shadow:none!important;opacity:.8!important}.ttl small.tag{background:none!important;-webkit-text-fill-color:#2a6df0!important;color:#2a6df0!important}'; d.head.appendChild(st2);
-      flattenDonuts(d, w); flattenVertical(d, w); await new Promise(r => setTimeout(r, 150));
-      const cv = await w.html2canvas(b, { backgroundColor: '#00266f', scale: 2, width: W, height: H, windowWidth: W, windowHeight: H, x: 0, y: 0, scrollX: 0, scrollY: 0, useCORS: true, logging: false });
-      await new Promise(res => cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `PaperRollControl_${S.day}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); res(); }, 500); }, 'image/png'));
-    } catch (e) { console.error('[d1] save', e); alert('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); }
-    finally { f.remove(); S.saving = false; }
-  }
-
-  /* ============================ ปฏิทินเลือกวันที่ ============================ */
-  const TH_MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  function closeCal() { const d = S.doc; if (!d) return; ['d1CalOv', 'd1Cal2'].forEach(i => { const e = d.getElementById(i); if (e) e.remove(); }); S.calOpen = false; }
-  function toggleCal() { if (S.calOpen) { closeCal(); return; } closeDr(); const [y, m] = S.day.split('-').map(Number); S.cal = { y, m }; S.calOpen = true; drawCal(); }
-  function drawCal() {
-    const d = S.doc, { y, m } = S.cal; let ov = d.getElementById('d1CalOv'), p = d.getElementById('d1Cal2');
-    const anchor = d.getElementById('d1Cal').getBoundingClientRect(), iw = S.fr.clientWidth;
-    if (!ov) { ov = d.createElement('div'); ov.id = 'd1CalOv'; p = d.createElement('div'); p.id = 'd1Cal2'; d.documentElement.appendChild(ov); d.documentElement.appendChild(p); }
-    const today = isoOf(new Date()), first = new Date(y, m - 1, 1).getDay(), n = lastDay(y, m), has = S.cache && S.cache.ym === `${y}-${pad(m)}` && S.sm ? new Set(S.sm.dates) : new Set();
-    let cells = ''; for (let i = 0; i < first; i++) cells += '<i></i>';
-    for (let dd = 1; dd <= n; dd++) { const iso = `${y}-${pad(m)}-${pad(dd)}`, fut = iso > today, sun = dowOf(iso) === 0;
-      cells += `<button type="button" class="cd${iso === S.day ? ' sel' : ''}${iso === today ? ' td' : ''}${sun ? ' su' : ''}${has.has(iso) ? ' hv' : ''}" ${fut ? 'disabled' : `data-act="cd" data-iso="${iso}"`}>${dd}</button>`; }
-    p.style.top = (anchor.bottom + 8) + 'px'; p.style.right = Math.max(8, iw - anchor.right - 40) + 'px';
-    p.innerHTML = `<div class="ch"><button type="button" class="cn" data-act="cm" data-s="-1" title="เดือนก่อน">‹</button><b>${TH_FULL[m - 1]} ${y + 543}</b><button type="button" class="cn" data-act="cm" data-s="1" title="เดือนถัดไป">›</button></div>
-      <div class="cw">${WDS.map((w, i) => `<span${i === 0 ? ' class="su"' : ''}>${w}</span>`).join('')}</div><div class="cg">${cells}</div>
-      <div class="cf"><span><i class="dot"></i> มีข้อมูล</span><button type="button" data-act="ct">วันนี้</button></div>`;
-  }
-
-  /* ============================ iframe + ควบคุมหน้า ============================ */
-  const HOST_CSS = `
-html:has(#tab-d1:not(.hidden)),body:has(#tab-d1:not(.hidden)){overflow:hidden!important}
-body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
-#tab-d1:not(.hidden){display:block;height:calc(100vh - var(--tb-h,62px) - 24px);min-height:420px}
-#tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
-  function frameHtml() {
-    const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=14"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
-  }
-  const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
-  const KP_H = 138;
-  function setVars(b, W, H) {
-    const g1h = (H - 24 - 108 - KP_H - 20 - 10) / 2;
-    b.classList.toggle('rm', H - MIN_H > 60);
-    b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px'); b.style.setProperty('--g1h', g1h + 'px'); b.style.setProperty('--xg', Math.max(0, g1h - 359) + 'px');
-    const av = H - 24 - 108 - KP_H - 20; const dh = Math.round(av * 0.168); b.style.setProperty('--dh', dh + 'px'); b.style.setProperty('--sh', Math.round(av - 20 - dh - (av - 10) / 2) + 'px');
-  }
-  function fit() {
-    if (!S.fr || !S.doc || !S.doc.body) return;
-    const iw = S.fr.clientWidth, ih = S.fr.clientHeight;
-    if (!iw || !ih) return;
-    const ref = Math.max(iw, (window.innerWidth || iw) - SIDE_RAIL);        // เมนูซ้ายเปิดอยู่ → iw แคบกว่า ref → ใช้สเกลเดิมแล้วเลื่อนแนวนอน
-    const scroll = iw < ref - 2, hAvail = scroll ? ih - 14 : ih;
-    const z = Math.max(.4, Math.min(ref / BASE_W, hAvail / MIN_H));
-    const W = ref / z, H = hAvail / z, bd = S.doc.body;
-    bd.style.zoom = z; setVars(bd, W, H);
-    if (S.calOpen) closeCal();
-  }
-  function ensureFrame() {
-    if (S.fr) return Promise.resolve();
-    if (!document.getElementById('d1HostCss')) { const s = document.createElement('style'); s.id = 'd1HostCss'; s.textContent = HOST_CSS; document.head.appendChild(s); }
-    const host = $('tab-d1'); host.innerHTML = '<iframe id="d1Frame" title="Dashboard 1"></iframe>';
-    const f = $('d1Frame');
-    return new Promise(res => {
-      f.onload = () => {
-        S.fr = f; S.doc = f.contentDocument;
-        S.doc.addEventListener('click', e => { const n = e.target.closest && e.target.closest('.dnav'); if (n) { closeCal(); stepDay(Number(n.dataset.s)); return; } if (e.target.closest && e.target.closest('#d1Cal')) { toggleCal(); } });
-        S.doc.addEventListener('change', e => { if (e.target && e.target.id === 'd1In' && e.target.value) gotoDay(e.target.value); });
-        S.doc.addEventListener('click', e => {
-          const t = e.target; if (!t || !t.closest) return;
-          if (t.closest('#d1Save')) { saveImg(); return; }
-          if (t.closest('#d1Ov')) { closeDr(); return; }
-          if (t.closest('#d1CalOv')) { closeCal(); return; }
-          const ca = t.closest('#d1Cal2 [data-act]');
-          if (ca) { const k = ca.dataset.act; if (k === 'cd') { closeCal(); gotoDay(ca.dataset.iso); } else if (k === 'cm') { let { y, m } = S.cal; m += Number(ca.dataset.s); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } S.cal = { y, m }; drawCal(); } else if (k === 'ct') { closeCal(); gotoDay(isoOf(new Date())); } return; }
-          const a = t.closest('[data-act]');
-          if (a && S.dr) { const k = a.dataset.act; if (k === 'close') closeDr(); else if (k === 'tab') { S.dr.tab = Number(a.dataset.i); drawDr(); } else if (k === 'top') { S.dr.top = Number(a.dataset.n); drawDr(); } return; }
-          if (t.closest('.dnav,.cal,#d1Dr')) return;
-          const c = t.closest('[data-dr]'); if (c) openDr(c.dataset.dr);
-        });
-        S.doc.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDr(); closeCal(); } });
-        window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(f); } catch (x) { /* เบราว์เซอร์เก่า */ } fit(); res();
-      };
-      f.srcdoc = frameHtml();
-    });
-  }
-  function show(html) { const r = S.doc && S.doc.getElementById('r'); if (r) { r.innerHTML = html; tagCards(); fit(); } }
-  const msg = t => `<div style="padding:40px;font-size:22px;font-weight:700">${t}</div>`;
-  function gotoDay(iso) {
-    if (!iso || iso > isoOf(new Date())) return;
-    closeDr();
-    S.day = iso; S.year = Number(iso.slice(0, 4)); S.month = Number(iso.slice(5, 7)); load(false);
-  }
-  function stepDay(dir) {
-    const d = new Date(S.day + 'T00:00:00'); do { d.setDate(d.getDate() + dir); } while (d.getDay() === 0);
-    gotoDay(isoOf(d));
-  }
-  async function load(first) {
-    const tk = ++S.token, ym = `${S.year}-${pad(S.month)}`;
-    try {
-      if (!S.cache || S.cache.ym !== ym || first === 'force') {
-        if (!S.doc.getElementById('r').innerHTML) show(msg('กำลังโหลดข้อมูล…'));
-        const [cur, prevU] = await Promise.all([fetchMonth(S.year, S.month), fetchPrevUsage(S.year - 1, S.month), loadForks(), ensureMaster(), loadWasteNames()]);
-        S.cache = { ym, cur, prevU, at: Date.now() };
-      }
-      let sm = summarize(S.cache.cur, S.cache.prevU);
-      if (first === true && !sm.dates.includes(S.day)) {                         // วันตั้งต้นไม่มีข้อมูล → ใช้วันล่าสุดที่มีข้อมูลในเดือนนั้น
-        const c = sm.dates.filter(d => d <= isoOf(new Date()) && dowOf(d) !== 0); if (c.length) { S.day = c[c.length - 1]; sm = summarize(S.cache.cur, S.cache.prevU); }
-      }
-      let st; try { st = await fetchStock(S.day); } catch (e) { console.warn('[d1] stock', e); st = { empty: true }; }
-      if (tk !== S.token) return;
-      S.sm = sm; S.st = st; S.last = Date.now(); show(page(sm, st));
-    } catch (e) { console.error('[d1]', e); show(msg('โหลดข้อมูลไม่สำเร็จ: ' + esc(e.message || e))); }
-  }
-  window.initD1Tab = async function () {
-    await ensureFrame();
-    if (!S.inited) {
-      S.inited = true; S.day = defDay(); S.year = Number(S.day.slice(0, 4)); S.month = Number(S.day.slice(5, 7));
-      await load(true);
-    } else { fit(); if (Date.now() - (S.last || 0) > 60000) { S.cache = null; load(false); } }
+  return `<div class="dl-wbar">${canFill ? `<button type="button" class="dl-b fill" data-act="pick">${dlSvg('plus')}กรอกข้อมูลสุ่มชั่ง</button>` : ''}<span class="dl-hint" style="margin:0">เลือกวันที่ แล้วพิมพ์เลขม้วนทีละบรรทัด · ผลต่าง = ชั่งจริง − น้ำหนักในระบบ (ระบบมากกว่า = สีแดง)</span></div><div class="dl-wgrid">${groups.map(blk).join('')}</div>`;
+}
+function dlWeighPick(btn) {
+  const was = document.querySelector('.dl-ypop'); document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); if (was) return;
+  const r = btn.getBoundingClientRect(), days = dlDays(), today = new Date().toISOString().slice(0, 10), off = (new Date(DL.ym + '-01').getDay() + 6) % 7;
+  const pop = document.createElement('div'); pop.className = 'dl-pop dl-ypop dl-dpick';
+  pop.innerHTML = '<div class="dl-dph">เลือกวันที่ต้องการกรอก / แก้ไข</div><div class="dl-dpg">' + ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(x => `<b>${x}</b>`).join('') + '<i></i>'.repeat(off) +
+    days.map(d => { const has = dlHasDay('weigh', d), fut = d > today; return `<span class="dl-dpd${has ? ' has' : ''}${fut ? ' dis' : ''}" data-d="${d}">${Number(d.slice(8))}</span>`; }).join('') + '</div><div class="dl-dpn"><i class="has"></i> บันทึกแล้ว</div>';
+  pop.style.left = Math.min(r.left, window.innerWidth - 300) + 'px'; pop.style.top = (r.bottom + 4) + 'px';
+  document.body.appendChild(pop);
+  pop.addEventListener('click', e => {
+    const o = e.target.closest('[data-d]'); if (!o || o.classList.contains('dis')) return;
+    const d = o.dataset.d, has = dlHasDay('weigh', d); pop.remove();
+    if (has && !dlCanModify()) { dlMsg(DL_ERR.NO_EDIT_PERMISSION, true); return; }
+    dlOpenEntry(d, has);
+  });
+}
+async function dlWeighEntry(day, editing) {
+  const sec = dlSec('weigh');
+  let rolls = [];
+  try { rolls = await fetchAllRows(() => supabase.from('receive_rolls').select('sn,supplier,grade,width,kgs').eq('rec_date', day).order('sn')); }
+  catch (e) { dlMsg('ดึงรายการรับเข้าของวันนี้ไม่สำเร็จ: ' + (e.message || e), true); return; }
+  const key = x => String(x || '').trim().toUpperCase(), idx = new Map();
+  rolls.forEach(r => { const sn = String(r.sn || '').trim(); if (sn) idx.set(key(sn), { sn, sup: dlSupOf(r.supplier), g: r.grade || '', z: r.width == null ? '' : Number(r.width), sys: r.kgs == null ? null : Number(r.kgs) }); });
+  const old = editing ? dlWeighRows().filter(r => r.d === day) : [];
+  old.forEach(r => { if (!idx.has(key(r.sn))) idx.set(key(r.sn), { sn: r.sn, sup: r.sup, g: r.g, z: r.z == null ? '' : r.z, sys: r.sys }); });
+  const all = [...idx.values()];
+  const supChip = s => s ? `<span class="dl-sc ${s === 'MKP' ? 'm' : s === 'EKP' ? 'e' : 'o'}">${esc(s)}</span>` : '';
+  const rowHtml = (o, i) => {
+    o = o || {};
+    return `<tr class="dl-wr" data-sn="${esc(o.sn || '')}" data-ok="${o.sn ? 1 : ''}" data-sup="${esc(o.sup || '')}" data-g="${esc(o.g || '')}" data-z="${o.z == null ? '' : o.z}" data-sys="${o.sys == null ? '' : o.sys}">
+      <td class="dl-wn">${i + 1}</td><td class="l"><input class="dl-in dl-wi" data-wsn autocomplete="off" placeholder="พิมพ์เลขม้วน…" value="${esc(o.sn || '')}"></td>
+      <td data-c="sup">${supChip(o.sup)}</td><td data-c="g">${esc(o.g || '')}</td><td data-c="z">${o.z == null ? '' : o.z}</td><td class="r" data-c="sys">${o.sys == null ? '' : dlFmtN(o.sys)}</td>
+      <td><input class="dl-in dl-wi r" data-wreal inputmode="decimal" placeholder="กรอก" value="${o.real == null ? '' : o.real}"></td><td data-c="df">${o.real != null ? dlDiff(o.real, o.sys) : '<span class="dl-df none">—</span>'}</td>
+      <td><button type="button" class="dl-x" data-delw title="ลบบรรทัด">${dlSvg('trash', 15)}</button></td></tr>`;
   };
-})();
+  const init = old.length ? old.map((r, i) => rowHtml(r, i)).join('') + rowHtml(null, old.length) : [0, 1, 2].map(i => rowHtml(null, i)).join('');
+  const body = `<div class="dl-sub" style="text-align:left">พิมพ์เลขม้วนทีละบรรทัด — พิมพ์ไม่กี่ตัวระบบจะแสดงเลขที่ตรงจากรายการรับเข้า ${dlThDate(day)} ให้เลือก (รับเข้าวันนี้ ${all.length} ม้วน) แล้ว ผู้ขาย / เกรด / ขนาด / นน.ในระบบ จะขึ้นเอง กด <b>Enter</b> เพื่อไปกรอก "ชั่งจริง" และ Enter อีกครั้งเพื่อขึ้นบรรทัดใหม่</div>
+    ${all.length ? '' : '<div class="dl-chk bad">ไม่พบรายการรับเข้าของวันที่นี้ในหน้ารับม้วนกระดาษเข้าคลัง — เลขม้วนจะเลือกไม่ได้ (นำเข้าไฟล์รับเข้าวันนั้นก่อน)</div>'}
+    <div class="dl-wscroll"><table class="data-table dl-wtab"><thead><tr><th style="width:34px">#</th><th class="l" style="width:190px">เลขม้วน</th><th style="width:76px">ผู้ขาย</th><th>เกรด</th><th>ขนาด</th><th>นน.ในระบบ (กก.)</th><th style="width:130px">ชั่งจริง (กก.)</th><th style="width:90px">ผลต่าง</th><th style="width:34px"></th></tr></thead><tbody id="dlWRows">${init}</tbody></table></div>
+    <div class="dl-add"><button type="button" data-waddrow>${dlSvg('plus')}เพิ่มบรรทัด</button><button type="button" data-wpaste>วางเลขม้วนหลายเลขพร้อมกัน</button><span id="dlWSum"></span></div>
+    <div id="dlWPaste" class="hidden"><textarea class="dl-in dl-wta" id="dlWTa" placeholder="วางเลขม้วนที่นี่ (คั่นด้วยเว้นวรรค จุลภาค หรือขึ้นบรรทัดใหม่)"></textarea><div class="dl-add"><button type="button" class="primary" data-wpadd>เพิ่มลงตาราง</button><span id="dlWPMsg"></span></div></div>`;
+  const ov = dlOverlay(`<div class="dl-mh">${editing ? 'แก้ไขข้อมูล' : 'กรอกข้อมูล'} · ${esc(sec.t)} · ${dlThDate(day)}</div><div class="dl-mb">${body}<div id="dlErr" class="dl-perr" style="text-align:left"></div></div>
+    <div class="dl-mf">${editing && dlCanModify() ? `<button type="button" class="dl-del" data-del>${dlSvg('trash')}ลบข้อมูลวันนี้</button>` : ''}<span class="dl-sp"></span><button type="button" data-x>ยกเลิก</button><button type="button" class="primary" data-save>${dlSvg('save')}บันทึก</button></div>`, 1000);
+  const err = m => { ov.querySelector('#dlErr').textContent = m; };
+  const tb = ov.querySelector('#dlWRows'), num = v => { const n = Number(String(v).replace(/,/g, '').trim()); return String(v).trim() === '' || isNaN(n) ? null : n; };
+  const renum = () => [...tb.children].forEach((r, i) => { r.querySelector('.dl-wn').textContent = i + 1; });
+  const closeSg = () => ov.querySelectorAll('.dl-sg').forEach(x => x.remove());
+  const apply = (tr, rec) => {
+    tr.dataset.sn = rec.sn; tr.dataset.ok = '1'; tr.dataset.sup = rec.sup; tr.dataset.g = rec.g; tr.dataset.z = rec.z; tr.dataset.sys = rec.sys == null ? '' : rec.sys;
+    tr.querySelector('[data-wsn]').value = rec.sn; tr.querySelector('[data-wsn]').classList.remove('bad');
+    tr.querySelector('[data-c="sup"]').innerHTML = supChip(rec.sup); tr.querySelector('[data-c="g"]').textContent = rec.g; tr.querySelector('[data-c="z"]').textContent = rec.z;
+    tr.querySelector('[data-c="sys"]').textContent = rec.sys == null ? '' : dlFmtN(rec.sys); refresh(tr);
+  };
+  const clear = tr => { tr.dataset.ok = ''; tr.dataset.sn = ''; ['sup', 'g', 'z', 'sys'].forEach(k => { tr.querySelector(`[data-c="${k}"]`).innerHTML = ''; tr.dataset[k] = ''; }); tr.querySelector('[data-c="df"]').innerHTML = '<span class="dl-df none">—</span>'; };
+  const refresh = tr => {
+    const real = num(tr.querySelector('[data-wreal]').value), sys = tr.dataset.sys === '' ? null : Number(tr.dataset.sys);
+    tr.querySelector('[data-c="df"]').innerHTML = tr.dataset.ok ? dlDiff(real, sys) : '<span class="dl-df none">—</span>';
+    tr.classList.toggle('dl-wneg', !!(tr.dataset.ok && real != null && sys != null && real < sys)); sum();
+  };
+  const sum = () => {
+    const rs = [...tb.children], n = rs.filter(r => r.dataset.ok && num(r.querySelector('[data-wreal]').value) != null).length, neg = rs.filter(r => r.classList.contains('dl-wneg')).length;
+    ov.querySelector('#dlWSum').innerHTML = `กรอกแล้ว <b>${n}</b> ม้วน${neg ? ` · <span class="dl-df neg">ระบบมากกว่าชั่งจริง ${neg} ม้วน</span>` : ''}`;
+  };
+  const addRow = (focus) => { tb.insertAdjacentHTML('beforeend', rowHtml(null, tb.children.length)); const tr = tb.lastElementChild; if (focus) tr.querySelector('[data-wsn]').focus(); return tr; };
+  const used = (exceptTr) => new Set([...tb.children].filter(r => r !== exceptTr && r.dataset.ok).map(r => key(r.dataset.sn)));
+  let sgIdx = -1;
+  const showSg = inp => {
+    closeSg(); const tr = inp.closest('tr'), q = key(inp.value); if (!q) return;
+    const u = used(tr), hit = all.filter(r => key(r.sn).includes(q) && !u.has(key(r.sn))).slice(0, 8); sgIdx = hit.length ? 0 : -1;
+    const b = inp.getBoundingClientRect(), box = document.createElement('div'); box.className = 'dl-sg';
+    box.innerHTML = hit.length ? hit.map((r, i) => `<div class="dl-sgi${i === 0 ? ' h' : ''}" data-sn="${esc(r.sn)}"><b>${esc(r.sn)}</b><span>${esc(r.g)} · ${r.z}</span>${supChip(r.sup)}<i>${r.sys == null ? '' : dlFmtN(r.sys)}</i></div>`).join('') : '<div class="dl-sgn">ไม่พบเลขม้วนนี้ในรับเข้าวันนี้</div>';
+    box.style.left = b.left + 'px'; box.style.top = (b.bottom + 3) + 'px'; ov.appendChild(box);
+    box.addEventListener('mousedown', e => { e.preventDefault(); const it = e.target.closest('.dl-sgi'); if (!it) return; apply(tr, idx.get(key(it.dataset.sn))); closeSg(); tr.querySelector('[data-wreal]').focus(); });
+  };
+  const settle = inp => {   // เมื่อออกจากช่องเลขม้วน: ถ้าตรงเป๊ะให้ใช้เลย ไม่ตรงให้ขึ้นแดง
+    const tr = inp.closest('tr'), v = inp.value.trim();
+    if (!v) { clear(tr); inp.classList.remove('bad'); sum(); return; }
+    if (tr.dataset.ok && key(tr.dataset.sn) === key(v)) return;
+    const rec = idx.get(key(v)); if (rec && !used(tr).has(key(rec.sn))) { apply(tr, rec); inp.classList.remove('bad'); } else { clear(tr); inp.classList.add('bad'); }
+  };
+  ov.addEventListener('input', e => {
+    const t = e.target;
+    if (t.matches('[data-wsn]')) { const tr = t.closest('tr'); if (tr.dataset.ok && key(tr.dataset.sn) !== key(t.value)) clear(tr); t.classList.remove('bad'); showSg(t); sum(); }
+    else if (t.matches('[data-wreal]')) refresh(t.closest('tr'));
+  });
+  ov.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.matches('[data-wsn]')) {
+      const items = [...ov.querySelectorAll('.dl-sgi')];
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!items.length) return; e.preventDefault(); sgIdx = (sgIdx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach((x, i) => x.classList.toggle('h', i === sgIdx)); }
+      else if (e.key === 'Enter') {
+        e.preventDefault(); const tr = t.closest('tr');
+        if (items.length && sgIdx >= 0) apply(tr, idx.get(key(items[sgIdx].dataset.sn))); else settle(t);
+        closeSg(); if (tr.dataset.ok) tr.querySelector('[data-wreal]').focus();
+      } else if (e.key === 'Escape') closeSg();
+    } else if (t.matches('[data-wreal]') && e.key === 'Enter') {
+      e.preventDefault(); const tr = t.closest('tr'), nx = tr.nextElementSibling; (nx || addRow(false)).querySelector('[data-wsn]').focus();
+    }
+  });
+  ov.addEventListener('focusout', e => { if (e.target.matches('[data-wsn]')) { closeSg(); settle(e.target); } });
+  ov.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.hasAttribute('data-x')) ov.remove();
+    else if (t.dataset.waddrow !== undefined) addRow(true);
+    else if (t.dataset.delw !== undefined) { const tr = t.closest('tr'); if (tb.children.length === 1) { clear(tr); tr.querySelector('[data-wsn]').value = ''; tr.querySelector('[data-wreal]').value = ''; refresh(tr); } else { tr.remove(); renum(); sum(); } }
+    else if (t.dataset.wpaste !== undefined) ov.querySelector('#dlWPaste').classList.toggle('hidden');
+    else if (t.dataset.wpadd !== undefined) {
+      const toks = [...new Set((ov.querySelector('#dlWTa').value || '').split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))], miss = [], u = used(null); let ok = 0;
+      toks.forEach(tk => { const rec = idx.get(key(tk)); if (!rec) { miss.push(tk); return; } if (u.has(key(rec.sn))) return; u.add(key(rec.sn));
+        let tr = [...tb.children].find(r => !r.dataset.ok && !r.querySelector('[data-wsn]').value.trim()); if (!tr) tr = addRow(false); apply(tr, rec); ok++; });
+      renum(); ov.querySelector('#dlWPMsg').innerHTML = `<span style="color:#14935a;font-weight:700">เพิ่ม ${ok} ม้วน</span>${miss.length ? ` · <span style="color:#c62828;font-weight:700">ไม่พบ ${miss.length} เลข: ${esc(miss.slice(0, 6).join(', '))}${miss.length > 6 ? ' …' : ''}</span>` : ''}`;
+      if (ok) ov.querySelector('#dlWTa').value = miss.join('\n'); const first = [...tb.children].find(r => r.dataset.ok && num(r.querySelector('[data-wreal]').value) == null); if (first && ok) first.querySelector('[data-wreal]').focus();
+    }
+    else if (t.dataset.save !== undefined) {
+      const log = [], seen = new Set();
+      for (const tr of tb.children) {
+        const inp = tr.querySelector('[data-wsn]'), v = inp.value.trim(), rawReal = tr.querySelector('[data-wreal]').value;
+        if (!v && String(rawReal).trim() === '') continue;
+        if (!tr.dataset.ok) { err(`เลขม้วน "${v || '(ว่าง)'}" ไม่พบในรายการรับเข้าวันที่ ${dlThDate(day)}`); inp.focus(); return; }
+        const real = num(rawReal);
+        if (String(rawReal).trim() !== '' && real == null) { err(`"ชั่งจริง" ของ ${tr.dataset.sn} ต้องเป็นตัวเลข`); return; }
+        if (real == null) continue;
+        if (real <= 0) { err(`"ชั่งจริง" ของ ${tr.dataset.sn} ต้องมากกว่า 0`); return; }
+        if (seen.has(key(tr.dataset.sn))) { err(`เลขม้วน ${tr.dataset.sn} ซ้ำกันในตาราง`); return; } seen.add(key(tr.dataset.sn));
+        const sn = tr.dataset.sn;
+        log.push({ item: sn, sub: 'real', num: real, text: null }, { item: sn, sub: 'sup', num: null, text: tr.dataset.sup || null }, { item: sn, sub: 'grade', num: null, text: tr.dataset.g || null });
+        if (tr.dataset.sys !== '') log.push({ item: sn, sub: 'sys', num: Number(tr.dataset.sys), text: null });
+        if (tr.dataset.z !== '' && !isNaN(Number(tr.dataset.z))) log.push({ item: sn, sub: 'size', num: Number(tr.dataset.z), text: null });
+      }
+      if (!log.length) { err('ยังไม่ได้กรอกน้ำหนักชั่งจริงของม้วนใดเลย'); return; }
+      t.disabled = true; err('');
+      const { data, error } = await supabase.rpc('daily_save_day', { p_date: day, p_section: 'weigh', p_log: log, p_trips: [], p_po: [] });
+      t.disabled = false;
+      if (error) { err('บันทึกไม่สำเร็จ: ' + error.message); return; }
+      if (data !== 'OK') { err(data === 'BAD_SECTION' ? 'ฐานข้อมูลยังไม่รู้จักหมวดนี้ — ต้องรันไฟล์ daily5.sql ใน Supabase ก่อน' : (DL_ERR[data] || data)); return; }
+      ov.remove(); await dlRefresh(); dlMsg('บันทึกแล้ว', false);
+    } else if (t.dataset.del !== undefined) {
+      if (!confirm(`ลบข้อมูล "${sec.t}" ของวันที่ ${dlThDate(day)} ทั้งหมด ?`)) return;
+      const { data, error } = await supabase.rpc('daily_delete_day', { p_date: day, p_section: 'weigh' });
+      if (error) { err('ลบไม่สำเร็จ: ' + error.message); return; }
+      if (data !== 'OK') { err(DL_ERR[data] || data); return; }
+      ov.remove(); await dlRefresh(); dlMsg('ลบข้อมูลแล้ว', false);
+    }
+  });
+  sum(); const f0 = [...tb.children].find(r => !r.dataset.ok); if (f0) f0.querySelector('[data-wsn]').focus();
+}
+
+// รวบรวมค่าจากหน้าต่างกรอก
+function dlCollect(ov, sec, day) {
+  const log = [], trips = [], po = [];
+  const chkNum = (raw, label) => { raw = String(raw).trim(); if (raw === '') return null; const n = Number(raw.replace(/,/g, '')); if (isNaN(n)) throw new Error(`"${label}" ต้องเป็นตัวเลข`); return n; };
+  const fin = () => ({ log: log.filter(x => x.num != null || x.text), trips, po, empty: !log.some(x => x.num != null || x.text) && !trips.length && !po.length });
+  const gridF = fs => fs.forEach(f => {
+    const el = ov.querySelector(`[data-k="${f.k}"]`); if (!el) return; const raw = el.value;
+    if (f.type === 'time') { const p = dlParseTime(raw); log.push({ item: f.k, sub: '', num: p.num, text: p.text }); }
+    else if (f.type === 'text') log.push({ item: f.k, sub: '', num: null, text: raw.trim() || null });
+    else log.push({ item: f.k, sub: '', num: chkNum(raw, f.g ? `${f.g} ${f.l}` : f.l), text: null });
+  });
+  if (sec.k === 'idle') {
+    const lines = []; let tot = 0;
+    [...ov.querySelector('#dlIdle').children].forEach(tr => {
+      const g = f => tr.querySelector(`[data-f="${f}"]`).value.trim(), min = chkNum(g('min'), 'จอดรอ (นาที)');
+      if (min == null && !g('m') && !g('s')) return;
+      if (!g('m') || !g('s')) throw new Error('มีรายการที่ยังไม่ได้เลือกเครื่องหรือกะ');
+      if (min == null) throw new Error('มีรายการที่ยังไม่ได้ใส่เวลาจอดรอ (นาที)');
+      lines.push({ m: g('m'), s: g('s'), min, why: g('why') }); tot += min;
+    });
+    const w = chkNum(ov.querySelector('[data-k="work"]').value, 'เวลาทำงานรวม');
+    log.push({ item: 'work', sub: '', num: w, text: null });
+    if (lines.length) {
+      log.push({ item: 'wait', sub: '', num: tot, text: null }, { item: 'mach', sub: '', num: null, text: [...new Set(lines.map(l => `${l.m}/${l.s}`))].join(', ') });
+      lines.forEach((l, i) => log.push({ item: 'line', sub: String(i + 1), num: l.min, text: `${l.m}/${l.s}|${l.why}` }));
+    }
+    return fin();
+  }
+  if (sec.k === 'rewind') {
+    ov.querySelectorAll('.dl-rw').forEach(blk => {
+      const b = blk.dataset.b, agg = k => { const m = new Map(); blk.querySelectorAll(`[data-lines="${k}"] .dl-ln`).forEach(ln => { const key = ln.querySelector('[data-f="k"]').value, q = chkNum(ln.querySelector('[data-f="q"]').value, k === 'g' ? 'จำนวน (เกรด)' : 'จำนวน (Size)'); if (!key && q == null) return; if (!key) throw new Error(`มีแถวที่ยังไม่ได้เลือก${k === 'g' ? 'เกรด' : ' Size'} (${b === 'out' ? 'เบิกกรอ' : 'รับกรอ'})`); if (q == null) throw new Error(`"${key}" ยังไม่ได้ใส่จำนวน`); m.set(key, (m.get(key) || 0) + q); }); return m; };
+      const g = agg('g'), s = agg('s'), gs = [...g.values()].reduce((a, x) => a + x, 0), ss = [...s.values()].reduce((a, x) => a + x, 0);
+      if (gs !== ss) throw new Error(`${b === 'out' ? 'เบิกกรอ' : 'รับกรอ'}: รวมเกรด ${dlFmtN(gs)} ไม่เท่ากับ รวม Size ${dlFmtN(ss)}`);
+      const w = chkNum(blk.querySelector(`[data-k="${b}_w"]`).value, 'น้ำหนักรวม');
+      if (gs) log.push({ item: `${b}_n`, sub: '', num: gs, text: null });
+      log.push({ item: `${b}_w`, sub: '', num: w, text: null });
+      g.forEach((q, k) => log.push({ item: `${b}_g`, sub: k, num: q, text: null })); s.forEach((q, k) => log.push({ item: `${b}_s`, sub: k, num: q, text: null }));
+    });
+    return fin();
+  }
+  if (sec.kind === 'grid') {
+    gridF(sec.k === 'conveyer' ? [...DL_MACHS.flatMap(m => ['full_', 'part_', 'feed_'].map(p => dlF(p + m, m, 'num', p))), dlF('cnt', 'เครื่องนับ', 'num')] : dlFields(sec, true));
+    if (sec.po) {
+      ov.querySelectorAll('.dl-pot').forEach(tb => [...tb.children].forEach(tr => {
+        const g = f => tr.querySelector(`[data-f="${f}"]`).value.trim();
+        if (g('po_no') || g('sup')) po.push({ kind: 'recv', po_no: g('po_no'), sup: g('sup'), qty: null });
+      }));
+      dlPoOn(day).filter(p => p.kind !== 'recv').forEach(p => po.push({ kind: p.kind, po_no: p.po_no, sup: p.sup, qty: p.qty }));   // รายการค้างส่ง/ตัดจบเดิม คงไว้
+    }
+    return fin();
+  }
+  if (sec.kind === 'trips') {
+    [...ov.querySelector('#dlTrips').children].forEach(tr => {
+      const g = f => tr.querySelector(`[data-f="${f}"]`).value.trim();
+      const r = { buyer: g('buyer'), trips: 1, bundles: chkNum(g('bundles'), 'มัด') || 0, weight_kg: chkNum(g('weight_kg'), 'น้ำหนัก') || 0, truck: g('truck') };
+      if (!r.buyer && (r.bundles || r.weight_kg || r.truck)) throw new Error('มีเที่ยวที่ยังไม่ได้เลือกผู้รับ');
+      if (r.buyer) trips.push(r);
+    });
+    return fin();
+  }
+  ov.querySelectorAll('#dlHours .dl-ee').forEach(tr => ['work', 'ot', 'ots', 'ot1', 'ot2', 'ot3', 'ot4'].forEach(s => {
+    const n = chkNum(tr.querySelector(`[data-s="${s}"]`).value, `ชั่วโมง (${tr.dataset.name})`);
+    if (n != null) log.push({ item: tr.dataset.e, sub: s, num: n, text: null });
+  }));
+  return fin();
+}
+
+// ───────────────── ดูแยกเกรด/Size (เบิกกรอ-รับกรอ) ─────────────────
+function dlOpenDetail() {
+  const st = { b: 'out', d: '' };
+  const ov = dlOverlay('<div id="dlDet"></div>', 760);
+  const draw = () => {
+    const agg = k => { const m = new Map(); DL.cache.log.filter(r => r.section === 'rewind' && r.item === `${st.b}_${k}` && (!st.d || r.log_date === st.d)).forEach(r => m.set(r.sub, (m.get(r.sub) || 0) + Number(r.value_num || 0))); return m; };
+    const g = agg('g'), s = agg('s'), gt = [...g.values()].reduce((a, x) => a + x, 0), stt = [...s.values()].reduce((a, x) => a + x, 0);
+    const tbl = (h, m, tot) => `<table class="data-table"><thead><tr><th>${h}</th><th class="o">จำนวน (ม้วน)</th></tr></thead><tbody>${[...m.entries()].sort((a, b) => k2(a[0]) - k2(b[0]) || a[0].localeCompare(b[0])).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${dlFmtN(v)}</td></tr>`).join('') || '<tr><td colspan="2" class="dl-empty">ไม่มีข้อมูล</td></tr>'}</tbody><tfoot><tr><td>รวม</td><td>${dlFmtN(tot)}</td></tr></tfoot></table>`;
+    const k2 = k => /^\d+$/.test(k) ? Number(k) : 0;
+    ov.querySelector('#dlDet').innerHTML = `<div class="dl-mh">เบิกกรอ-รับกรอ · แยกเกรด / Size · ${DL_TH_M[Number(DL.ym.slice(5)) - 1]} ${Number(DL.ym.slice(0, 4)) + 543}</div>
+      <div class="dl-mb"><div class="dl-sub2"><span class="dl-seg"><button type="button" data-b="out" class="${st.b === 'out' ? 'on' : ''}">เบิกกรอ</button><button type="button" data-b="in" class="${st.b === 'in' ? 'on' : ''}">รับกรอ</button></span><span class="dl-sp"></span>
+        <div class="dl-dd" data-opts='${esc(JSON.stringify(dlDays().filter(d => dlHasDay('rewind', d)).map(d => String(Number(d.slice(8))))))}' data-ph="ทั้งเดือน" style="width:150px"><input type="hidden" data-day value="${st.d ? String(Number(st.d.slice(8))) : ''}"><button type="button" class="dl-in dl-sel dl-ddb${st.d ? '' : ' ph'}" data-dd>${st.d ? 'วันที่ ' + Number(st.d.slice(8)) : 'ทั้งเดือน'}</button></div></div>
+        <div class="dl-g2" style="gap:14px;align-items:start">${tbl('เกรด-แกรม', g, gt)}${tbl('Size', s, stt)}</div></div>
+      <div class="dl-mf"><span class="dl-sp"></span><button type="button" data-x>ปิด</button></div>`;
+  };
+  draw();
+  ov.addEventListener('click', e => {
+    if (!e.target.closest('.dl-pop') && !e.target.closest('[data-dd]')) dlDdClose();
+    const dd = e.target.closest('[data-dd]'); if (dd) { dlDdOpen(ov, dd); return; }
+    if (e.target === ov) { ov.remove(); return; }
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) ov.remove(); else if (b.dataset.b) { st.b = b.dataset.b; draw(); }
+  });
+  ov.addEventListener('change', e => { if (e.target.hasAttribute('data-day')) { const v = e.target.value; st.d = v ? `${DL.ym}-${dlPad(Number(v))}` : ''; draw(); } });
+}
+
+// ───────────────── จัดการหัวข้อ (กระดาษเสีย) — Admin ─────────────────
+async function dlOpenItems() {
+  if (DL.itemsErr) { alert('ยังไม่มีตาราง daily_items — ให้รัน daily4.sql ใน Supabase ก่อน แล้วกด Ctrl+F5'); return; }
+  const ov = dlOverlay('<div id="dlIt"></div>', 540);
+  const draw = () => {
+    ov.querySelector('#dlIt').innerHTML = `<div class="dl-mh">จัดการหัวข้อ · กระดาษเสีย</div><div class="dl-mb"><div class="dl-sub" style="text-align:left">เพิ่ม / เปลี่ยนชื่อ / ซ่อนหัวข้อได้เอง ซ่อน = ไม่แสดงในหน้ากรอก ข้อมูลเก่ายังดูย้อนหลังในตารางได้ ไม่หาย</div>
+      ${DL.items.map((i, n) => `<div class="dl-itr" data-key="${esc(i.item_key)}"><b>${n + 1}</b><input class="dl-in" data-name value="${esc(i.label)}"><button type="button" class="dl-tg${i.active ? '' : ' off'}" data-tg title="${i.active ? 'ซ่อนหัวข้อนี้' : 'แสดงหัวข้อนี้'}"></button></div>`).join('')}
+      <div class="dl-itr add"><input class="dl-in" id="dlItNew" placeholder="ชื่อหัวข้อใหม่"><button type="button" class="dl-mini" data-addit>${dlSvg('plus', 13)}เพิ่มหัวข้อ</button></div><div id="dlErr" class="dl-perr" style="text-align:left"></div></div>
+      <div class="dl-mf"><span class="dl-sp"></span><button type="button" data-x>ปิด</button></div>`;
+  };
+  draw();
+  const err = m => { const e = ov.querySelector('#dlErr'); if (e) e.textContent = m; };
+  ov.addEventListener('change', async e => {
+    if (!e.target.hasAttribute('data-name')) return;
+    const row = e.target.closest('.dl-itr'), it = DL.items.find(i => i.item_key === row.dataset.key), v = e.target.value.trim();
+    if (!v) { e.target.value = it.label; return; }
+    const { error } = await supabase.from('daily_items').update({ label: v }).eq('section', 'waste').eq('item_key', it.item_key);
+    if (error) { err('บันทึกไม่สำเร็จ: ' + error.message); e.target.value = it.label; } else { it.label = v; err(''); }
+  });
+  ov.addEventListener('click', async e => {
+    if (e.target === ov) return;
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) { ov.remove(); dlRefresh(); }
+    else if (b.dataset.tg !== undefined) {
+      const it = DL.items.find(i => i.item_key === b.closest('.dl-itr').dataset.key), nv = !it.active;
+      const { error } = await supabase.from('daily_items').update({ active: nv }).eq('section', 'waste').eq('item_key', it.item_key);
+      if (error) { err('บันทึกไม่สำเร็จ: ' + error.message); return; } it.active = nv; draw();
+    } else if (b.dataset.addit !== undefined) {
+      const name = ov.querySelector('#dlItNew').value.trim(); if (!name) { err('พิมพ์ชื่อหัวข้อก่อน'); return; }
+      if (DL.items.some(i => i.label === name)) { err('มีหัวข้อชื่อนี้อยู่แล้ว'); return; }
+      const row = { section: 'waste', item_key: 'x' + Date.now().toString(36), label: name, sort_no: DL.items.reduce((m, i) => Math.max(m, i.sort_no || 0), 0) + 1, active: true };
+      const { error } = await supabase.from('daily_items').insert(row);
+      if (error) { err('เพิ่มไม่สำเร็จ: ' + error.message); return; } DL.items.push(row); draw();
+    }
+  });
+}
+
+// ───────────────── Excel ─────────────────
+function dlExcel() {
+  if (DL.sec === 'weigh') { const rows = dlWeighRows(), aoa = [['วันที่', 'ผู้ขาย', 'เลขม้วน', 'เกรด', 'ขนาด', 'นน.ในระบบ (กก.)', 'ชั่งจริง (กก.)', 'ผลต่าง (ชั่งจริง-ระบบ)']]; rows.forEach(r => aoa.push([Number(r.d.slice(8)), r.sup, r.sn, r.g, r.z, r.sys, r.real, r.sys == null ? '' : r.real - r.sys])); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'สุ่มชั่งน้ำหนักม้วนรับเข้า'); XLSX.writeFile(wb, `บันทึกประจำวัน_weigh_${DL.ym}.xlsx`); return; }
+  const M = dlModel(), days = dlDays(), g = M.grouped;
+  const aoa = [[...(g ? ['หมวด'] : []), 'รายการ', dlSec(DL.sec).totLabel || 'รวม', ...days.map(d => Number(d.slice(8)))]];
+  M.rows.forEach(r => aoa.push([...(g ? [r.g] : []), r.l, r.tot, ...r.vals]));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), dlSec(DL.sec).t.slice(0, 31));
+  if (DL.sec === 'receive') XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['วันที่', 'ประเภท', 'PO', 'SUP', 'จำนวน'], ...DL.cache.po.map(r => [Number(r.log_date.slice(8)), DL_KIND[r.kind], r.po_no, r.sup, r.qty])]), 'รายการ PO');
+  XLSX.writeFile(wb, `บันทึกประจำวัน_${DL.sec}_${DL.ym}.xlsx`);
+}
+
+// ───────────────── admin: ตั้งรหัส / กำหนดผู้กรอก ─────────────────
+async function dlOpenWho() {
+  const { data, error } = await supabase.from('profiles').select('id, full_name, role, can_daily, can_daily_edit').order('full_name');
+  if (error) { alert('โหลดรายชื่อไม่สำเร็จ: ' + error.message + ' (ถ้ายังไม่ได้รัน daily3.sql ให้รันก่อน)'); return; }
+  const ov = dlOverlay(`<div class="dl-mh">กำหนดสิทธิ์ข้อมูลประจำวัน</div><div class="dl-mb"><div class="dl-sub" style="text-align:left">Admin มีทุกสิทธิ์อยู่แล้ว<br><b>กรอก</b> = กรอกวันที่ยังว่างได้ · <b>แก้ไข</b> = แก้/ลบข้อมูลที่บันทึกแล้วได้ (ให้สิทธิ์แก้ไขจะกรอกได้ด้วย)</div>
+    <table class="data-table"><thead><tr><th>ชื่อ</th><th>กรอก</th><th>แก้ไข</th></tr></thead><tbody>${(data || []).map(p => { const adm = p.role === 'admin'; return `<tr><td class="l">${esc(p.full_name || p.id)}${adm ? ' · Admin' : ''}</td>
+      <td><input type="checkbox" data-id="${p.id}" data-f="can_daily" ${adm || p.can_daily || p.can_daily_edit ? 'checked' : ''} ${adm || p.can_daily_edit ? 'disabled' : ''}></td>
+      <td><input type="checkbox" data-id="${p.id}" data-f="can_daily_edit" ${adm || p.can_daily_edit ? 'checked' : ''} ${adm ? 'disabled' : ''}></td></tr>`; }).join('')}</tbody></table></div>
+    <div class="dl-mf"><span class="dl-sp"></span><button type="button" data-x>ปิด</button></div>`, 520);
+  ov.addEventListener('click', async e => {
+    if (e.target === ov || e.target.hasAttribute('data-x')) { ov.remove(); return; }
+    const cb = e.target.closest('input[data-id]'); if (!cb) return;
+    const id = cb.dataset.id, f = cb.dataset.f, patch = {};
+    if (f === 'can_daily_edit') { patch.can_daily_edit = cb.checked; if (cb.checked) patch.can_daily = true; }
+    else patch.can_daily = cb.checked;
+    const { error } = await supabase.from('profiles').update(patch).eq('id', id);
+    if (error) { cb.checked = !cb.checked; alert('บันทึกไม่สำเร็จ: ' + error.message); return; }
+    const row = cb.closest('tr'), cf = row.querySelector('[data-f="can_daily"]'), ce = row.querySelector('[data-f="can_daily_edit"]');
+    if (f === 'can_daily_edit') { cf.checked = cb.checked || cf.checked; cf.disabled = cb.checked; }
+  });
+}
