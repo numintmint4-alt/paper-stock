@@ -347,11 +347,11 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=1"></head><body class="vU7_3 vT3 vN2"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=2"></head><body class="vU7_3 vT3 vN2"><div id="r"></div></body></html>`;
   }
   function fit() {
     if (!S.fr || !S.doc || !S.doc.body) return;
-    const z = Math.max(.5, Math.min(1.3, S.fr.clientHeight / 1000));
+    const z = Math.max(.5, Math.min(1.3, S.fr.clientHeight / 1000 * .8));   // .8 = ลดสเกลลง 20%
     S.doc.body.style.zoom = z;
   }
   function ensureFrame() {
