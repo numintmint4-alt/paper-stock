@@ -403,3 +403,106 @@ body.rm .rc .g2>.c:nth-child(4) table{font-size:12px!important}
 .kp .k.or b{font-size:32px!important}
 .kp .k.or div:nth-of-type(2) b,.kp .k.or span b{}
 .kp .k.or div:last-child b,.kp .k.or div+div b{font-size:22px!important}
+/* ===== รอบ 14 ===== */
+/* หัวข้อ: DASHBOARD ขนาดเท่า PAPER ROLL CONTROL */
+.ttl small.tag{font-size:inherit!important;letter-spacing:1px!important;font-weight:inherit!important;line-height:1.05!important;color:#7fd0ff!important}
+.ttl small.tag{font-size:54px!important;font-weight:600!important}
+.ttl small.tag::after{content:" :"!important;margin-left:8px!important}
+.ttl>div{column-gap:16px!important}
+.ttl small.sub{display:flex!important;align-items:center;white-space:nowrap}
+.hint2{display:inline-flex;align-items:center;gap:7px;margin-left:22px;padding-left:22px;border-left:1px solid #ffffff40;font-size:16px;font-weight:400;color:#bfe6ff;opacity:.9}
+.hint2 svg{flex:none}
+.dt{margin-left:auto!important}
+/* สีตัวเลขการ์ดบนสุด */
+.kp .k.p .big{color:#ffe27a!important}.kp .k.gr .big{color:#b6ffcf!important}.kp .k.bl .big{color:#c4f0ff!important}.kp .k.ye .big{color:#fff6b0!important}
+.kp .k .tx b{color:#ffd36a!important}.kp .k.or b{color:#ffe9b8!important}.kp .k.or div:last-child b,.kp .k.or div+div b{color:#ffd36a!important}
+.kp .k.ye .tx b{color:#fff!important}
+/* กราฟ: เลขใหญ่ขึ้น (ยกเว้นวันที่), ไม่เรืองแสง */
+.chart{box-shadow:none!important}
+.rc .g1>.c:first-child .chart>div>span:first-child{font-size:10.5px!important;height:auto!important}
+.dl span{font-size:11.5px!important}.dl div{height:58px!important}
+.dlt{font-size:12px!important}
+.chart i{box-shadow:none!important}
+/* ===== Stock A ===== */
+.sk{display:flex;flex-direction:column}
+.skt{display:flex;align-items:center;margin-top:8px;gap:12px}
+.skn small{display:block;font-size:12px;color:#a9c4f0;font-weight:400}.skn b{display:block;font-size:40px;line-height:1.05;font-weight:600}
+.skc{margin-left:auto;display:grid;gap:6px;width:150px}
+.skc .chip{border:1px solid;border-radius:8px;padding:4px 10px;display:flex;justify-content:space-between;align-items:baseline;font-size:13px}.skc .chip b{font-size:20px;font-weight:600}
+.skc .chip.n{border-color:#35c4ff66;background:#35c4ff12}.skc .chip.f{border-color:#27d86a66;background:#27d86a12}
+.skrs{flex:1;display:grid;align-content:space-evenly;padding-bottom:4px}
+.skr{display:grid;grid-template-columns:70px 1fr 64px 52px;align-items:center;gap:8px;font-size:13px}
+.skr b{font-size:17px;font-weight:600;text-align:right}.skr>span:last-child{text-align:right;font-size:12px}
+.sk .bar{height:7px}.gy{color:#e3eaf7}
+/* หัวการ์ด + ไอคอน */
+.cvh{display:flex;align-items:center;justify-content:space-between}.cvh h3 small{display:block;font-size:11px;color:#a9c4f0;font-weight:400;margin-left:11px}
+.cvh img{height:40px}
+.sec{font-size:13px;font-weight:600;color:#ffb62e}
+.dash{border:0;border-top:1px dashed #ffffff22;margin:5px 0}
+.bp{background:#a47bff}.bw{background:#dfe6f3}.bc{background:#35c4ff}
+/* ลำเลียงราง A */
+.cv .cvh img{height:78px;margin-top:-6px}
+.cv{display:flex}.cvb{margin-top:4px}.cvp{display:flex;align-items:baseline;gap:6px}.cvp b{font-size:26px;line-height:1.1;font-weight:600}.cvp span{font-size:12px;color:#a9c4f0}
+.cv .bar{margin:4px 0}.cvr{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-top:1px}.cvr b{font-size:15px;font-weight:600}
+/* ยอดรับกระดาษ A */
+.rv{display:flex}.rv .cvh img{height:40px}
+.rvt{display:flex;align-items:baseline;gap:6px;margin:1px 0 4px}.rvt b{font-size:24px;line-height:1;font-weight:600}.rvt small{color:#a9c4f0}.rvt span{margin-left:auto;font-size:15px;color:#a9c4f0}
+.rvr{display:grid;grid-template-columns:10px 1fr 46px 112px;gap:7px;align-items:center;font-size:13px;margin-bottom:1px}.rvr i{width:8px;height:8px;border-radius:50%}.rvr b{text-align:right;font-size:15px;font-weight:600}.rvr small{font-size:11px;font-weight:400}
+.rvp{display:flex;justify-content:space-between;font-size:11px;margin-top:2px}
+.rv .dash{margin:4px 0}
+/* ส่งเศษอัด C */
+.sc{display:flex}.scl{font-size:11px;margin-top:6px;white-space:nowrap}.scl b{font-size:17px;font-weight:600}
+.scr{display:flex;gap:11px;align-items:center;margin-top:11px}
+.don.rn{width:92px!important;height:92px!important;border-radius:50%;display:grid;place-items:center;flex:none}
+.don.rn span{width:64px!important;height:64px!important;border-radius:50%;background:#082566;display:grid;place-items:center;font-size:13px}
+.sct{font-size:12px;line-height:1.2}.sct b{font-size:24px;font-weight:600}.sct span{color:#a9c4f0}
+/* สุ่มชั่ง C */
+.wkc{display:flex;flex-direction:column;padding:10px!important}
+.wkc>h3{font-size:18px;justify-content:flex-start;margin-bottom:12px;text-align:left}
+.wfk{position:absolute;right:10px;top:4px;height:44px}
+.wkg{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wc{display:flex;flex-direction:column;min-height:0;min-width:0}
+.wh{display:flex;gap:10px;align-items:baseline;justify-content:space-between;border:1px solid;border-radius:7px;padding:3px 9px;margin-bottom:4px;font-size:12px}.wh b{font-size:15px;font-weight:600}
+.wh.gnb{border-color:#27d86a66;background:#27d86a10}.wh.or2b{border-color:#ffb62e66;background:#ffb62e10}
+.wk{flex:1;min-height:0;max-height:none!important;overflow-y:auto}
+.wk table{width:100%;border-collapse:collapse;font-size:11.5px}.wk th{font-size:10.5px!important;letter-spacing:.5px;color:#cfe3ff;background:#0f3d96!important;padding:3px 2px;font-weight:600;position:sticky;top:0}
+.wk td{text-align:center;padding:2px!important;border-bottom:1px solid #ffffff12;line-height:1.1}
+.rd{color:#ff6b6b!important;font-weight:600}
+/* เบิกรอกรอ A */
+.rwk{display:flex}.rwk .cvh img{height:44px}.rwk h3{font-size:16px}
+.rwc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:3px}.rwo{border:1px solid #35c4ff55;background:#35c4ff10;border-radius:8px;padding:3px 8px;line-height:1.15}.rwo.g{border-color:#27d86a55;background:#27d86a10}.rwo b{font-size:20px;font-weight:600}.rwo span{font-size:11.5px;color:#a9c4f0}
+.rwg{display:grid;grid-template-columns:22px 1fr 62px;gap:6px;align-items:center;font-size:11px;margin-top:2px}.rwg b{text-align:right;font-weight:400}.rwg span{color:#a9c4f0}.rwg .bar{height:6px}
+.rwk .sec{margin-top:3px}.rwk .dash{margin:3px 0}
+/* เชื้อเพลิง */
+.fu>h3 small{font-size:11px;font-weight:400;opacity:.8;margin-left:4px}
+.fic td{padding:0!important;text-align:center;vertical-align:bottom}.fi{display:inline-block;height:30px}
+.min0{min-height:0}
+.cv,.rv,.sc,.rwk{flex-direction:column!important}
+.cv>*,.rv>*,.sc>*,.rwk>*{flex:none}.rwk>.sp,.cv>.sp{flex:1}
+/* รอบ 14 · ปรับความสูงให้พอดีการ์ด */
+.sk .bar,.cv .bar,.rv .bar,.rwk .bar{display:flex;overflow:hidden;gap:1px;margin-top:0}
+.sk .bar i,.cv .bar i,.rv .bar i,.rwk .bar i{display:block;height:100%!important}
+.rv{padding-top:9px!important;padding-bottom:7px!important}
+.rv .cvh img{height:34px}.rv .sec{font-size:12.5px;line-height:1.25}.rvt{margin:0 0 2px}.rvt b{font-size:22px}
+.rvr{line-height:1.12;font-size:12.5px;margin-bottom:0}.rvr b{font-size:14px}
+.lc .s2 .bar{margin-top:3px!important}.rvp{font-size:10.5px;line-height:1.1}.rv .dash{margin:3px 0}
+.cv .cvh img{height:68px;margin:-4px 0 -8px}.cvp b{font-size:22px}.cvr{line-height:1.1}.cvb{margin-top:2px}.cv .bar{margin:3px 0}.cv .dash{margin:3px 0}
+.rwo{line-height:1.1;padding:2px 8px}.rwo b{font-size:18px}.rwk .sec{margin-top:2px}.rwg{line-height:1.1}
+.rwk{padding-top:8px!important;padding-bottom:6px!important}
+.fic td::before,.fic td:first-child::before{content:none!important;display:none!important}
+/* เวลาเลิก / จอดรอ / กระดาษสูญเสีย: ขยายข้อมูลให้เต็มกรอบ */
+.rc .g1>div:nth-child(2)>.c{flex:1!important;display:flex;flex-direction:column;justify-content:space-evenly}
+.rc .g1>div:nth-child(2) .row,.rc .g1>.c:nth-child(3) .row{font-size:15px!important;padding-top:3px!important;padding-bottom:3px!important}
+.rc .g1>div:nth-child(2) .row b,.rc .g1>.c:nth-child(3) .row b{font-size:16px!important}
+.rc .g1>div:nth-child(2)>.c h3,.rc .g1>.c:nth-child(3)>h3{font-size:17px!important}
+.rc .g1>div:nth-child(2)>.c div[style*="font-weight:800"]{font-size:15px!important}
+.rc .g1>.c:nth-child(3){display:flex;flex-direction:column}
+.rc .g1>.c:nth-child(3)>div[style*="font-size:12px"]{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;font-size:15px!important}
+.rc .g1>.c:nth-child(3)>div[style*="font-size:26px"]{font-size:32px!important}
+.rc .g1>.c:nth-child(3) .pill{font-size:15px!important;flex:none}
+.sk .bar,.cv .bar,.rv .bar,.rwk .bar{height:8px!important;min-height:8px;background:#0b1f55!important;border-radius:4px}
+.sk .bar{height:9px!important}
+.rwk .cvh img{height:38px}.rwg{margin-top:1px!important;font-size:10.5px!important}.rwo{padding:1px 8px!important}.rwk .sec{margin-top:1px}
+.rc .g1>div:nth-child(2) .row{font-size:14.5px!important;padding-top:2px!important;padding-bottom:2px!important}
+.rwk h3 br{display:none}.rwk h3{font-size:15px;white-space:nowrap}.rwk .cvh img{height:34px}
+.rwo>small{display:block;line-height:1.15;margin:0}.rwo>div{line-height:1.15;margin:0}
