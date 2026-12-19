@@ -270,16 +270,18 @@
   }
   function idleCard(sm) {
     const id = sm.idle, mp = id.monWork > 0 ? id.monWait / id.monWork * 100 : null;
-    return `<div class="c idl"><h3>เครื่องลูกฟูกจอดรอ</h3><div class="row"><span>เวลาทำงาน</span><b class="cy">${OK(id.dayWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b>${OK(id.dayWait)} นาที</b></div>
-      <div class="idt">เวลาสูญเสียรวม</div><div class="row"><span>เวลาทำงาน</span><b class="gn">${OK(id.monWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b class="gn">${OK(id.monWait)} นาที</b></div><div class="row"><span>เปอร์เซ็นการ</span><b class="gn">${mp == null ? '-' : fmt(mp, 2) + ' %'}</b></div></div>`;
+    const ib = (n, v, c) => `<div class="ib" style="--c:${c}"><small>${n}</small><div><b>${OK(v)}</b> <span>นาที</span></div></div>`;
+    return `<div class="c idl"><h3>เครื่องลูกฟูกจอดรอ</h3><div class="sec">วันนี้</div>${ib('เวลาทำงาน', id.dayWork, '#35c4ff')}${ib('เครื่องลูกฟูกจอด', id.dayWait, '#ffb62e')}
+      <div class="sec">เวลาสูญเสียรวม</div>${ib('เวลาทำงาน', id.monWork, '#27d86a')}${ib('เครื่องลูกฟูกจอด', id.monWait, '#ffb62e')}<div class="ipc"><span>เปอร์เซ็นต์การจอด</span><b>${mp == null ? '-' : fmt(mp, 2) + ' %'}</b></div></div>`;
   }
   function wasteCard(sm) {
     const w = sm.waste, keys = [...new Set([...Object.keys(w.mon), ...Object.keys(w.day)])].sort((a, b) => (w.mon[b] || 0) - (w.mon[a] || 0));
     const nm = k => (S.wasteNames && S.wasteNames[k]) || WASTE_NAMES[k] || k, COL = ['#35c4ff', '#27d86a', '#ffb62e', '#a47bff', '#ff7a7a', '#dfe6f3'];
     const cells = keys.map((k, i) => `<div style="border-top:2px solid ${COL[i % COL.length]}"><small>${esc(nm(k))}</small><b>${OK(w.day[k])}</b></div>`).join('') || '<div style="font-size:12px;opacity:.7;grid-column:1/-1">ยังไม่มีข้อมูลกระดาษเสียในเดือนนี้</div>';
     const pm = sm.mon.total > 0 ? w.monTot / sm.mon.total * 100 : null;
-    return `<div class="c wst"><h3>น้ำหนักกระดาษสูญเสีย</h3><div class="wsn"><b>${OK(w.dayTot)}</b><small>Kg.</small><em>วันนี้</em></div><div class="wsc" style="grid-template-columns:repeat(${Math.max(1, keys.length)},1fr)">${cells}</div>
-      <div class="wsm">รวมทั้งเดือน <b>${OK(w.monTot)} Kg</b>${pm == null ? '' : ' <span>' + fmt(pm, 2) + '%</span>'}</div></div>`;
+    const rows = keys.map((k, i) => `<div class="wr"><i style="background:${COL[i % COL.length]}"></i><span>${esc(nm(k))}</span><b>${OK(w.day[k])}</b></div>`).join('') || '<div style="font-size:12px;opacity:.7">ยังไม่มีข้อมูลกระดาษเสียในเดือนนี้</div>';
+    return `<div class="c wst"><h3>น้ำหนักกระดาษสูญเสีย</h3><div class="wtd"><small>วันนี้</small><div><b>${OK(w.dayTot)}</b> <small>Kg.</small></div></div><hr class="wl"><div class="wli">${rows}</div><hr class="wl">
+      <div class="wmo"><small>รวมทั้งเดือน</small><div><b>${OK(w.monTot)}</b> <small>Kg</small>${pm == null ? '' : ' <span>' + fmt(pm, 2) + '%</span>'}</div></div></div>`;
   }
   function convCard(sm) {
     const r = sm.roll, blk = (t, full, feed) => { const non = Math.max(0, full - feed), pp = full > 0 ? feed / full * 100 : 0, np = full > 0 ? non / full * 100 : 0;
@@ -336,8 +338,8 @@
   }
   function page(sm, st) {
     return `${hdr()}${kpRow(sm)}<div class="main"><div class="lc">${downCard(sm)}${stockCard(st)}${recvCard(sm)}</div>
-      <div class="rc"><div class="g g1">${chartCard(sm)}<div class="col2">${wasteCard(sm)}${idleCard(sm)}</div>${rewindCard(sm)}${convCard(sm)}</div>
-      <div class="g g2">${weighCard(sm)}${scrapCard(sm)}${fuelCard(sm)}</div></div></div>`;
+      <div class="rc"><div class="g g1">${chartCard(sm)}${wasteCard(sm)}${idleCard(sm)}${rewindCard(sm)}</div>
+      <div class="g g2">${weighCard(sm)}${scrapCard(sm)}${convCard(sm)}${fuelCard(sm)}</div></div></div>`;
   }
 
 
@@ -481,7 +483,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=13"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=14"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
