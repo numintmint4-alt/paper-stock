@@ -246,9 +246,9 @@
     const yy = x => String(x + 543).slice(2);
     let cols = '', dl = '', sa = 0, sb = 0;
     for (let d = 1; d <= n; d++) {
-      const a = prev[d] || 0, b = cur[d] || 0, big = Math.max(a, b), h = mx > 0 ? big / mx * HMAX : 0, lab = b || a;
-      const bar = (v, show) => show && v > 0 ? `<i style="height:${v / big * 100}%"></i>` : `<i style="visibility:hidden;height:1px"></i>`;
-      cols += `<div style="flex-direction:column;justify-content:flex-end"><span style="font-size:8.5px;writing-mode:vertical-rl;transform:rotate(180deg);align-self:center;color:#9fe8ff;height:${lab ? 46 : 0}px${b ? '' : ';opacity:.55'}">${lab ? fmt(lab) : ''}</span><span style="display:flex;gap:1px;align-items:flex-end;flex:none;width:100%;height:${h}px">${bar(a, 1)}${bar(b, 1)}</span><span style="font-size:10px;text-align:center;margin-top:2px;font-weight:700${d === selD ? ';color:#ffb62e' : ''}">${d}</span></div>`;
+      const a = prev[d] || 0, b = cur[d] || 0;
+      const bw = (v, cls, col) => v > 0 ? `<div class="bw"><span class="bl" style="color:${col}">${fmt(v)}</span><i class="${cls}" style="height:${Math.max(2, v / mx * HMAX)}px"></i></div>` : `<div class="bw"></div>`;
+      cols += `<div style="flex-direction:column;justify-content:flex-end"><span class="bs">${bw(a, 'pv', '#19d3ff')}${bw(b, 'cr', '#ff8a2a')}</span><span style="font-size:10px;text-align:center;margin-top:2px;font-weight:700${d === selD ? ';color:#ffb62e' : ''}">${d}</span></div>`;
       if (d <= selD) { const df = b - a; if (a || b) { sa += a; sb += b; } dl += `<div><span class="${df > 0 ? 'up' : df < 0 ? 'dn' : 'z'}">${(a || b) && df ? (df > 0 ? '+' : '−') + fmt(Math.abs(df)) : '-'}</span></div>`; }
       else dl += `<div><span class="z">-</span></div>`;
     }
@@ -257,7 +257,7 @@
     return `<div class="c" style="grid-column:auto"><h3>จำนวนเบิกผลิต (Kg.) ${TH_FULL[S.month - 1]} ปี ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>ปี ${yy(S.year - 1)}</span><span><i style="background:#ff6a0f"></i>ปี ${yy(S.year)}</span></div>
       <div class="chart" id="ch">${cols}</div><div class="dlt"><b>ผลต่าง</b> = ยอดเบิกปี ${yy(S.year)} − ปี ${yy(S.year - 1)} ของวันเดียวกัน (Kg.) · <span class="up">เขียว = เพิ่มขึ้น</span> · <span class="dn">แดง = ลดลง</span> · วันที่ยังไม่ถึงแสดง "-"</div><div class="dl">${dl}</div></div>`;
   }
-  function downIdle(sm) {
+  function downCard(sm) {
     const rows = ['C1', 'C2', 'C3'].map(c => {
       const o = sm.downDay[c]; let v;
       if (o && o.m != null) v = `<b class="gn">${clk(o.m)} น.</b>`;
@@ -266,18 +266,20 @@
       else v = '<b>-</b>';
       return `<div class="row"><span>เครื่องลูกฟูก : ${c.toLowerCase()}</span>${v}</div>`;
     }).join('');
+    return `<div class="c dn1"><h3 style="text-align:center">เวลาเลิกเครื่องลูกฟูก</h3>${rows}</div>`;
+  }
+  function idleCard(sm) {
     const id = sm.idle, mp = id.monWork > 0 ? id.monWait / id.monWork * 100 : null;
-    return `<div style="display:flex;flex-direction:column;gap:10px;min-height:0"><div class="c" style="flex:none"><h3 style="text-align:center">เวลาเลิกเครื่องลูกฟูก</h3>${rows}</div>
-      <div class="c" style="flex:1"><h3 style="text-align:center">เครื่องลูกฟูกจอดรอ</h3><div class="row"><span>เวลาทำงาน</span><b class="cy">${OK(id.dayWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b>${OK(id.dayWait)} นาที</b></div>
-      <div style="font-weight:800;margin-top:8px;font-size:14px">เวลาสูญเสียรวม</div><div class="row"><span>เวลาทำงาน</span><b class="gn">${OK(id.monWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b class="gn">${OK(id.monWait)} นาที</b></div><div class="row"><span>เปอร์เซ็นการ</span><b class="gn">${mp == null ? '-' : fmt(mp, 2) + ' %'}</b></div></div></div>`;
+    return `<div class="c idl"><h3 style="text-align:center">เครื่องลูกฟูกจอดรอ</h3><div class="row"><span>เวลาทำงาน</span><b class="cy">${OK(id.dayWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b>${OK(id.dayWait)} นาที</b></div>
+      <div class="idt">เวลาสูญเสียรวม</div><div class="row"><span>เวลาทำงาน</span><b class="gn">${OK(id.monWork)} นาที</b></div><div class="row"><span>เครื่องลูกฟูกจอด</span><b class="gn">${OK(id.monWait)} นาที</b></div><div class="row"><span>เปอร์เซ็นการ</span><b class="gn">${mp == null ? '-' : fmt(mp, 2) + ' %'}</b></div></div>`;
   }
   function wasteCard(sm) {
     const w = sm.waste, keys = [...new Set([...Object.keys(w.mon), ...Object.keys(w.day)])].sort((a, b) => (w.mon[b] || 0) - (w.mon[a] || 0));
-    const nm = k => (S.wasteNames && S.wasteNames[k]) || WASTE_NAMES[k] || k;
-    const rows = keys.map(k => `<div class="row"><span>${esc(nm(k))}</span><b class="${w.day[k] > 0 ? 'cy' : ''}">${OK(w.day[k])}</b></div>`).join('') || '<div style="font-size:12px;opacity:.7;padding:6px 0">ยังไม่มีข้อมูลกระดาษเสียในเดือนนี้</div>';
+    const nm = k => (S.wasteNames && S.wasteNames[k]) || WASTE_NAMES[k] || k, COL = ['#35c4ff', '#27d86a', '#ffb62e', '#a47bff', '#ff7a7a', '#dfe6f3'];
+    const cells = keys.map((k, i) => `<div style="border-top:2px solid ${COL[i % COL.length]}"><small>${esc(nm(k))}</small><b>${OK(w.day[k])}</b></div>`).join('') || '<div style="font-size:12px;opacity:.7;grid-column:1/-1">ยังไม่มีข้อมูลกระดาษเสียในเดือนนี้</div>';
     const pm = sm.mon.total > 0 ? w.monTot / sm.mon.total * 100 : null;
-    return `<div class="c"><h3 style="text-align:center">น้ำหนักกระดาษสูญเสีย</h3><div style="text-align:center;font-size:26px;font-weight:800">${OK(w.dayTot)} <small style="font-size:14px">Kg.</small></div>
-      <div style="font-size:12px;margin-top:2px">${rows}</div><div class="pill" style="margin-top:4px;border:1px solid #5b8cff;display:block;text-align:center">รวมทั้งเดือน <b class="ye2" style="font-size:16px">${OK(w.monTot)} Kg${pm == null ? '' : ' ' + fmt(pm, 2) + '%'}</b></div></div>`;
+    return `<div class="c wst"><div class="wsh"><h3>น้ำหนักกระดาษสูญเสีย</h3><div class="wsn"><b>${OK(w.dayTot)}</b><small>Kg.</small></div></div><div class="wsc" style="grid-template-columns:repeat(${Math.max(1, keys.length)},1fr)">${cells}</div>
+      <div class="wsm">รวมทั้งเดือน <b>${OK(w.monTot)} Kg</b>${pm == null ? '' : ' <span>' + fmt(pm, 2) + '%</span>'}</div></div>`;
   }
   function convCard(sm) {
     const r = sm.roll, blk = (t, full, feed) => { const non = Math.max(0, full - feed), pp = full > 0 ? feed / full * 100 : 0, np = full > 0 ? non / full * 100 : 0;
@@ -322,20 +324,20 @@
   function fuelCard(sm) {
     const f = sm.fuel, forks = (S.forks || []).slice(), numOf = n => { const m = String(n).match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9; };
     forks.sort((a, b) => numOf(a.name) - numOf(b.name) || String(a.name).localeCompare(String(b.name)));
-    const T = { dD: 0, dM: 0, bM: 0, gD: 0, gM: 0 };
+    const T = { dD: 0, dM: 0, bD: 0, bM: 0, gD: 0, gM: 0 };
     const nm = n => { n = String(n); const i = n.lastIndexOf('-'); return i > 0 ? `#${esc(n.slice(i + 1).trim())} - ${esc(n.slice(0, i).trim())}` : esc(n); };
-    const rows = forks.map(x => { const k = 'f' + x.id, d = f.day[k] || 0, m = f.mon[k] || 0, g = fuelGroup(x.fuel), c = [0, 0, 0, 0, 0];
-      if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = m; T.bM += m; } else { c[3] = d; c[4] = m; T.gD += d; T.gM += m; }
-      return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td class="gn">${OK(c[3])}</td><td class="gn">${OK(c[4])}</td></tr>`; }).join('');
-    const tot = `<tr><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
-    const fi = (x0, x1) => { const sc = 30 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 30px no-repeat"></i>`; };
+    const rows = forks.map(x => { const k = 'f' + x.id, d = f.day[k] || 0, m = f.mon[k] || 0, g = fuelGroup(x.fuel), c = [0, 0, 0, 0, 0, 0];
+      if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = d; c[3] = m; T.bD += d; T.bM += m; } else { c[4] = d; c[5] = m; T.gD += d; T.gM += m; }
+      return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td>${OK(c[3])}</td><td class="gn">${OK(c[4])}</td><td class="gn">${OK(c[5])}</td></tr>`; }).join('');
+    const tot = `<tr class="tt"><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bD)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
+    const fi = (x0, x1) => { const sc = 38 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 38px no-repeat"></i>`; };
     return `<div class="c fu"><h3>เชื้อเพลิง <small>ด. = รวมทั้งเดือน</small></h3>
-      <table style="font-size:11px"><tr class="fic"><td></td><td colspan="2">${fi(6, 137)}</td><td>${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
+      <table><colgroup><col style="width:28%"><col><col><col><col><col><col></colgroup><tr class="fic"><td></td><td colspan="2">${fi(6, 137)}</td><td colspan="2">${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr class="fh"><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/วัน</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
   }
   function page(sm, st) {
-    return `${hdr()}${kpRow(sm)}<div class="main"><div class="lc">${stockCard(st)}${recvCard(sm)}</div>
-      <div class="rc"><div class="g g1">${chartCard(sm)}${downIdle(sm)}${wasteCard(sm)}${convCard(sm)}</div>
-      <div class="g g2">${weighCard(sm)}${scrapCard(sm)}${rewindCard(sm)}${fuelCard(sm)}</div></div></div>`;
+    return `${hdr()}${kpRow(sm)}<div class="main"><div class="lc">${downCard(sm)}${stockCard(st)}${recvCard(sm)}</div>
+      <div class="rc"><div class="g g1">${chartCard(sm)}<div class="col2">${wasteCard(sm)}${idleCard(sm)}</div>${rewindCard(sm)}${convCard(sm)}</div>
+      <div class="g g2">${weighCard(sm)}${scrapCard(sm)}${fuelCard(sm)}</div></div></div>`;
   }
 
 
@@ -478,7 +480,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=8"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=9"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
@@ -486,6 +488,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
     const g1h = (H - 24 - 108 - KP_H - 20 - 10) / 2;
     b.classList.toggle('rm', H - MIN_H > 60);
     b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px'); b.style.setProperty('--g1h', g1h + 'px'); b.style.setProperty('--xg', Math.max(0, g1h - 359) + 'px');
+    const av = H - 24 - 108 - KP_H - 20; b.style.setProperty('--dh', Math.round(av * 0.168) + 'px'); b.style.setProperty('--sh', Math.round(av * 0.325) + 'px');
   }
   function fit() {
     if (!S.fr || !S.doc || !S.doc.body) return;
