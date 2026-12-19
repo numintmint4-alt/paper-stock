@@ -317,22 +317,24 @@
     const gb = keys.map(k => { const v = rw.gMon[k] || 0; return `<div class="rwg"><span>${k}</span><div class="bar"><i class="bc" style="width:${v / mx * 100}%"></i></div><b>${v ? fmt(v) : '-'}</b></div>`; }).join('');
     return `<div class="c rwk"><div class="cvh"><h3>เบิกรอกรอ<br>– รับจากกรอ</h3><img src="img/d1_rewind.png" alt=""></div>${sec('วันนี้', rw.day)}<hr class="dash">${sec('รวมทั้งเดือน', rw.mon)}<div class="sp"></div><small>เบิกรอกรอ แยกเกรด (เดือนนี้)</small>${gb}</div>`;
   }
-  const FU = { D: 'L', B: 'L', G: 'Tank' };   // หน่วยเชื้อเพลิง: ดีเซล/เบนซิน = ลิตร, แก๊ส = กก. (ยังไม่ยืนยัน)
+  const FU = { D: 'Liter', B: 'Liter', G: 'Tank' };   // หน่วยเชื้อเพลิง: ดีเซล/เบนซิน = ลิตร, แก๊ส = กก. (ยังไม่ยืนยัน)
   function fuelCard(sm) {
     const f = sm.fuel, forks = (S.forks || []).slice(), numOf = n => { const m = String(n).match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9; };
     forks.sort((a, b) => numOf(a.name) - numOf(b.name) || String(a.name).localeCompare(String(b.name)));
     const T = { dD: 0, dM: 0, bD: 0, bM: 0, gD: 0, gM: 0 };
     const nm = n => { n = String(n); const i = n.lastIndexOf('-'); return i > 0 ? `#${esc(n.slice(i + 1).trim())} - ${esc(n.slice(0, i).trim())}` : esc(n); };
-    const MX = { D: [1, 1], B: [1, 1], G: [1, 1] }; forks.forEach(x => { const g = fuelGroup(x.fuel); MX[g][0] = Math.max(MX[g][0], f.day['f' + x.id] || 0); MX[g][1] = Math.max(MX[g][1], f.mon['f' + x.id] || 0); });
-    const CO = { D: '#ffb62e', B: '#ff5a5a', G: '#35c4ff' };
-    const mb = (v, g, k) => v ? `<div class="fb"><i style="width:${Math.max(6, v / MX[g][k] * 100)}%;background:${CO[g]}"></i><span>${OK(v)}</span></div>` : '<div class="fb"><span>-</span></div>';
+    const MX = { D: 1, B: 1, G: 1 }; forks.forEach(x => { const g = fuelGroup(x.fuel); MX[g] = Math.max(MX[g], f.mon['f' + x.id] || 0); });
+    const CO = { D: '#27d86a', B: '#ff5a5a', G: '#35c4ff' }, DC = { D: 'or2', B: '', G: 'cy' };
+    const dv = (v, g) => `<td class="fdv ${DC[g]}">${OK(v)}</td>`;
+    const mb = (v, g) => v ? `<td class="fmv"><div class="fb"><i style="width:${Math.max(4, v / MX[g] * 100)}%;background:${CO[g]}"></i><span>${OK(v)}</span></div></td>` : '<td class="fmv"><div class="fb"><span class="z">-</span></div></td>';
     const rows = forks.map(x => { const k = 'f' + x.id, d = f.day[k] || 0, m = f.mon[k] || 0, g = fuelGroup(x.fuel), c = [0, 0, 0, 0, 0, 0];
       if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = d; c[3] = m; T.bD += d; T.bM += m; } else { c[4] = d; c[5] = m; T.gD += d; T.gM += m; }
-      return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td>${mb(c[0], 'D', 0)}</td><td>${mb(c[1], 'D', 1)}</td><td>${mb(c[2], 'B', 0)}</td><td>${mb(c[3], 'B', 1)}</td><td>${mb(c[4], 'G', 0)}</td><td>${mb(c[5], 'G', 1)}</td></tr>`; }).join('');
-    const tot = `<tr class="tt"><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bD)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
+      return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td>${dv(c[0], 'D')}${mb(c[1], 'D')}${dv(c[2], 'B')}${mb(c[3], 'B')}${dv(c[4], 'G')}${mb(c[5], 'G')}</tr>`; }).join('');
+    const tot = `<tr class="tt"><td class="gn" style="text-align:left">TOTAL</td><td class="fdv or2">${OK(T.dD)}</td><td class="fmv gn">${OK(T.dM)}</td><td class="fdv">${OK(T.bD)}</td><td class="fmv">${OK(T.bM)}</td><td class="fdv cy">${OK(T.gD)}</td><td class="fmv cy">${OK(T.gM)}</td></tr>`;
     const fi = (x0, x1) => { const sc = 58 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 58px no-repeat"></i>`; };
+    const th2 = u => `<th class="fdh">/วัน</th><th class="fmh">/ด. (${u})</th>`;
     return `<div class="c fu">
-      <table><colgroup><col style="width:30%"><col><col><col><col><col><col></colgroup><tr class="fic"><td class="fut"><h3>เชื้อเพลิง</h3><div class="fus">ด. = รวมทั้งเดือน</div></td><td colspan="2">${fi(6, 137)}</td><td colspan="2">${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr class="fh"><th>รถ</th><th>ดีเซล/วัน<small>${FU.D}</small></th><th>ดีเซล/ด.<small>${FU.D}</small></th><th>เบนซิน/วัน<small>${FU.B}</small></th><th>เบนซิน/ด.<small>${FU.B}</small></th><th>แก๊ส/วัน<small>${FU.G}</small></th><th>แก๊ส/ด.<small>${FU.G}</small></th></tr>${rows}${tot}</table></div>`;
+      <table><colgroup><col style="width:27%"><col style="width:8%"><col style="width:17%"><col style="width:8%"><col style="width:17%"><col style="width:8%"><col style="width:15%"></colgroup><tr class="fic"><td class="fut"><h3>เชื้อเพลิง</h3><div class="fus">ด. = รวมทั้งเดือน</div></td><td colspan="2">${fi(6, 137)}</td><td colspan="2">${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr class="fh"><th>รถ</th>${th2(FU.D)}${th2(FU.B)}${th2(FU.G)}</tr>${rows}${tot}</table></div>`;
   }
   function page(sm, st) {
     return `${hdr()}${kpRow(sm)}<div class="main"><div class="lc">${downCard(sm)}${stockCard(st)}${recvCard(sm)}</div>
@@ -481,7 +483,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=22"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=25"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
