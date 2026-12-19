@@ -343,3 +343,17 @@ button.danger { background: linear-gradient(135deg,#e5484d,#ff7a7f); border-colo
 :root[data-theme="light"] .sidebar::before { background: radial-gradient(340px 220px at -10% 0%, rgba(150,214,246,.28), transparent 70%); }
 :root[data-theme="light"] .sb-group-head { background: #f0f6fe; box-shadow: none; border: 1px solid #e1ecf9; }
 :root[data-theme="light"] .sb-group-head:hover { background: #e4effd; }
+
+/* ===== ป้ายอธิบายเมนูตอนพับเหลือไอคอน (แทนป้ายมาตรฐานของเบราว์เซอร์) · แถบสีซ้ายตามกลุ่มเมนู ===== */
+#sbTip { position: fixed; z-index: 9999; pointer-events: none; opacity: 0; transform: translate(-6px, -50%); transition: opacity .14s ease, transform .14s ease;
+  padding: 4px 13px 4px 16px; border-radius: 9px; background: linear-gradient(135deg, #0b3a9a, #072463); border: 1px solid rgba(25, 184, 255, .4);
+  box-shadow: 0 8px 20px rgba(0, 16, 58, .38); color: #fff; font-family: inherit; white-space: nowrap; --st: linear-gradient(#7fd0ff, #2f7dff); }
+#sbTip.on { opacity: 1; transform: translate(0, -50%); }
+#sbTip::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; border-radius: 9px 0 0 9px; background: var(--st); }
+#sbTip::after { content: ""; position: absolute; left: -5px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; transform: rotate(45deg); background: #0a3590;
+  border-left: 1px solid rgba(25, 184, 255, .4); border-bottom: 1px solid rgba(25, 184, 255, .4); border-radius: 0 0 0 3px; }
+#sbTip small { display: block; font-size: 10px; font-weight: 600; line-height: 1.15; color: #9ddcff; letter-spacing: .3px; }
+#sbTip b { display: block; font-size: 13px; font-weight: 700; line-height: 1.25; }
+#sbTip[data-g="buy"] { --st: linear-gradient(#ff5fa2, #a62bd0); }   /* จัดซื้อ: ชมพูบานเย็น-ม่วง */
+#sbTip[data-g="wh"]  { --st: linear-gradient(#ffd23a, #ff7a00); }   /* คลัง: เหลือง-ส้ม */
+#sbTip[data-g="use"] { --st: linear-gradient(#e9eef7, #9fb0cc); }   /* การใช้ม้วน: เงินขาวสว่าง */
