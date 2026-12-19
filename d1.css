@@ -729,3 +729,34 @@ html body .sk .skc{gap:4px}html body .sk .skc .chip{padding:2px 10px}.sk .skc .c
 html body .sk .skn b{font-size:28px!important;line-height:1}html body .sk .skn small{line-height:1.05}
 .sk .skr{line-height:1.05}.sk .skr b{font-size:16px}.sk h3{margin-bottom:2px!important}
 html body .dn1 .row{padding:0!important;line-height:1.1!important}
+/* ---------- รอบ 29: เชื้อเพลิงชิดบน ---------- */
+html body .rc .g2>.fu.c{padding-top:3px!important}
+html body .fu tr.fic td,.fu tr.fic td.fut{vertical-align:top!important;height:auto!important}
+html body .fu .fut h3{margin-top:6px!important}
+html body .fu .fi{margin-top:0!important}
+html body .rc .g2>.fu.c{padding-top:7px!important}
+html body .fu .fut h3{margin-top:12px!important}
+html body .dn1 .row{padding:0 0 0 14px!important}
+html body:not(.rm) .rc .g2 .fu table td,html body:not(.rm) .rc .g2 .fu table th{padding-top:1px!important;padding-bottom:1px!important}
+html body:not(.rm) .fu table td{font-size:12.5px!important}
+html body:not(.rm) .fu .fi,html body:not(.rm) .rc .fu .fi{height:54px!important}
+/* ---------- รอบ 30: กราฟเบิกใช้ vs ผลิต + ลำเลียงราง B ---------- */
+.rch{position:relative;display:flex;gap:3px;height:calc(var(--g1h,359px) - 112px);margin-top:6px;border-bottom:1px solid #ffffff55;padding-bottom:0}
+.rcc{flex:1;position:relative;display:flex;justify-content:center;align-items:flex-end;min-width:0}
+.rcc .ri{display:block;width:62%;max-width:20px;background:linear-gradient(#19d3ff,#0a6fa8);border-radius:2px 2px 0 0;position:relative}
+.rcc .ri span{position:absolute;top:2px;left:50%;writing-mode:vertical-rl;transform:translateX(-50%) rotate(180deg);font-size:11px;font-weight:600;color:#fff;text-shadow:none;white-space:nowrap}
+.rcc .rp{position:absolute;left:50%;width:9px;height:9px;margin:0 0 -5px -4.5px;border-radius:50%;background:#ff8a2a;box-shadow:0 0 0 2px #0a2a74;font-style:normal}
+.rcc .rp u{position:absolute;bottom:11px;left:50%;transform:translateX(-50%);text-decoration:none;font-size:10.5px;font-weight:600;color:#ffc48a;white-space:nowrap}
+.rcc .rd2{position:absolute;top:100%;margin-top:3px;font-size:11px;font-weight:700;color:#e6eefc}
+.rcc .rd2.sel{color:#ffb62e}
+.rch .rln{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.rch{margin-bottom:22px}
+.cv{justify-content:flex-start!important;gap:6px}
+.cb2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cb2 .sec{margin-bottom:0}.cbp{display:block;font-size:24px;font-weight:600;line-height:1.1}.cb2>div>small{font-size:12px;color:#a9c4f0}
+.cbb{flex:1 1 0;min-height:40px;display:flex;gap:14px;justify-content:center;align-items:stretch;padding:2px 0}
+.cbr{width:46px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:6px;overflow:hidden}
+.cbl{display:grid;gap:1px;font-size:13px}.cbl>div{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.cbl b{font-size:14px;font-weight:600}.cbl small{font-size:10px;font-weight:400;color:#a9c4f0}
+.dsum b{color:#fff}
+.rc .g1>.c:first-child .dsum{right:330px!important}
+.rc .g1>.c:first-child .lg{font-size:15px!important;font-weight:700}
