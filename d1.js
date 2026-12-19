@@ -217,8 +217,8 @@
 
   function hdr() {
     const [y, m, d] = S.day.split('-').map(Number), today = isoOf(new Date());
-    return `<div class="top"><div class="ttl"><i class="mk"></i><div><small class="tag">DASHBOARD</small><h1>PAPER ROLL <b>CONTROL</b></h1><small class="sub">ระบบรายงานและติดตามสถานะคลังม้วนกระดาษ</small></div></div>
-      <div class="hint"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v10l2.6-2.2L14 17l2-1-2.4-5.2H17z"/></svg>คลิกที่ตัวเลขหรือการ์ดเพื่อดูที่มาของข้อมูล</div><div class="dt"><div class="lbl"><small>ข้อมูล ณ วันที่</small><em>วัน${WDN[dowOf(S.day)]}</em></div><button type="button" class="dnav" data-s="-1" title="วันก่อนหน้า">‹</button>
+    return `<div class="top"><div class="ttl"><i class="mk"></i><div><small class="tag">DASHBOARD</small><h1>PAPER ROLL <b>CONTROL</b></h1><small class="sub">ระบบรายงานและติดตามสถานะคลังม้วนกระดาษ<span class="hint2"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v10l2.6-2.2L14 17l2-1-2.4-5.2H17z"/></svg>คลิกที่ตัวเลขหรือการ์ดเพื่อดูที่มาของข้อมูล</span></small></div></div>
+      <div class="dt"><div class="lbl"><small>ข้อมูล ณ วันที่</small><em>วัน${WDN[dowOf(S.day)]}</em></div><button type="button" class="dnav" data-s="-1" title="วันก่อนหน้า">‹</button>
         <div class="cal" id="d1Cal" title="คลิกเพื่อเลือกวันที่"><b>${d}</b><span>${TH_FULL[m - 1]} ${y + 543}</span></div>
         <button type="button" class="dnav" data-s="1" title="วันถัดไป">›</button>
         <button type="button" class="dsave" id="d1Save" title="บันทึกหน้านี้เป็นรูปภาพ (PNG)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></button></div></div>`;
@@ -234,12 +234,11 @@
   function stockCard(st) {
     if (st.empty) return `<div class="c s1" style="zoom:1.2"><h3>Stock คงเหลือ</h3><div style="font-size:13px;opacity:.8;margin-top:8px">ไม่มีข้อมูล Stock ณ วันที่ ${dayTxt(S.day)}</div></div>`;
     const p = v => st.total > 0 ? v / st.total * 100 : 0;
-    const row = (l, v) => `<div style="margin-top:4px">${l}</div><div class="bar"><i style="width:${p(v)}%;background:#1e90ff"></i></div>`;
-    const val = (v, f) => `<div${f ? '' : ' style="margin-top:6px"'}><b style="font-size:19px">${fmt(v)}</b> Roll <span class="cy">${fmt(p(v), 2)}%</span></div>`;
-    return `<div class="c s1" style="zoom:1.2"><h3>Stock คงเหลือ</h3><div style="display:flex;gap:10px"><div style="flex:1"><div style="font-size:13px">ม้วนทั้งหมด</div><div style="font-size:30px;font-weight:800">${fmt(st.total)} <small style="font-size:13px">Roll</small></div></div>
-      <div style="border-left:1px dashed #5b8cff88;padding-left:10px;font-size:13px"><b class="cy" style="font-size:18px">Non-FSC</b><div class="cy" style="font-size:24px;font-weight:800">${fmt(st.nf)} <small>Roll</small></div><b class="gn" style="font-size:18px">FSC</b><div class="gn" style="font-size:24px;font-weight:800">${fmt(st.fsc)} <small>Roll</small></div></div></div>
-      <div style="display:flex;gap:10px;margin-top:6px"><div style="flex:1;font-size:13px">${row('ม้วนเต็ม', st.full).replace('margin-top:4px', 'margin-top:0')}${row('ม้วนเศษ', st.scrap)}${row('ม้วนรอกรอ', st.wait)}</div>
-      <div style="text-align:right;font-size:13px">${val(st.full, 1)}${val(st.scrap)}${val(st.wait)}</div></div></div>`;
+    const rw = (l, v, c, col) => `<div class="skr"><span>${l}</span><div class="bar"><i style="width:${p(v)}%;background:${col}"></i></div><b>${fmt(v)}</b><span class="${c}">${fmt(p(v), 2)}%</span></div>`;
+    return `<div class="c s1 sk" style="zoom:1.2"><h3>Stock คงเหลือ</h3>
+      <div class="skt"><div class="skn"><small>ม้วนทั้งหมด</small><b>${fmt(st.total)}</b><small>Roll</small></div>
+      <div class="skc"><div class="chip n cy"><span>Non-FSC</span><b>${fmt(st.nf)}</b></div><div class="chip f gn"><span>FSC</span><b>${fmt(st.fsc)}</b></div></div></div>
+      <div class="skrs">${rw('ม้วนเต็ม', st.full, 'cy', '#2fb3ff')}${rw('ม้วนเศษ', st.scrap, 'or', '#ffb62e')}${rw('ม้วนรอกรอ', st.wait, 'gy', '#dfe6f3')}</div></div>`;
   }
   function chartCard(sm) {
     const n = lastDay(S.year, S.month), selD = Number(S.day.slice(8, 10)), cur = sm.perDay, prev = sm.prevPerDay, HMAX = 150;
@@ -281,47 +280,44 @@
       <div style="font-size:12px;margin-top:2px">${rows}</div><div class="pill" style="margin-top:4px;border:1px solid #5b8cff;display:block;text-align:center">รวมทั้งเดือน <b class="ye2" style="font-size:16px">${OK(w.monTot)} Kg${pm == null ? '' : ' ' + fmt(pm, 2) + '%'}</b></div></div>`;
   }
   function convCard(sm) {
-    const r = sm.roll, blk = (full, feed) => { const non = Math.max(0, full - feed), pp = full > 0 ? feed / full * 100 : 0, np = full > 0 ? non / full * 100 : 0;
-      return `<div class="row"><span>ยอดเบิกม้วนเต็ม</span><b>${fmt(full)} ม้วน</b></div><div class="row"><span>ผ่านราง</span><b class="pu">${fmt(feed)} ม้วน</b></div><div class="row"><span>ไม่ผ่านราง</span><b>${fmt(non)} ม้วน</b></div>
-      <div class="bar" style="margin:8px 0 2px"><i style="width:${pp}%;background:#8a63f0"></i><i style="width:${np}%;background:#d9ccff"></i></div>${full > 0 ? `<div style="display:flex;justify-content:space-between;font-size:11px"><i class="pu">ผ่านราง, ${fmt(pp, 2)}%</i><i>ไม่ผ่านราง, ${fmt(np, 2)}%</i></div>` : ''}`; };
-    return `<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><h3>ลำเลียงราง<br><small style="font-size:12px">Conveyer เพื่อการผลิต</small></h3><img src="img/d1_conv.png" style="height:56px" alt=""></div>${blk(r.dayFull, r.dayFeed)}<h3 style="margin-top:10px;font-size:16px">รวมทั้งเดือน</h3>${blk(r.monFull, r.monFeed)}</div>`;
+    const r = sm.roll, blk = (t, full, feed) => { const non = Math.max(0, full - feed), pp = full > 0 ? feed / full * 100 : 0, np = full > 0 ? non / full * 100 : 0;
+      return `<div class="cvb"><div class="sec">${t}</div><div class="cvp"><b class="pu">${full > 0 ? fmt(pp, 2) + '%' : '-'}</b><span>ผ่านราง</span></div><div class="bar"><i class="bp" style="width:${pp}%"></i><i class="bw" style="width:${np}%"></i></div>
+      <div class="cvr"><span>ยอดเบิกม้วนเต็ม</span><b>${OK(full)}</b></div><div class="cvr"><span class="pu">ผ่านราง</span><b class="pu">${OK(feed)}</b></div><div class="cvr"><span class="gy">ไม่ผ่านราง</span><b class="gy">${OK(non)}</b></div></div>`; };
+    return `<div class="c cv"><div class="cvh"><h3>ลำเลียงราง<br><small>Conveyer เพื่อการผลิต</small></h3><img src="img/d1_conv.png" alt=""></div>${blk('วันนี้', r.dayFull, r.dayFeed)}<hr class="dash">${blk('รวมทั้งเดือน', r.monFull, r.monFeed)}</div>`;
   }
   function recvCard(sm) {
     const rc = sm.rc, sum = o => Object.values(o).reduce((a, x) => ({ n: a.n + x.n, kg: a.kg + x.kg }), { n: 0, kg: 0 });
     const dt = sum(rc.day), mt = sum(rc.mon), keys = ['EKP', 'MKP', 'SK'].concat(rc.mon['อื่น ๆ'] || rc.day['อื่น ๆ'] ? ['อื่น ๆ'] : []);
     const z = { n: 0, kg: 0 };
-    const rowD = k => { const o = rc.day[k] || z, c = SUPS[k][2]; return `<div class="row"><span class="${c}">${SUPS[k][1]}</span><b class="${c}">${o.n ? fmt(o.n) : '-'} Roll</b><b class="${c}">${o.kg ? fmt(o.kg) : '-'} Kg.</b></div>`; };
-    const rowM = k => { const o = rc.mon[k] || z, c = SUPS[k][2]; return `<div class="row"><span class="${c}">${SUPS[k][0]}</span><b class="${c}">${o.n ? fmt(o.n) : '-'} Roll</b><b class="${c}">${o.kg ? fmt(o.kg) : '-'} Kg.</b></div>`; };
-    const bar = (o, t) => `<div class="bar" style="margin-top:6px">${keys.map(k => `<i style="width:${t > 0 ? (o[k] || z).kg / t * 100 : 0}%;background:${SUPS[k][3]}"></i>`).join('')}</div>`;
-    const pcs = (o, t) => `<div style="display:flex;justify-content:space-between;font-size:11px">${keys.map(k => `<span class="${SUPS[k][2]}">${t > 0 ? fmt((o[k] || z).kg / t * 100, 2) : '0.00'}%</span>`).join('')}</div>`;
-    return `<div class="c s2"><div style="display:flex;justify-content:space-between;align-items:center"><h3>ยอดรับกระดาษเข้าคลัง</h3><img src="img/d1_target.png" style="height:44px" alt=""></div>
-      <div style="font-size:13px">ณ วันที่ ${dayTxt(S.day)} <b style="font-size:22px">${dt.n ? fmt(dt.n) : '-'}</b> Roll</div>${keys.map(rowD).join('')}${bar(rc.day, dt.kg)}${pcs(rc.day, dt.kg)}
-      <div style="font-size:13px;margin-top:10px">รวมทั้งเดือน <b style="font-size:22px">${mt.n ? fmt(mt.n) : '-'}</b> Roll</div>${keys.map(rowM).join('')}${bar(rc.mon, mt.kg)}</div>`;
+    const rows = o => keys.map(k => { const v = o[k] || z, c = SUPS[k][2]; return `<div class="rvr"><i style="background:${SUPS[k][3]}"></i><span class="${c}">${SUPS[k][1]}</span><b class="${c}">${v.n ? fmt(v.n) : '-'}</b><b class="${c}">${v.kg ? fmt(v.kg) : '-'} <small>Kg.</small></b></div>`; }).join('');
+    const bar = (o, t) => `<div class="bar" style="margin-top:4px">${keys.map(k => `<i style="width:${t > 0 ? (o[k] || z).kg / t * 100 : 0}%;background:${SUPS[k][3]}"></i>`).join('')}</div>`;
+    const pcs = (o, t) => `<div class="rvp">${keys.map(k => `<span class="${SUPS[k][2]}">${t > 0 ? fmt((o[k] || z).kg / t * 100, 2) : '0.00'}%</span>`).join('')}</div>`;
+    const sec = (t, d, o) => `<div class="sec">${t}</div><div class="rvt"><b>${d.n ? fmt(d.n) : '-'}</b><small>Roll</small><span>${d.kg ? fmt(d.kg) : '-'} Kg.</span></div>${rows(o)}${bar(o, d.kg)}${pcs(o, d.kg)}`;
+    return `<div class="c s2 rv"><div class="cvh"><h3>ยอดรับกระดาษเข้าคลัง</h3><img src="img/d1_target.png" alt=""></div>${sec('ณ วันที่ ' + dayTxt(S.day), dt, rc.day)}<hr class="dash">${sec('รวมทั้งเดือน', mt, rc.mon)}</div>`;
   }
   function weighCard(sm) {
     const dayR = sm.wrows.filter(r => r.d === S.day);
-    const tb = (sup, c) => { const rows = dayR.filter(r => (r.sup || '').toUpperCase().includes(sup));
-      if (!rows.length) return `<div style="font-size:12px;opacity:.75;padding:14px 0;text-align:center">วันนี้ไม่มีรายการสุ่มชั่ง</div>`;
-      return `<div class="wtw"><table style="color:${c}"><tr><th>Grade</th><th>GSM</th><th>เลขม้วน</th><th>นน.</th><th>ชั่งจริง</th><th>ต่าง</th></tr>${rows.map(r => { const d = r.sys != null ? r.real - r.sys : null;
-        return `<tr><td>${esc(r.g || '-')}</td><td>${r.z != null ? r.z : '-'}</td><td>${esc(r.sn)}</td><td>${r.sys != null ? fmt(r.sys) : '-'}</td><td>${fmt(r.real)}</td><td>${d == null || d === 0 ? '-' : (d > 0 ? '' : '') + fmt(d)}</td></tr>`; }).join('')}</table></div>`; };
-    return `<div class="c" style="padding:10px"><h3 style="text-align:center;font-size:19px">สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า</h3><div style="display:flex;gap:14px"><div style="flex:1;min-width:0"><div class="gn" style="text-align:center;font-weight:800;margin:4px 0 2px">มหาชัย คราฟท์ เปเปอร์</div>${tb('MKP', '#7dff9a')}</div>
-      <div style="flex:1;min-width:0"><div class="or2" style="text-align:center;font-weight:800;margin:4px 0 2px">เอลีท คราฟท์ เปเปอร์</div>${tb('EKP', '#ffd36a')}</div></div><img src="img/d1_fork.png" style="position:absolute;right:10px;bottom:8px;height:72px" alt=""></div>`;
+    const tb = (sup, c, nm, cl) => { const rows = dayR.filter(r => (r.sup || '').toUpperCase().includes(sup));
+      const tot = rows.reduce((a, r) => a + (r.sys != null ? r.real - r.sys : 0), 0);
+      const head = `<div class="wh ${cl}b"><span class="${cl}">${nm}</span><span><small>รายการ</small> <b>${rows.length}</b></span><span><small>ผลต่างรวม</small> <b class="${tot < 0 ? 'rd' : ''}">${tot > 0 ? '+' : ''}${fmt(tot)}</b></span></div>`;
+      if (!rows.length) return `<div class="wc">${head}<div style="font-size:12px;opacity:.75;padding:14px 0;text-align:center">วันนี้ไม่มีรายการสุ่มชั่ง</div></div>`;
+      return `<div class="wc">${head}<div class="wtw wk"><table style="color:${c}"><tr><th>Grade</th><th>GSM</th><th>เลขม้วน</th><th>นน.</th><th>ชั่งจริง</th><th>ต่าง</th></tr>${rows.map(r => { const d = r.sys != null ? r.real - r.sys : null;
+        return `<tr><td>${esc(r.g || '-')}</td><td>${r.z != null ? r.z : '-'}</td><td>${esc(r.sn)}</td><td>${r.sys != null ? fmt(r.sys) : '-'}</td><td>${fmt(r.real)}</td><td>${d == null || d === 0 ? '-' : (d < 0 ? `<span class="rd">${fmt(d)}</span>` : fmt(d))}</td></tr>`; }).join('')}</table></div></div>`; };
+    return `<div class="c wkc"><h3>สุ่มชั่งน้ำหนักม้วนกระดาษจากการรับเข้า</h3><img class="wfk" src="img/d1_fork.png" alt=""><div class="wkg">${tb('MKP', '#7dff9a', 'มหาชัย คราฟท์ เปเปอร์', 'gn')}${tb('EKP', '#ffd36a', 'เอลีท คราฟท์ เปเปอร์', 'or2')}</div></div>`;
   }
   function scrapCard(sm) {
     const sc = sm.sc, z = { t: 0, bd: 0, kg: 0 }, sum = o => Object.values(o).reduce((a, x) => ({ t: a.t + x.t, bd: a.bd + x.bd, kg: a.kg + x.kg }), { ...z });
-    const dt = sum(sc.day), mt = sum(sc.mon), P = { MKP: ['มหาชัย คราฟท์ เปเปอร์', 'gn', '#0fa84a'], EKP: ['เอลีท คราฟท์ เปเปอร์', 'or2', '#ffa51a'] };
+    const dt = sum(sc.day), mt = sum(sc.mon), P = { MKP: ['มหาชัย คราฟท์ เปเปอร์', 'gn', '#27d86a'], EKP: ['เอลีท คราฟท์ เปเปอร์', 'or2', '#ffb62e'] };
     const don = b => { const m = sc.mon[b] || z, pc = mt.kg > 0 ? m.kg / mt.kg * 100 : 0, [nm, cl, col] = P[b];
-      return `<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div class="don" style="background:conic-gradient(${col} 0 ${pc}%,#3d86ee99 0)"><span>${fmt(pc, 2)}%</span></div><div style="font-size:12px"><b class="${cl}" style="font-size:12px">${nm}</b><div class="${cl}"><b style="font-size:22px">${m.bd ? fmt(m.bd) : '-'}</b> มัด</div><div class="${cl}"><b style="font-size:18px">${m.kg ? fmt(m.kg) : '-'}</b> Kg.</div></div></div>`; };
-    return `<div class="c"><h3>ส่งเศษอัด</h3><div style="font-size:11px;white-space:nowrap">ณ วันที่ ${dayTxt(S.day)} <b style="font-size:19px">${dt.bd ? fmt(dt.bd) : '-'}</b> มัด <b style="font-size:19px">${dt.kg ? fmt(dt.kg) : '-'}</b> Kg.</div>
-      <div style="font-size:11px;opacity:.8;margin-top:4px">รวมทั้งเดือน ${mt.bd ? fmt(mt.bd) : '-'} มัด · ${mt.kg ? fmt(mt.kg) : '-'} Kg.</div>${don('MKP')}${don('EKP')}</div>`;
+      return `<div class="scr"><div class="don rn" style="background:conic-gradient(${col} 0 ${pc}%,#3d86ee66 0)"><span>${fmt(pc, 2)}%</span></div><div class="sct"><div class="${cl}">${nm}</div><b class="${cl}">${m.bd ? fmt(m.bd) : '-'}</b> <small>มัด</small><br><span>${m.kg ? fmt(m.kg) : '-'} Kg.</span></div></div>`; };
+    return `<div class="c sc"><h3>ส่งเศษอัด</h3><div class="scl">ณ วันที่ ${dayTxt(S.day)} <b>${dt.bd ? fmt(dt.bd) : '-'}</b> มัด <b>${dt.kg ? fmt(dt.kg) : '-'}</b> Kg.</div>
+      <small>รวมทั้งเดือน ${mt.bd ? fmt(mt.bd) : '-'} มัด · ${mt.kg ? fmt(mt.kg) : '-'} Kg.</small>${don('MKP')}${don('EKP')}</div>`;
   }
   function rewindCard(sm) {
-    const rw = sm.rw, keys = ['CA', 'KA', 'KI', 'KK', 'KW'], mx = Math.max(1, ...keys.map(k => rw.gMon[k] || 0)), HB = 46;
-    const bars = keys.map(k => { const v = rw.gMon[k] || 0; return `<div style="text-align:center;font-size:11px">${v ? fmt(v) : '-'}<i style="display:block;width:16px;height:${Math.max(v ? 4 : 1, v / mx * HB)}px;background:linear-gradient(#1e90ff,#0a3b9a);margin:auto"></i>${k}</div>`; }).join('');
-    return `<div class="c"><div style="display:flex;justify-content:space-between;align-items:center"><h3>เบิกรอกรอ<br>– รับจากกรอ</h3><img src="img/d1_rewind.png" style="height:52px" alt=""></div>
-      <table><tr><th></th><th>เบิกรอกรอ</th><th>รับจากกรอ</th></tr><tr><td style="text-align:left">จำนวน (Roll)</td><td>${OK(rw.day.outN)}</td><td>${OK(rw.day.inN)}</td></tr><tr><td style="text-align:left">น้ำหนัก (kg.)</td><td>${OK(rw.day.outW)}</td><td>${OK(rw.day.inW)}</td></tr></table>
-      <h3 style="margin-top:8px;font-size:16px">รวมทั้งเดือน</h3><table><tr><td style="text-align:left">จำนวน (Roll)</td><td class="cy"><b>${OK(rw.mon.outN)}</b></td><td class="cy"><b>${OK(rw.mon.inN)}</b></td></tr><tr><td style="text-align:left">น้ำหนัก (kg.)</td><td class="cy"><b>${OK(rw.mon.outW)}</b></td><td class="cy"><b>${OK(rw.mon.inW)}</b></td></tr></table>
-      <div style="display:flex;gap:18px;align-items:flex-end;height:78px;margin-top:8px;justify-content:space-around">${bars}</div></div>`;
+    const rw = sm.rw, keys = ['CA', 'KA', 'KI', 'KK', 'KW'], mx = Math.max(1, ...keys.map(k => rw.gMon[k] || 0));
+    const sec = (t, o) => `<div class="sec">${t}</div><div class="rwc"><div class="rwo"><small class="cy">เบิกรอกรอ</small><div><b>${OK(o.outN)}</b> <small>Roll</small></div><span>${OK(o.outW)} Kg.</span></div><div class="rwo g"><small class="gn">รับจากกรอ</small><div><b class="gn">${OK(o.inN)}</b> <small>Roll</small></div><span>${OK(o.inW)} Kg.</span></div></div>`;
+    const gb = keys.map(k => { const v = rw.gMon[k] || 0; return `<div class="rwg"><span>${k}</span><div class="bar"><i class="bc" style="width:${v / mx * 100}%"></i></div><b>${v ? fmt(v) : '-'}</b></div>`; }).join('');
+    return `<div class="c rwk"><div class="cvh"><h3>เบิกรอกรอ – รับจากกรอ</h3><img src="img/d1_rewind.png" alt=""></div>${sec('วันนี้', rw.day)}<hr class="dash">${sec('รวมทั้งเดือน', rw.mon)}<div class="sp"></div><small>เบิกรอกรอ แยกเกรด (เดือนนี้)</small>${gb}</div>`;
   }
   function fuelCard(sm) {
     const f = sm.fuel, forks = (S.forks || []).slice(), numOf = n => { const m = String(n).match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9; };
@@ -332,8 +328,9 @@
       if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = m; T.bM += m; } else { c[3] = d; c[4] = m; T.gD += d; T.gM += m; }
       return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td class="gn">${OK(c[3])}</td><td class="gn">${OK(c[4])}</td></tr>`; }).join('');
     const tot = `<tr><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
-    return `<div class="c"><div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><h3 style="flex:1">เชื้อเพลิง<br><small style="font-size:11px;font-weight:400;opacity:.8">ด. = รวมทั้งเดือน</small></h3><img src="img/d1_fuel.png" style="height:44px" alt=""></div>
-      <table style="font-size:11px"><tr><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
+    const fi = (x0, x1) => { const sc = 30 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 30px no-repeat"></i>`; };
+    return `<div class="c fu"><h3>เชื้อเพลิง <small>ด. = รวมทั้งเดือน</small></h3>
+      <table style="font-size:11px"><tr class="fic"><td></td><td colspan="2">${fi(6, 137)}</td><td>${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
   }
   function page(sm, st) {
     return `${hdr()}${kpRow(sm)}<div class="main"><div class="lc">${stockCard(st)}${recvCard(sm)}</div>
@@ -481,7 +478,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=7"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=8"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
