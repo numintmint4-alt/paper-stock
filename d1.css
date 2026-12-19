@@ -173,8 +173,6 @@ body.vN2 .chart i:last-child{background-image:linear-gradient(180deg,#ff8a1add,#
 
 .lc .s1{height:268px!important;zoom:1.1!important}
 .rc .g1 .row{padding-top:0!important;padding-bottom:0!important;font-size:12.5px}
-.rc .g1>div:nth-child(2) .c{padding:8px 12px}
-.rc .g1>div:nth-child(2) h3{margin-bottom:2px!important;font-size:16px!important}
 .lc .s1{height:380px!important;zoom:1.2!important}
 .lc .s1{height:316.6px!important}
 
@@ -238,7 +236,6 @@ body.rm .rc .g2>.c:nth-child(4) table{font-size:12.5px!important}
 .lc{width:450px!important}
 .rc .g1{grid-template-columns:1fr 290px 270px 280px!important}
 .rc .g2{grid-template-columns:calc((100% - 870px) * .75) 290px 305px 1fr!important}
-.rc .g1>div:nth-child(2) .c{flex:1 1 0!important}
 body.rm .lc .s1{zoom:1.24!important;height:calc(var(--g1h,355px) / 1.24)!important}
 .lc .s1{zoom:1.2}
 .hint{display:flex;align-items:center;gap:10px;font-size:20px;color:#9ddcff;opacity:.85;margin-left:auto;margin-right:26px;white-space:nowrap}
@@ -490,19 +487,64 @@ body.rm .rc .g2>.c:nth-child(4) table{font-size:12px!important}
 .rwo{line-height:1.1;padding:2px 8px}.rwo b{font-size:18px}.rwk .sec{margin-top:2px}.rwg{line-height:1.1}
 .rwk{padding-top:8px!important;padding-bottom:6px!important}
 .fic td::before,.fic td:first-child::before{content:none!important;display:none!important}
-/* เวลาเลิก / จอดรอ / กระดาษสูญเสีย: ขยายข้อมูลให้เต็มกรอบ */
-.rc .g1>div:nth-child(2)>.c{flex:1!important;display:flex;flex-direction:column;justify-content:space-evenly}
-.rc .g1>div:nth-child(2) .row,.rc .g1>.c:nth-child(3) .row{font-size:15px!important;padding-top:3px!important;padding-bottom:3px!important}
-.rc .g1>div:nth-child(2) .row b,.rc .g1>.c:nth-child(3) .row b{font-size:16px!important}
-.rc .g1>div:nth-child(2)>.c h3,.rc .g1>.c:nth-child(3)>h3{font-size:17px!important}
-.rc .g1>div:nth-child(2)>.c div[style*="font-weight:800"]{font-size:15px!important}
-.rc .g1>.c:nth-child(3){display:flex;flex-direction:column}
-.rc .g1>.c:nth-child(3)>div[style*="font-size:12px"]{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;font-size:15px!important}
-.rc .g1>.c:nth-child(3)>div[style*="font-size:26px"]{font-size:32px!important}
-.rc .g1>.c:nth-child(3) .pill{font-size:15px!important;flex:none}
 .sk .bar,.cv .bar,.rv .bar,.rwk .bar{height:8px!important;min-height:8px;background:#0b1f55!important;border-radius:4px}
 .sk .bar{height:9px!important}
 .rwk .cvh img{height:38px}.rwg{margin-top:1px!important;font-size:10.5px!important}.rwo{padding:1px 8px!important}.rwk .sec{margin-top:1px}
-.rc .g1>div:nth-child(2) .row{font-size:14.5px!important;padding-top:2px!important;padding-bottom:2px!important}
 .rwk h3 br{display:none}.rwk h3{font-size:15px;white-space:nowrap}.rwk .cvh img{height:34px}
 .rwo>small{display:block;line-height:1.15;margin:0}.rwo>div{line-height:1.15;margin:0}
+/* ===== รอบ 15: จัดตำแหน่งใหม่ ===== */
+html body.vU7_3 .rc .g1{grid-template-columns:1fr 260px 260px 250px!important}
+html body.vU7_3 .rc .g2{grid-template-columns:calc(100% - 1072px) 262px 1fr!important}
+/* ฝั่งซ้าย: เวลาเลิก / Stock / ยอดรับ */
+.lc .dn1{flex:none!important;height:var(--dh,122px)!important}
+html body .lc .s1.sk{flex:none!important;zoom:1.18!important;height:calc(var(--sh,237px) / 1.18)!important}
+.lc .s2{flex:1 1 0!important;min-height:0}
+.dn1{display:flex;flex-direction:column;justify-content:space-evenly;padding-top:7px!important;padding-bottom:7px!important}
+.dn1 h3{font-size:16px!important}.dn1 .row{font-size:13px!important;padding:1px 0!important}.dn1 .row b{font-size:14px!important}
+/* คอลัมน์กลางของแถวบน: สูญเสีย 1/3 + จอดรอ 2/3 */
+.col2{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.col2>.wst{flex:1 1 0;min-height:0}.col2>.idl{flex:2 1 0;min-height:0}
+.wst{display:flex;flex-direction:column;padding:7px 11px!important}
+.wsh{display:flex;justify-content:space-between;align-items:center}.wsh h3{font-size:15px}.wsh h3:before{height:14px!important}
+.wsn b{font-size:24px;line-height:1;font-weight:600}.wsn small{font-size:11px;margin-left:3px;color:#a9c4f0}
+.wsc{display:grid;gap:6px;margin:4px 0;flex:1;align-items:center}.wsc>div{padding-top:2px;line-height:1.1}.wsc small{display:block;font-size:10.5px;color:#a9c4f0}.wsc b{font-size:17px;font-weight:600}
+.wsm{font-size:12px;display:flex;gap:6px;align-items:baseline;border:1px solid #5b8cff;border-radius:6px;padding:1px 8px;background:#0006;justify-content:center;flex:none}.wsm b{color:#ffd36a}.wsm span{color:#ffd36a}
+.idl{display:flex;flex-direction:column;justify-content:space-evenly}
+.idl .row{font-size:16px!important;padding:3px 0!important}.idl .row b{font-size:17px!important}.idl h3{font-size:18px!important}
+.idt{font-weight:600;font-size:16px;margin-top:2px}
+/* กราฟ: ตัวเลขข้างแท่ง สีเดียวกับแท่ง */
+.chart .bs{display:flex!important;gap:2px;align-items:flex-end;flex:none!important;width:100%;height:auto!important}
+.chart .bw{flex:1 1 0!important;display:flex!important;flex-direction:column;justify-content:flex-end;align-items:center;height:auto!important;gap:2px;min-width:0}
+.chart .bw i{flex:none!important;width:100%;display:block}
+.chart .bl{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11.5px;font-weight:600;white-space:nowrap;line-height:1;color:inherit}
+.chart i.pv{background-image:linear-gradient(180deg,#19d3ff55,#19d3ff08)!important;border:1.5px solid #19d3ff;border-bottom:0;border-radius:2px 2px 0 0}
+.chart i.cr{background-image:linear-gradient(180deg,#ff8a1add,#ff5a00bb 70%,#ff4a0055)!important;border:1.8px solid #ff5a00;border-bottom:0;border-radius:2px 2px 0 0}
+/* เชื้อเพลิง D */
+.fu{display:flex;flex-direction:column}
+.fu table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11.5px;flex:1}
+.fu td,.fu th{text-align:center;padding:.3px 3px!important;white-space:nowrap}
+.fu td:first-child,.fu th:first-child{text-align:left}
+.fu tr.fic td{padding:0!important;vertical-align:bottom;border:0!important}
+.fu .fi{display:inline-block;height:38px}
+.fu tr.fh th{color:#35c4ff;font-weight:600;border-bottom:1px solid #35c4ff88;font-size:11px}
+.fu tr.tt td{border-top:1px solid #ffffff40;font-weight:600}
+.fu td{border-bottom:1px solid #ffffff10}
+.fu tr.fh th:nth-child(2),.fu tr.fh th:nth-child(3){background:#ffb62e22}.fu tr.fh th:nth-child(4),.fu tr.fh th:nth-child(5){background:#ff5a5a22}.fu tr.fh th:nth-child(6),.fu tr.fh th:nth-child(7){background:#35c4ff22}
+.fu tr:not(.fic):not(.fh) td:nth-child(2),.fu tr:not(.fic):not(.fh) td:nth-child(3){background:#ffb62e0a}.fu tr:not(.fic):not(.fh) td:nth-child(4),.fu tr:not(.fic):not(.fh) td:nth-child(5){background:#ff5a5a0a}.fu tr:not(.fic):not(.fh) td:nth-child(6),.fu tr:not(.fic):not(.fh) td:nth-child(7){background:#35c4ff0a}
+.fic td::before{content:none!important}
+/* สีหัวข้อ: DASHBOARD + ระบบรายงาน = น้ำเงินเข้ม (A) · ข้อความคลิก = ขาว (D) */
+.ttl small.tag,.ttl small.sub{color:#0a2f86!important}
+.hint2{color:#ffffffcc!important;border-left-color:#ffffff66!important}
+html body.vN2 .chart i.pv{background-image:linear-gradient(180deg,#19d3ff55,#19d3ff08)!important;border:1.5px solid #19d3ff!important;border-bottom:0!important}
+html body.vN2 .chart i.cr{background-image:linear-gradient(180deg,#ff8a1add,#ff5a00bb 70%,#ff4a0055)!important;border:1.8px solid #ff5a00!important;border-bottom:0!important}
+html body .fu table td,html body .fu table th{padding:.2px 3px!important;line-height:1.15!important}
+html body .fu table{font-size:11.5px!important}
+html body .fu tr.fic td{padding:0!important}
+.fu .fi{height:38px!important}
+html body .sk .skt{margin-top:3px}.sk .skn b{font-size:36px!important}.sk .skrs{padding-bottom:2px}
+html body .chart .bw,html body .chart .bs,html body .chart>div{background:none!important;box-shadow:none!important;border:0!important}
+html body .rc .chart{padding-top:2px!important}
+html body .fu table td{font-size:11.5px!important}html body .fu table th{font-size:11px!important}
+html body .sk{padding-top:8px!important;padding-bottom:5px!important}.sk .skn b{font-size:34px!important}
+html body .rc .g2 .fu table td,html body .rc .g2 .fu table th{padding-top:.4px!important;padding-bottom:.4px!important}
+html body.rm .rc .g2 .fu table td,html body.rm .rc .g2 .fu table th{padding-top:1.4px!important;padding-bottom:1.4px!important}
