@@ -671,3 +671,20 @@ html body .fu tr.fic td{vertical-align:bottom!important}
 .rwk .rwc{gap:5px!important}.rwk .rwo{padding:4px 7px!important}
 .rwk h3{line-height:1.1!important}
 .rwk .rwo{min-width:0;overflow:hidden;column-gap:3px!important}.rwk .rwo>span{font-size:10px!important}.rwk .rwo>small{font-size:13px!important}.rwk .rwo>div b{font-size:17px!important}
+/* ---------- รอบ 24: ยืดข้อมูลให้เต็มกรอบเมื่อการ์ดสูง ---------- */
+.rwk>.sp{display:none!important}
+.rwk{justify-content:flex-start!important}
+.rwk>.rwc{flex:1 1 0!important;grid-auto-rows:1fr!important}
+.rwk .rwo{align-content:center}
+.rwk>.rwg{flex:1 1 0!important;max-height:30px}
+.rwk>small:not(.x){margin-top:4px}
+.wst{justify-content:flex-start!important}
+.wst>.wtd{flex:1.1 1 0!important;display:flex;flex-direction:column;justify-content:center}
+.wst>.wli{flex:2.4 1 0!important;display:flex!important;flex-direction:column;justify-content:space-evenly;gap:0!important}
+.wst>.wmo{flex:1 1 0!important;display:flex;flex-direction:column;justify-content:center}
+.wst>hr.wl{flex:none}
+.idl{justify-content:flex-start!important}
+.idl>.ib{flex:1 1 0;display:flex;flex-direction:column;justify-content:center}
+.idl>.sec,.idl>.ipc{flex:none}.idl>.ipc{margin-top:auto}
+/* ---------- รอบ 25: "วันนี้/รวมทั้งเดือน" สีเหลืองเหมือนกันทุกการ์ด ---------- */
+.sec,.wtd>small,.wmo>small{color:#ffb62e!important;font-size:16px!important;font-weight:600!important}
