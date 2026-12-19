@@ -397,7 +397,7 @@ $('logoutBtn').onclick = async () => {
 };
 
 // ================= TABS =================
-const TAB_LIST = ['home','dashboard','matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue','fifo','rollin','supshare','mgmt','idle','daily','weekly','wdash','d1'];
+const TAB_LIST = ['home','dashboard','matrix','stock','receive','alert','purchase-order','data','settings','forecast','usage-pivot','reservations','usage-issue','fifo','rollin','supshare','mgmt','idle','daily','weekly','d1'];
 
 document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
   btn.onclick = () => {
@@ -425,7 +425,6 @@ document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
     if (t === 'daily' && typeof initDailyTab === 'function') initDailyTab();
     if (t === 'dashboard' && typeof initDashboardTab === 'function') initDashboardTab();
     if (t === 'weekly' && typeof initWeeklyTab === 'function') initWeeklyTab();
-    if (t === 'wdash' && typeof initWdashTab === 'function') initWdashTab();
     if (t === 'd1' && typeof initD1Tab === 'function') initD1Tab();
     if (t === 'data') renderData();
     if (t === 'settings') applySettingsSection(btn.dataset.sec);
