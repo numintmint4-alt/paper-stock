@@ -548,3 +548,17 @@ html body .fu table td{font-size:11.5px!important}html body .fu table th{font-si
 html body .sk{padding-top:8px!important;padding-bottom:5px!important}.sk .skn b{font-size:34px!important}
 html body .rc .g2 .fu table td,html body .rc .g2 .fu table th{padding-top:.4px!important;padding-bottom:.4px!important}
 html body.rm .rc .g2 .fu table td,html body.rm .rc .g2 .fu table th{padding-top:1.4px!important;padding-bottom:1.4px!important}
+/* ===== รอบ 16 ===== */
+html body .lc{width:340px!important}
+html body.vU7_3 .rc .g2{grid-template-columns:calc(100% - 1132px) 322px 1fr!important}
+.wsm{font-size:14px!important;padding:3px 10px!important}
+/* เชื้อเพลิง: ชื่อ + ไอคอนอยู่แถวเดียวกัน */
+.fu .fut{text-align:left!important;vertical-align:middle!important}.fu .fut h3{white-space:nowrap}.fu .fut h3 small{font-size:11px;font-weight:400;opacity:.85;margin-left:6px}
+.fu tr.fic td{vertical-align:middle!important}
+html body .sk .skn b{font-size:30px!important}html body .sk .skt{margin-top:0}
+/* ลดเส้นขอบ: เส้นกรอบ + เส้นคั่นแถว */
+html body.vU7_3 .c:not(.k){box-shadow:0 8px 22px #00103a55,0 0 0 1px #ffffff1c!important}
+td,th{border-bottom-color:#5b8cff1f!important}
+.fu td{border-bottom-color:#ffffff0a!important}.wk td{border-bottom-color:#ffffff0a!important}
+.dash{border-top-color:#ffffff14!important}
+.rv{justify-content:space-between}
