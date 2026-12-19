@@ -330,7 +330,7 @@
       if (g === 'D') { c[0] = d; c[1] = m; T.dD += d; T.dM += m; } else if (g === 'B') { c[2] = d; c[3] = m; T.bD += d; T.bM += m; } else { c[4] = d; c[5] = m; T.gD += d; T.gM += m; }
       return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td>${OK(c[3])}</td><td class="gn">${OK(c[4])}</td><td class="gn">${OK(c[5])}</td></tr>`; }).join('');
     const tot = `<tr class="tt"><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bD)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
-    const fi = (x0, x1) => { const sc = 60 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 60px no-repeat"></i>`; };
+    const fi = (x0, x1) => { const sc = 52 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 52px no-repeat"></i>`; };
     return `<div class="c fu">
       <table><colgroup><col style="width:30%"><col><col><col><col><col><col></colgroup><tr class="fic"><td class="fut"><h3>เชื้อเพลิง <small>ด. = รวมทั้งเดือน</small></h3></td><td colspan="2">${fi(6, 137)}</td><td colspan="2">${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr class="fh"><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/วัน</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
   }
