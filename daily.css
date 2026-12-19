@@ -611,23 +611,3 @@ body.bgA .top{background:linear-gradient(90deg,#ffa21af0,#ff9410e6 470px,#ff8a00
 .idl .row{font-size:17.5px!important}.idl .row b{font-size:18.5px!important}
 html body .fu table,html body .fu table td{font-size:12.5px!important}html body .fu table th{font-size:12px!important}
 .fu .fi,html body .fu .fi{height:52px!important}
-/* ---------- รอบ 21: เลย์เอาต์ใหม่ ---------- */
-html body .lc{width:calc((var(--W) - 72px)/5.45)!important}
-html body.vU7_3 .rc .g1{grid-template-columns:1fr 225px 225px 225px!important}
-html body.vU7_3 .rc .g2{grid-template-columns:calc(100% - 1102px) 290px 225px 1fr!important}
-.wst,.idl{display:flex!important;flex-direction:column!important;justify-content:space-between!important;padding:9px 13px!important}
-.wst>*,.idl>*{flex:none}
-hr.wl{border:0;height:1px;margin:0;background:linear-gradient(90deg,#ffffff00,#ffffff40,#ffffff00)}
-.wtd small,.wmo small{display:block;font-size:13px;color:#a9c4f0}
-.wtd b{font-size:44px;font-weight:600;line-height:1}.wtd div small{display:inline;font-size:14px}
-.wli{display:grid;gap:7px}.wr{display:flex;align-items:center;gap:8px;font-size:15px}.wr i{width:9px;height:9px;border-radius:50%;flex:none}.wr span{flex:1;color:#dbe7ff}.wr b{font-size:19px;font-weight:600}
-.wmo b{font-size:28px;font-weight:600;color:#ffd36a}.wmo div small{display:inline;font-size:14px}.wmo span{font-size:16px;font-weight:600;color:#ffd36a;margin-left:6px}
-.idl .sec{font-size:15px}
-.ib{border-left:3px solid var(--c);padding-left:10px}.ib small{display:block;font-size:13px;color:#cfe0ff}.ib b{font-size:30px;font-weight:600;line-height:1.05}.ib span{font-size:14px}
-.ipc{display:flex;justify-content:space-between;align-items:baseline}.ipc span{font-size:14px;color:#a9c4f0}.ipc b{font-size:22px;font-weight:600;color:#27d86a}
-html body.vN2.vT3.bgA .main .rwk.c.c h3{white-space:normal!important;line-height:1.1!important;font-size:17px!important}
-.rwk .cvh img{height:30px!important}
-.rwo b{font-size:16.5px!important}.rwo{padding:2px 7px!important}.rwo span{font-size:12px!important}
-html body .fu table th{font-size:10.5px!important;white-space:nowrap}
-html body .fu table td{font-size:12px!important}
-.fu colgroup col:first-child{width:27%!important}
