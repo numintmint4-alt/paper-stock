@@ -817,3 +817,13 @@ html body .cv hr.wl+.gg{flex:1 1 0!important}
 html body .cv hr.wl{margin:0!important;flex:none}
 html body .cv .cvh+.gg{height:135px;margin-top:-19px}
 html body.rm .cv .cvh+.gg{height:204px;margin-top:4px}
+/* รอบ 36: ตำแหน่งหัวข้อให้ห่างขอบบนเท่ากัน + hover สว่างขึ้น */
+.c h3{position:relative}
+.s1 h3{top:2px}.rc .g1>.c:first-child h3{top:-1px}.wst h3,.idl h3{top:2px;font-size:17px!important;white-space:nowrap}
+.rwk h3{top:6px}.wkc h3{top:1px}.sc h3{top:-1px}.cv h3{top:-7px}.fu h3{top:3px}
+.c[data-dr]:hover,.k[data-dr]:hover{filter:brightness(1.26) saturate(1.06)!important}
+.c[data-dr],.k[data-dr]{transition:filter .15s}
+.rc .g1>.c:first-child .dsum{right:250px!important;font-size:12px}
+.s1 h3{top:1px}
+html body .rc .wst>h3,html body .rc .idl>h3{font-size:17px!important;white-space:nowrap!important}
+html body.vN2.vT3.bgA .main .wst.c.c h3,html body.vN2.vT3.bgA .main .idl.c.c h3{font-size:17px!important}
