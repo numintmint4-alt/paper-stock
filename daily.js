@@ -176,7 +176,7 @@ async function initDailyTab() {
     DL.inited = true; DL.ym = dlNowYm();
     $('dlMonths').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m && !m.classList.contains('dis')) { DL.ym = m.dataset.m; dlRefresh(); } });
     $('dlYear').addEventListener('click', dlYearOpen);
-    document.addEventListener('click', e => { if (!e.target.closest('#dlYear') && !e.target.closest('.dl-ypop')) document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); });
+    document.addEventListener('click', e => { if (!e.target.closest('#dlYear') && !e.target.closest('.dl-ypop') && !e.target.closest('[data-act="pick"]')) document.querySelectorAll('.dl-ypop').forEach(p => p.remove()); });
     $('dlTabs').addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) { DL.sec = k.dataset.k; dlRefresh(); } });
     $('dlBody').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) dlBodyAct(b.dataset.act, b.dataset.day, b); });
     $('dlExcel').addEventListener('click', dlExcel);
