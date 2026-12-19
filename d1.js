@@ -331,8 +331,8 @@
       return `<tr><td style="text-align:left;font-weight:700">${nm(x.name)}</td><td class="or2">${OK(c[0])}</td><td class="gn">${OK(c[1])}</td><td>${OK(c[2])}</td><td>${OK(c[3])}</td><td class="gn">${OK(c[4])}</td><td class="gn">${OK(c[5])}</td></tr>`; }).join('');
     const tot = `<tr class="tt"><td class="gn" style="text-align:left">TOTAL</td><td class="gn">${OK(T.dD)}</td><td class="gn">${OK(T.dM)}</td><td>${OK(T.bD)}</td><td>${OK(T.bM)}</td><td class="gn">${OK(T.gD)}</td><td class="gn">${OK(T.gM)}</td></tr>`;
     const fi = (x0, x1) => { const sc = 38 / 90; return `<i class="fi" style="width:${Math.round((x1 - x0) * sc)}px;background:url(img/d1_fuel.png) -${Math.round(x0 * sc)}px 0/auto 38px no-repeat"></i>`; };
-    return `<div class="c fu"><h3>เชื้อเพลิง <small>ด. = รวมทั้งเดือน</small></h3>
-      <table><colgroup><col style="width:28%"><col><col><col><col><col><col></colgroup><tr class="fic"><td></td><td colspan="2">${fi(6, 137)}</td><td colspan="2">${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr class="fh"><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/วัน</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
+    return `<div class="c fu">
+      <table><colgroup><col style="width:30%"><col><col><col><col><col><col></colgroup><tr class="fic"><td class="fut"><h3>เชื้อเพลิง <small>ด. = รวมทั้งเดือน</small></h3></td><td colspan="2">${fi(6, 137)}</td><td colspan="2">${fi(186, 312)}</td><td colspan="2">${fi(345, 478)}</td></tr><tr class="fh"><th>รถ</th><th>ดีเซล/วัน</th><th>ดีเซล/ด.</th><th>เบนซิน/วัน</th><th>เบนซิน/ด.</th><th>แก๊ส/วัน</th><th>แก๊ส/ด.</th></tr>${rows}${tot}</table></div>`;
   }
   function page(sm, st) {
     return `${hdr()}${kpRow(sm)}<div class="main"><div class="lc">${downCard(sm)}${stockCard(st)}${recvCard(sm)}</div>
@@ -480,7 +480,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=9"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=10"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
@@ -488,7 +488,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
     const g1h = (H - 24 - 108 - KP_H - 20 - 10) / 2;
     b.classList.toggle('rm', H - MIN_H > 60);
     b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px'); b.style.setProperty('--g1h', g1h + 'px'); b.style.setProperty('--xg', Math.max(0, g1h - 359) + 'px');
-    const av = H - 24 - 108 - KP_H - 20; b.style.setProperty('--dh', Math.round(av * 0.168) + 'px'); b.style.setProperty('--sh', Math.round(av * 0.325) + 'px');
+    const av = H - 24 - 108 - KP_H - 20; const dh = Math.round(av * 0.168); b.style.setProperty('--dh', dh + 'px'); b.style.setProperty('--sh', Math.round(av - 20 - dh - (av - 10) / 2) + 'px');
   }
   function fit() {
     if (!S.fr || !S.doc || !S.doc.body) return;
