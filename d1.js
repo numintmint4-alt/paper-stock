@@ -203,6 +203,8 @@
       if (isFSC(r.grade)) t.fsc += n; else t.nf += n;
     });
     t.total = t.full + t.scrap + t.wait; t.date = useDate; t.empty = !rows.length;
+    const bg = {}; rows.forEach(r => { const k = String(r.grade || '-'); const o = bg[k] || (bg[k] = { full: 0, scrap: 0, wait: 0 }); o.full += num(r.full_count); o.scrap += num(r.scrap_count); o.wait += num(r.waiting_count); });
+    t.byGrade = bg;
     return t;
   }
 
@@ -215,11 +217,11 @@
 
   function hdr() {
     const [y, m, d] = S.day.split('-').map(Number), today = isoOf(new Date());
-    return `<div class="top"><div class="ttl"><i class="mk"></i><div><small>DASHBOARD</small><h1>Paper Roll <b>Stock</b></h1></div></div>
-      <div class="dt"><button type="button" class="dnav" data-s="-1" title="วันก่อนหน้า">‹</button>
+    return `<div class="top"><div class="ttl"><i class="mk"></i><div><small class="tag">DASHBOARD</small><h1>PAPER ROLL <b>CONTROL</b></h1><small class="sub">ระบบรายงานและติดตามสถานะคลังม้วนกระดาษ</small></div></div>
+      <div class="hint"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v10l2.6-2.2L14 17l2-1-2.4-5.2H17z"/></svg>คลิกที่ตัวเลขหรือการ์ดเพื่อดูที่มาของข้อมูล</div><div class="dt"><div class="lbl"><small>ข้อมูล ณ วันที่</small><em>วัน${WDN[dowOf(S.day)]}</em></div><button type="button" class="dnav" data-s="-1" title="วันก่อนหน้า">‹</button>
         <div class="cal" id="d1Cal" title="คลิกเพื่อเลือกวันที่"><b>${d}</b><span>${TH_FULL[m - 1]} ${y + 543}</span><input type="date" id="d1In" value="${S.day}" max="${today}"></div>
         <button type="button" class="dnav" data-s="1" title="วันถัดไป">›</button>
-        <div class="lbl"><small>ข้อมูล ณ วันที่</small><em>วัน${WDN[dowOf(S.day)]}</em></div></div></div>`;
+        <button type="button" class="dsave" id="d1Save" title="บันทึกหน้านี้เป็นรูปภาพ (PNG)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></button></div></div>`;
   }
   function kpRow(sm) {
     const { mon, dd, roll } = sm;
@@ -339,6 +341,99 @@
       <div class="g g2">${weighCard(sm)}${scrapCard(sm)}${rewindCard(sm)}${fuelCard(sm)}</div></div></div>`;
   }
 
+
+  /* ============================ แท็บข้าง: ที่มาของข้อมูล ============================ */
+  const gradeOf = c => { const m = String(c || '').toUpperCase().match(/^([A-Z]+)\s*(\d{2,3})/); return m ? { k: m[1] + m[2], s: 'เกรด ' + m[1] + ' · ' + m[2] + ' แกรม' } : { k: String(c || '-'), s: '' }; };
+  const rowsOf = (map, sub, unit) => { const tot = Object.values(map).reduce((a, b) => a + b, 0);
+    return { rows: Object.entries(map).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k: typeof k === 'object' ? k : k, s: sub ? sub(k) : '', v })), total: tot, unit: unit || 'kg' }; };
+  function usageMap(mc, onlyDay) {
+    const cur = S.cache.cur, hasM = cur.usageMach && cur.usage.some(r => machOf(r.corrugator_no));
+    const src = mc === 'all' ? cur.usage : (hasM ? cur.usage : (cur.raw || [])).filter(r => machOf(r.corrugator_no) === mc);
+    const m = {}, sb = {}; src.forEach(r => { if (onlyDay && r.usage_date !== S.day) return; const g = gradeOf(r.item_code); m[g.k] = (m[g.k] || 0) + num(r.used_kgs); sb[g.k] = g.s; });
+    return rowsOf(m, k => sb[k]);
+  }
+  const dayLbl = () => dayTxt(S.day), monLbl = () => TH_FULL[S.month - 1] + ' ' + (S.year + 543);
+  const T2 = (a, b) => [Object.assign({ n: 'วันนี้' }, a), Object.assign({ n: 'ทั้งเดือน' }, b)];
+  const SRC_USE = 'ที่มา: บันทึกเบิกใช้ม้วนกระดาษ (usage_records) · จัดกลุ่มตามเกรด + แกรมจากรหัสสินค้า';
+  const mach = (c, name) => sm => ({ title: name + ' · เบิกผลิต', sub: `${kgTxt(c === 'all' ? sm.dd.total : sm.dd[c])} Kg. · ${dayLbl()}`, tabs: T2(usageMap(c, true), usageMap(c, false)), foot: SRC_USE + (c === 'all' ? '' : ' · แยกเครื่องจากเลขเครื่องลูกฟูก') });
+  const convRows = (kinds, onlyDay) => { const m = {}, LB = { full_: 'ม้วนเต็ม', part_: 'ม้วนเศษ', feed_: 'ผ่านราง' };
+    S.cache.cur.conv.forEach(r => { if (r.section !== 'conveyer') return; const p = Object.keys(LB).find(x => String(r.item || '').startsWith(x)); if (!p || !kinds.includes(p)) return; if (onlyDay && r.log_date !== S.day) return;
+      const mc = String(r.item).slice(p.length).toUpperCase(); const k = mc + ' · ' + LB[p]; m[k] = (m[k] || 0) + num(r.value_num); });
+    return Object.assign(rowsOf(m, null, 'ม้วน'), { sort: 'k' }); };
+  const convSpec = (title, kinds) => sm => { const a = convRows(kinds, true), b = convRows(kinds, false); [a, b].forEach(x => x.rows.sort((p, q) => p.k.localeCompare(q.k)));
+    return { title, sub: dayLbl(), tabs: T2(a, b), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › ลำเลียงราง (daily_log)' }; };
+  const supName = k => (SUPS[k] ? SUPS[k][1] : k);
+  const tblHtml = (head, body) => `<table class="dtb"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map((c, i) => `<td${i === 0 ? ' class="l"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const DR = {
+    tot: mach('all', 'ยอดเบิกผลิตรวม'), C1: mach('C1', 'เครื่องลูกฟูก C1'), C2: mach('C2', 'เครื่องลูกฟูก C2'), C3: mach('C3', 'เครื่องลูกฟูก C3'),
+    roll: convSpec('ยอดเบิกกระดาษ (ม้วนเต็ม / ม้วนเศษ)', ['full_', 'part_']),
+    conv: convSpec('ลำเลียงราง · แยกเครื่อง', ['full_', 'feed_']),
+    stock: (sm, st) => { const m = {}, sb = {}; Object.entries(st.byGrade || {}).forEach(([g, o]) => { m[g] = o.full + o.scrap + o.wait; sb[g] = `เต็ม ${fmt(o.full)} · เศษ ${fmt(o.scrap)} · รอกรอ ${fmt(o.wait)}`; });
+      return { title: 'Stock คงเหลือ · แยกตามเกรด', sub: `${fmt(st.total)} Roll · ณ ${st.date ? dayTxt(st.date) : dayLbl()}`, tabs: [Object.assign({ n: 'ทั้งหมด' }, rowsOf(m, k => sb[k], 'Roll'))], foot: 'ที่มา: ฟังก์ชัน get_stock_matrix (ตาราง stock_balance) · นับจำนวนม้วนตามเกรด' }; },
+    recv: sm => { const f = o => { const m = {}, sb = {}; Object.entries(o).forEach(([k, x]) => { m[k] = x.kg; sb[k] = fmt(x.n) + ' ม้วน'; }); const r = rowsOf(m, null, 'kg'); r.rows.forEach(x => { x.s = sb[x.k]; x.k = supName(x.k); }); return r; };
+      return { title: 'ยอดรับกระดาษเข้าคลัง · แยกผู้ขาย', sub: dayLbl(), tabs: T2(f(sm.rc.day), f(sm.rc.mon)), foot: 'ที่มา: รายการรับม้วนเข้าคลัง (receive_rolls) · นับ 1 แถว = 1 ม้วน' }; },
+    chart: sm => { const n = lastDay(S.year, S.month), rows = []; for (let d = 1; d <= n; d++) { const a = sm.perDay[d] || 0, b = sm.prevPerDay[d] || 0; if (!a && !b) continue; const df = a ? a - b : null;
+        rows.push([d, a ? fmt(a) : '-', b ? fmt(b) : '-', df == null ? '-' : `<b class="${df >= 0 ? 'up' : 'dn'}">${(df > 0 ? '+' : '') + fmt(df)}</b>`]); }
+      return { title: 'จำนวนเบิกผลิต · รายวัน', sub: `${monLbl()} เทียบ ปี ${S.year + 542}`, tabs: [{ n: 'รายวัน (Kg.)', html: tblHtml(['วันที่', 'ปี ' + (S.year + 543), 'ปี ' + (S.year + 542), 'ผลต่าง'], rows) }], foot: SRC_USE }; },
+    down: sm => { const days = {}; ['C1', 'C2', 'C3'].forEach(c => sm.down[c].forEach(x => { (days[x.d] = days[x.d] || {})[c] = x.m; }));
+      const rows = Object.keys(days).sort().map(d => [Number(d.slice(8, 10)), ...['C1', 'C2', 'C3'].map(c => days[d][c] != null ? clk(days[d][c]) + ' น.' : '-')]);
+      return { title: 'เวลาเลิกเครื่องลูกฟูก · รายวัน', sub: monLbl(), tabs: [{ n: 'รายวัน', html: tblHtml(['วันที่', 'C1', 'C2', 'C3'], rows) }], foot: 'ที่มา: บันทึกข้อมูลประจำวัน › เวลาเลิกเครื่อง (daily_log)' }; },
+    idle: sm => { const f = k => { const m = {}; Object.entries(sm.idle.by).forEach(([n, o]) => { m[n === '-' ? 'ไม่ระบุสาย' : n] = o[k]; }); return rowsOf(m, null, 'นาที'); };
+      return { title: 'เครื่องลูกฟูกจอดรอ · แยกสาย', sub: `ทำงาน ${fmt(sm.idle.monWork)} นาที · สูญเสีย ${fmt(sm.idle.monWait)} นาที (เดือนนี้)`, tabs: T2(f('day'), f('mon')), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › จอดรอ (daily_log)' }; },
+    waste: sm => { const nm = k => (S.wasteNames && S.wasteNames[k]) || WASTE_NAMES[k] || k; const f = o => { const r = rowsOf(o, null, 'kg'); r.rows.forEach(x => { x.k = nm(x.k); }); return r; };
+      return { title: 'น้ำหนักกระดาษสูญเสีย · แยกรายการ', sub: dayLbl(), tabs: T2(f(sm.waste.day), f(sm.waste.mon)), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › กระดาษเสีย (daily_log)' }; },
+    weigh: sm => { const mk = rs => tblHtml(['วันที่', 'ผู้ขาย', 'Grade', 'GSM', 'เลขม้วน', 'นน.', 'ชั่งจริง', 'ต่าง'], rs.map(r => { const d = r.sys != null ? r.real - r.sys : null; return [Number(r.d.slice(8, 10)), esc(r.sup || '-'), esc(r.g || '-'), r.z != null ? r.z : '-', esc(r.sn), r.sys != null ? fmt(r.sys) : '-', fmt(r.real), d == null || d === 0 ? '-' : fmt(d)]; }));
+      return { title: 'สุ่มชั่งน้ำหนักม้วนกระดาษ · รายการทั้งหมด', sub: dayLbl(), tabs: [{ n: 'วันนี้', html: mk(sm.wrows.filter(r => r.d === S.day)) }, { n: 'ทั้งเดือน', html: mk(sm.wrows) }], foot: 'ที่มา: บันทึกข้อมูลประจำวัน › สุ่มชั่ง (daily_log)' }; },
+    scrap: sm => { const f = o => { const m = {}, sb = {}; Object.entries(o).forEach(([k, x]) => { m[k] = x.kg; sb[k] = `${fmt(x.t)} เที่ยว · ${fmt(x.bd)} มัด`; }); const r = rowsOf(m, k => sb[k], 'kg'); return r; };
+      return { title: 'ส่งเศษอัด · แยกผู้ซื้อ', sub: dayLbl(), tabs: T2(f(sm.sc.day), f(sm.sc.mon)), foot: 'ที่มา: บันทึกการส่งเศษอัด (daily_scrap_trips)' }; },
+    rewind: sm => { const f = o => rowsOf(o, null, 'kg');
+      return { title: 'เบิกรอกรอ · แยกกลุ่มเกรด', sub: dayLbl(), tabs: T2(f(sm.rw.gDay), f(sm.rw.gMon)), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › เบิกกรอ (daily_log)' }; },
+    fuel: sm => { const f = o => { const m = {}, sb = {}; (S.forks || []).forEach(x => { const v = o['f' + x.id] || 0; m[x.name] = v; sb[x.name] = x.fuel || ''; }); return rowsOf(m, k => sb[k], ''); };
+      return { title: 'เชื้อเพลิง · รายคัน', sub: dayLbl(), tabs: T2(f(sm.fuel.day), f(sm.fuel.mon)), foot: 'ที่มา: บันทึกข้อมูลประจำวัน › เชื้อเพลิง (daily_log) ร่วมกับรายชื่อรถ (mg_forklifts)' }; }
+  };
+  const CARD_MAP = [['.kp>:nth-child(1)', 'tot'], ['.kp>:nth-child(2)', 'C1'], ['.kp>:nth-child(3)', 'C2'], ['.kp>:nth-child(4)', 'C3'], ['.kp>:nth-child(5)', 'roll'], ['.lc .s1', 'stock'], ['.lc .s2', 'recv'],
+    ['.g1>.c:nth-child(1)', 'chart'], ['.g1>div:nth-child(2)>.c:nth-child(1)', 'down'], ['.g1>div:nth-child(2)>.c:nth-child(2)', 'idle'], ['.g1>.c:nth-child(3)', 'waste'], ['.g1>.c:nth-child(4)', 'conv'],
+    ['.g2>.c:nth-child(1)', 'weigh'], ['.g2>.c:nth-child(2)', 'scrap'], ['.g2>.c:nth-child(3)', 'rewind'], ['.g2>.c:nth-child(4)', 'fuel']];
+  function tagCards() { CARD_MAP.forEach(([s, k]) => { const e = S.doc.querySelector(s); if (e) e.setAttribute('data-dr', k); }); }
+  function closeDr() { const d = S.doc; if (!d) return; ['d1Ov', 'd1Dr'].forEach(i => { const e = d.getElementById(i); if (e) e.classList.remove('on'); }); S.dr = null; }
+  function drawDr() {
+    const d = S.doc, D = S.dr; if (!D) return;
+    let o = d.getElementById('d1Ov'), p = d.getElementById('d1Dr');
+    if (!o) { o = d.createElement('div'); o.id = 'd1Ov'; p = d.createElement('div'); p.id = 'd1Dr'; d.documentElement.appendChild(o); d.documentElement.appendChild(p); }
+    const sp = D.spec, tb = sp.tabs[D.tab], many = tb.rows && tb.rows.length > 5;
+    const chip = i => ['#ff8a00', '#8fa4cf', '#c9803a'][i] || '#e6ecf8';
+    let body;
+    if (tb.html) body = `<div class="dscr">${tb.html}</div>`;
+    else {
+      const rows = tb.rows.slice(0, D.top || 9999), mx = Math.max(1, ...rows.map(r => r.v));
+      body = rows.length ? `<div class="dscr">${rows.map((r, i) => `<div class="dr"><span class="dn" style="background:${chip(i)};color:${i < 3 ? '#fff' : '#5a6b92'}">${i + 1}</span><div class="dk"><b>${esc(r.k)}</b><small>${esc(r.s || '')}</small></div><div class="db"><i style="width:${r.v / mx * 100}%"></i></div><div class="dv">${fmt(r.v)} <small>${tb.unit || ''}${tb.total > 0 && tb.unit ? ' · ' + fmt(r.v / tb.total * 100, 0) + '%' : ''}</small></div></div>`).join('')}
+        <div class="dtot"><span>รวมทั้งหมด</span><span>${fmt(tb.total)} ${tb.unit || ''}</span></div></div>` : '<div class="dscr"><div class="dempty">ไม่มีข้อมูลในช่วงนี้</div></div>';
+    }
+    p.innerHTML = `<div class="dh"><div><div class="dt1">${esc(sp.title)}</div><div class="dt2">${esc(sp.sub || '')}</div></div><button type="button" class="dx" data-act="close" title="ปิด"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="dbar"><span class="dp">${sp.tabs.length > 1 ? sp.tabs.map((t, i) => `<span class="${i === D.tab ? 'on' : ''}" data-act="tab" data-i="${i}">${esc(t.n)}</span>`).join('') : ''}</span>
+      <span class="dp">${many ? [[5, 'Top 5'], [10, 'Top 10'], [0, 'ทั้งหมด']].map(([n, l]) => `<span class="${(D.top || 0) === n ? 'on' : ''}" data-act="top" data-n="${n}">${l}</span>`).join('') : ''}</span></div>
+      ${body}<div class="dfoot">${esc(sp.foot || '')}</div>`;
+    requestAnimationFrame(() => { o.classList.add('on'); p.classList.add('on'); });
+  }
+  function openDr(key) { const f = DR[key]; if (!f || !S.sm) return; let spec; try { spec = f(S.sm, S.st || {}); } catch (e) { console.warn('[d1] drawer', e); return; } S.dr = { spec, tab: 0, top: 10 }; drawDr(); }
+  const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+  async function saveImg() {
+    const d = S.doc, w = S.fr.contentWindow, b = d.body, btn = d.getElementById('d1Save'); if (!b) return;
+    const flash = t => { if (btn) { btn.title = t; } };
+    try {
+      if (!w.html2canvas) await new Promise((ok, no) => { const s = d.createElement('script'); s.src = window.D1_H2C || H2C; s.onload = ok; s.onerror = () => no(new Error('โหลดตัวช่วยบันทึกรูปไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต)')); d.head.appendChild(s); });
+      closeDr();
+      const W = parseFloat(b.style.getPropertyValue('--W')), H = parseFloat(b.style.getPropertyValue('--H')), z = b.style.zoom;
+      b.style.zoom = 1;
+      const dons = [...d.querySelectorAll('.don')].map(el => { const bg = el.style.background, m = /conic-gradient\(\s*([^\s,]+)\s+0\s+([\d.]+)%/.exec(el.getAttribute('style') || ''); const o = { el, bg };
+        if (m) { const pc = Math.min(99.99, Number(m[2])) / 100, a = pc * 2 * Math.PI, x = 52 + 52 * Math.sin(a), y = 52 - 52 * Math.cos(a);
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="52" fill="#3d86ee" fill-opacity=".6"/><path d="M52 52 L52 0 A52 52 0 ${pc > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="${m[1]}"/></svg>`;
+          el.style.background = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}") center/100% 100% no-repeat`; } return o; });
+      let cv; try { cv = await w.html2canvas(b, { backgroundColor: '#00266f', scale: 1.5, width: W, height: H, windowWidth: W, windowHeight: H, useCORS: true, logging: false }); } finally { b.style.zoom = z; dons.forEach(o => { o.el.style.background = o.bg; }); }
+      await new Promise(res => cv.toBlob(bl => { const a = d.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `PaperRollControl_${S.day}.png`; d.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); res(); }, 500); }, 'image/png'));
+    } catch (e) { console.error('[d1] save', e); flash('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); alert('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); }
+  }
+
   /* ============================ iframe + ควบคุมหน้า ============================ */
   const HOST_CSS = `
 html:has(#tab-d1:not(.hidden)),body:has(#tab-d1:not(.hidden)){overflow:hidden!important}
@@ -347,12 +442,18 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=2"></head><body class="vU7_3 vT3 vN2"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=4"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   function fit() {
     if (!S.fr || !S.doc || !S.doc.body) return;
-    const z = Math.max(.5, Math.min(1.3, S.fr.clientHeight / 1000 * .8));   // .8 = ลดสเกลลง 20%
-    S.doc.body.style.zoom = z;
+    const iw = S.fr.clientWidth, ih = S.fr.clientHeight;
+    if (!iw || !ih) return;
+    const z = Math.max(.4, Math.min(iw / 2250, ih / 1040));          // ย่อให้พอดี แล้วยืดช่องว่างที่เหลือให้เต็มกรอบ
+    const W = iw / z, H = ih / z, g1h = (H - 24 - 108 - 160 - 20 - 10) / 2;
+    const b = S.doc.body;
+    b.style.zoom = z; b.classList.toggle('rm', H - 1040 > 60);
+    b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px');
+    b.style.setProperty('--g1h', g1h + 'px'); b.style.setProperty('--xg', Math.max(0, g1h - 359) + 'px');
   }
   function ensureFrame() {
     if (S.fr) return Promise.resolve();
@@ -364,15 +465,26 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
         S.fr = f; S.doc = f.contentDocument;
         S.doc.addEventListener('click', e => { const n = e.target.closest && e.target.closest('.dnav'); if (n) stepDay(Number(n.dataset.s)); const c = e.target.closest && e.target.closest('#d1Cal'); if (c && !n) { const i = S.doc.getElementById('d1In'); try { i.showPicker(); } catch (x) { i.focus(); } } });
         S.doc.addEventListener('change', e => { if (e.target && e.target.id === 'd1In' && e.target.value) gotoDay(e.target.value); });
+        S.doc.addEventListener('click', e => {
+          const t = e.target; if (!t || !t.closest) return;
+          if (t.closest('#d1Save')) { saveImg(); return; }
+          if (t.closest('#d1Ov')) { closeDr(); return; }
+          const a = t.closest('[data-act]');
+          if (a && S.dr) { const k = a.dataset.act; if (k === 'close') closeDr(); else if (k === 'tab') { S.dr.tab = Number(a.dataset.i); drawDr(); } else if (k === 'top') { S.dr.top = Number(a.dataset.n); drawDr(); } return; }
+          if (t.closest('.dnav,.cal,#d1Dr')) return;
+          const c = t.closest('[data-dr]'); if (c) openDr(c.dataset.dr);
+        });
+        S.doc.addEventListener('keydown', e => { if (e.key === 'Escape') closeDr(); });
         window.addEventListener('resize', fit); fit(); res();
       };
       f.srcdoc = frameHtml();
     });
   }
-  function show(html) { const r = S.doc && S.doc.getElementById('r'); if (r) { r.innerHTML = html; fit(); } }
+  function show(html) { const r = S.doc && S.doc.getElementById('r'); if (r) { r.innerHTML = html; tagCards(); fit(); } }
   const msg = t => `<div style="padding:40px;font-size:22px;font-weight:700">${t}</div>`;
   function gotoDay(iso) {
     if (!iso || iso > isoOf(new Date())) return;
+    closeDr();
     S.day = iso; S.year = Number(iso.slice(0, 4)); S.month = Number(iso.slice(5, 7)); load(false);
   }
   function stepDay(dir) {
@@ -393,7 +505,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
       }
       let st; try { st = await fetchStock(S.day); } catch (e) { console.warn('[d1] stock', e); st = { empty: true }; }
       if (tk !== S.token) return;
-      S.last = Date.now(); show(page(sm, st));
+      S.sm = sm; S.st = st; S.last = Date.now(); show(page(sm, st));
     } catch (e) { console.error('[d1]', e); show(msg('โหลดข้อมูลไม่สำเร็จ: ' + esc(e.message || e))); }
   }
   window.initD1Tab = async function () {
