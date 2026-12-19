@@ -318,3 +318,36 @@ body .rc .g1>div:nth-child(2)>.c:nth-child(2) .row b{font-size:12.6px!important}
 body .rc .g1>div:nth-child(2)>.c:nth-child(2) h3{font-size:15px!important;margin-bottom:0!important}
 body .rc .g1>div:nth-child(2)>.c:nth-child(2) div[style*="font-weight:800"]{margin-top:2px!important;font-size:12px!important}
 body .rc .g1>div:nth-child(2)>.c:nth-child(2){padding-top:5px!important;padding-bottom:3px!important}
+/* ===== รอบ 11: ผืนผ้าใบ 2100 (ตัวใหญ่ขึ้น) + ลดความหนาตัวอักษร + ปฏิทินใหม่ ===== */
+.lc{width:400px!important}
+.rc .g1{grid-template-columns:1fr 260px 232px 250px!important}
+.rc .g2{grid-template-columns:calc(100% - 1044px) 262px 280px 1fr!important}
+body.rm .lc .s1{zoom:1.18!important;height:calc(var(--g1h,355px) / 1.18)!important}
+.ttl h1,.c h3,.k .big,.dt .cal b,.dt .cal span,.dt .dsave{font-weight:700!important}
+.ttl small.sub{font-weight:500!important}
+b,strong{font-weight:600}
+th{font-weight:600!important}
+[style*="font-weight:800"]{font-weight:700!important}
+.k .tx b{font-weight:700}
+/* ปฏิทิน */
+#d1CalOv{position:fixed;inset:0;z-index:60;background:transparent}
+#d1Cal2{position:fixed;z-index:61;width:340px;padding:16px 16px 12px;border-radius:16px;background:linear-gradient(180deg,#0b3a9a,#06205e);border:1px solid #19b8ff88;box-shadow:0 18px 50px #00061acc,0 0 28px #19b8ff33,inset 0 1px 0 #ffffff33;font-family:Sarabun,'Noto Sans Thai',sans-serif;color:#fff}
+#d1Cal2 .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#d1Cal2 .ch b{font-size:19px;font-weight:700}
+#d1Cal2 .cn{width:34px;height:34px;border-radius:10px;border:1px solid #9fc4ff44;background:#ffffff10;color:#fff;font-size:22px;line-height:1;cursor:pointer;font-family:inherit}
+#d1Cal2 .cn:hover{background:#19b8ff33;border-color:#19d3ff}
+#d1Cal2 .cw,#d1Cal2 .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+#d1Cal2 .cw span{font-size:13px;color:#7fd0ff;font-weight:600;padding:4px 0}
+#d1Cal2 .cw span.su{color:#ff9a6a}
+#d1Cal2 .cd{height:38px;border-radius:10px;border:1px solid transparent;background:transparent;color:#fff;font-size:16px;font-family:inherit;cursor:pointer;position:relative}
+#d1Cal2 .cd:hover:not(:disabled){background:#19b8ff2e;border-color:#19d3ff88}
+#d1Cal2 .cd.su{color:#ffb08a}
+#d1Cal2 .cd.td{border-color:#ffb62e}
+#d1Cal2 .cd.sel{background:linear-gradient(#ff9a1a,#ff6a00);border-color:#ffb62e;font-weight:700;box-shadow:0 0 14px #ff8a0088;color:#fff}
+#d1Cal2 .cd:disabled{opacity:.28;cursor:default}
+#d1Cal2 .cd.hv::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#19d3ff;box-shadow:0 0 6px #19d3ff}
+#d1Cal2 .cd.sel.hv::after{background:#fff;box-shadow:none}
+#d1Cal2 .cf{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff22;font-size:13px;color:#9ddcff}
+#d1Cal2 .cf .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#19d3ff;margin-right:6px;vertical-align:middle}
+#d1Cal2 .cf button{padding:6px 16px;border-radius:14px;border:1px solid #ffb62e88;background:#ff8a001f;color:#ffc25a;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.kp>:nth-child(1) img{width:196px!important;height:146px!important}
