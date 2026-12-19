@@ -688,3 +688,22 @@ html body .fu tr.fic td{vertical-align:bottom!important}
 .idl>.sec,.idl>.ipc{flex:none}.idl>.ipc{margin-top:auto}
 /* ---------- รอบ 25: "วันนี้/รวมทั้งเดือน" สีเหลืองเหมือนกันทุกการ์ด ---------- */
 .sec,.wtd>small,.wmo>small{color:#ffb62e!important;font-size:16px!important;font-weight:600!important}
+/* ---------- รอบ 26: ส่งเศษอัด แบบ B ---------- */
+.sc{justify-content:space-between!important}
+.sc .s2c{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc .sbn b{font-size:28px;font-weight:600;line-height:1.1}.sc .sbn small{font-size:12px}
+.sb{color:#ffd36a}.sk2{color:#7fe3ff}.skg{font-size:15px}
+.sr{display:flex;align-items:center;gap:11px}
+.sdn{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;flex:none}
+.sdn span{width:58px;height:58px;border-radius:50%;background:#0a2a74;display:grid;place-items:center;font-size:13px;font-weight:600}
+.sr .sct{font-size:14px;line-height:1.25}.sr .sct b{font-size:26px;font-weight:600}.sr .sct .sk2{font-size:13px}
+.sc>.sec{flex:none}
+/* ลดช่องว่างใต้ชื่อการ์ด */
+.wst>.wtd{flex:.6 1 0!important}
+.cv{justify-content:space-between!important}
+/* ---------- รอบ 27: น้ำหนักสูญเสีย ไม่เว้นว่างใต้ชื่อ ---------- */
+.wst>.wtd{flex:none!important;display:block!important;margin-top:4px}
+.wst>.wmo{flex:none!important;display:block!important}
+.wst>.wli{flex:1 1 0!important;justify-content:space-evenly}
+.wst>hr.wl{margin:2px 0}
+.wst>h3,.idl>h3{flex:none!important}
