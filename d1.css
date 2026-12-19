@@ -839,3 +839,8 @@ html body:not(.rm) .fu tr.tt td{font-size:14px!important}html body:not(.rm) .fb{
 /* แก้หัวข้อเบิกรอกรอทับ "วันนี้" */
 html body.vN2.vT3.bgA .main .rwk.c.c h3{top:5px!important;line-height:1!important;font-size:16px!important}
 .rc .g1>.c:first-child .dsum{right:268px!important}
+/* รอบ 38: สุ่มชั่งกว้างขึ้น ลำเลียงรางแคบลง */
+html body .rc .g2{grid-template-columns:calc(100% - 1082px) 262px 233px 1fr!important}
+html body .wh{gap:6px!important;padding:3px 8px!important}html body .wh>span:first-child{white-space:nowrap}
+html body .wh span{font-size:13.5px!important}html body .wh small{font-size:12px!important}
+html body .wh span{white-space:nowrap!important;font-size:13px!important}html body .wh small{font-size:11.5px!important}html body .wh b{font-size:16px!important}html body .wh{gap:4px!important;padding:3px 6px!important}
