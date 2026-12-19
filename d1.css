@@ -201,3 +201,7 @@ html{overflow-x:auto;overflow-y:hidden;background:#00266f;scrollbar-width:thin;s
 .wtw th{position:sticky;top:0;background:#06185a;z-index:1}
 .dt{position:sticky;right:12px;z-index:5;padding:4px 6px 4px 10px;border-radius:16px;background:linear-gradient(90deg,#0a2a7a00,#0a2260dd 14px)}
 body{overflow:visible!important}
+
+/* ยอดรับเข้าคลัง: บีบระยะบรรทัดให้พอดีเมื่อมีผู้ขายครบ 4 แถว */
+.lc .s2 .row{padding-top:0!important;padding-bottom:0!important}
+.lc .s2 .bar{margin-top:4px!important}
