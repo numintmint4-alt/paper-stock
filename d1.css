@@ -827,3 +827,15 @@ html body.rm .cv .cvh+.gg{height:204px;margin-top:4px}
 .s1 h3{top:1px}
 html body .rc .wst>h3,html body .rc .idl>h3{font-size:17px!important;white-space:nowrap!important}
 html body.vN2.vT3.bgA .main .wst.c.c h3,html body.vN2.vT3.bgA .main .idl.c.c h3{font-size:17px!important}
+/* รอบ 37: เพิ่มขนาดตัวอักษร */
+html body .wh{font-size:14px!important;padding:3px 10px!important}html body .wh span{font-size:14px!important;font-weight:600}html body .wh small{font-size:12.5px!important}html body .wh b{font-size:17px!important}
+html body .cv .ggl{font-size:14.5px!important;gap:1px 8px}html body .cv .ggl b{font-size:15px!important}html body .cv .ggu{font-size:13px!important}
+html body .fu table th{font-size:13px!important}html body .fu th.fdh,html body .fu th.fmh{font-size:13px!important}
+html body .fu table td{font-size:13.5px!important}html body .fu td.fdv,html body .fu .fb span{font-size:13.5px!important}html body .fu tr.tt td{font-size:14.5px!important}
+html body .fu .fut h3+.fus{font-size:12.5px!important}
+html body:not(.rm) .fu table th,html body:not(.rm) .fu th.fdh,html body:not(.rm) .fu th.fmh{font-size:12.5px!important}
+html body:not(.rm) .fu table td,html body:not(.rm) .fu td.fdv,html body:not(.rm) .fu .fb span{font-size:13px!important}
+html body:not(.rm) .fu tr.tt td{font-size:14px!important}html body:not(.rm) .fb{height:15px!important;min-height:15px}
+/* แก้หัวข้อเบิกรอกรอทับ "วันนี้" */
+html body.vN2.vT3.bgA .main .rwk.c.c h3{top:5px!important;line-height:1!important;font-size:16px!important}
+.rc .g1>.c:first-child .dsum{right:268px!important}
