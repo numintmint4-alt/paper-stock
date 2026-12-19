@@ -219,7 +219,7 @@
     const [y, m, d] = S.day.split('-').map(Number), today = isoOf(new Date());
     return `<div class="top"><div class="ttl"><i class="mk"></i><div><small class="tag">DASHBOARD</small><h1>PAPER ROLL <b>CONTROL</b></h1><small class="sub">ระบบรายงานและติดตามสถานะคลังม้วนกระดาษ</small></div></div>
       <div class="hint"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v10l2.6-2.2L14 17l2-1-2.4-5.2H17z"/></svg>คลิกที่ตัวเลขหรือการ์ดเพื่อดูที่มาของข้อมูล</div><div class="dt"><div class="lbl"><small>ข้อมูล ณ วันที่</small><em>วัน${WDN[dowOf(S.day)]}</em></div><button type="button" class="dnav" data-s="-1" title="วันก่อนหน้า">‹</button>
-        <div class="cal" id="d1Cal" title="คลิกเพื่อเลือกวันที่"><b>${d}</b><span>${TH_FULL[m - 1]} ${y + 543}</span><input type="date" id="d1In" value="${S.day}" max="${today}"></div>
+        <div class="cal" id="d1Cal" title="คลิกเพื่อเลือกวันที่"><b>${d}</b><span>${TH_FULL[m - 1]} ${y + 543}</span></div>
         <button type="button" class="dnav" data-s="1" title="วันถัดไป">›</button>
         <button type="button" class="dsave" id="d1Save" title="บันทึกหน้านี้เป็นรูปภาพ (PNG)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></button></div></div>`;
   }
@@ -434,6 +434,25 @@
     } catch (e) { console.error('[d1] save', e); flash('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); alert('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); }
   }
 
+
+  /* ============================ ปฏิทินเลือกวันที่ ============================ */
+  const TH_MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  function closeCal() { const d = S.doc; if (!d) return; ['d1CalOv', 'd1Cal2'].forEach(i => { const e = d.getElementById(i); if (e) e.remove(); }); S.calOpen = false; }
+  function toggleCal() { if (S.calOpen) { closeCal(); return; } closeDr(); const [y, m] = S.day.split('-').map(Number); S.cal = { y, m }; S.calOpen = true; drawCal(); }
+  function drawCal() {
+    const d = S.doc, { y, m } = S.cal; let ov = d.getElementById('d1CalOv'), p = d.getElementById('d1Cal2');
+    const anchor = d.getElementById('d1Cal').getBoundingClientRect(), iw = S.fr.clientWidth;
+    if (!ov) { ov = d.createElement('div'); ov.id = 'd1CalOv'; p = d.createElement('div'); p.id = 'd1Cal2'; d.documentElement.appendChild(ov); d.documentElement.appendChild(p); }
+    const today = isoOf(new Date()), first = new Date(y, m - 1, 1).getDay(), n = lastDay(y, m), has = S.cache && S.cache.ym === `${y}-${pad(m)}` && S.sm ? new Set(S.sm.dates) : new Set();
+    let cells = ''; for (let i = 0; i < first; i++) cells += '<i></i>';
+    for (let dd = 1; dd <= n; dd++) { const iso = `${y}-${pad(m)}-${pad(dd)}`, fut = iso > today, sun = dowOf(iso) === 0;
+      cells += `<button type="button" class="cd${iso === S.day ? ' sel' : ''}${iso === today ? ' td' : ''}${sun ? ' su' : ''}${has.has(iso) ? ' hv' : ''}" ${fut ? 'disabled' : `data-act="cd" data-iso="${iso}"`}>${dd}</button>`; }
+    p.style.top = (anchor.bottom + 8) + 'px'; p.style.right = Math.max(8, iw - anchor.right - 40) + 'px';
+    p.innerHTML = `<div class="ch"><button type="button" class="cn" data-act="cm" data-s="-1" title="เดือนก่อน">‹</button><b>${TH_FULL[m - 1]} ${y + 543}</b><button type="button" class="cn" data-act="cm" data-s="1" title="เดือนถัดไป">›</button></div>
+      <div class="cw">${WDS.map((w, i) => `<span${i === 0 ? ' class="su"' : ''}>${w}</span>`).join('')}</div><div class="cg">${cells}</div>
+      <div class="cf"><span><i class="dot"></i> มีข้อมูล</span><button type="button" data-act="ct">วันนี้</button></div>`;
+  }
+
   /* ============================ iframe + ควบคุมหน้า ============================ */
   const HOST_CSS = `
 html:has(#tab-d1:not(.hidden)),body:has(#tab-d1:not(.hidden)){overflow:hidden!important}
@@ -442,18 +461,21 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=4"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=5"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
+  const BASE_W = 2100, MIN_H = 1040, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   function fit() {
     if (!S.fr || !S.doc || !S.doc.body) return;
     const iw = S.fr.clientWidth, ih = S.fr.clientHeight;
     if (!iw || !ih) return;
-    const z = Math.max(.4, Math.min(iw / 2250, ih / 1040));          // ย่อให้พอดี แล้วยืดช่องว่างที่เหลือให้เต็มกรอบ
-    const W = iw / z, H = ih / z, g1h = (H - 24 - 108 - 160 - 20 - 10) / 2;
-    const b = S.doc.body;
-    b.style.zoom = z; b.classList.toggle('rm', H - 1040 > 60);
+    const ref = Math.max(iw, (window.innerWidth || iw) - SIDE_RAIL);        // เมนูซ้ายเปิดอยู่ → iw แคบกว่า ref → ใช้สเกลเดิมแล้วเลื่อนแนวนอน
+    const scroll = iw < ref - 2, hAvail = scroll ? ih - 14 : ih;
+    const z = Math.max(.4, Math.min(ref / BASE_W, hAvail / MIN_H));
+    const W = ref / z, H = hAvail / z, g1h = (H - 24 - 108 - 160 - 20 - 10) / 2, b = S.doc.body;
+    b.style.zoom = z; b.classList.toggle('rm', H - MIN_H > 60);
     b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px');
     b.style.setProperty('--g1h', g1h + 'px'); b.style.setProperty('--xg', Math.max(0, g1h - 359) + 'px');
+    if (S.calOpen) closeCal();
   }
   function ensureFrame() {
     if (S.fr) return Promise.resolve();
@@ -463,19 +485,22 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
     return new Promise(res => {
       f.onload = () => {
         S.fr = f; S.doc = f.contentDocument;
-        S.doc.addEventListener('click', e => { const n = e.target.closest && e.target.closest('.dnav'); if (n) stepDay(Number(n.dataset.s)); const c = e.target.closest && e.target.closest('#d1Cal'); if (c && !n) { const i = S.doc.getElementById('d1In'); try { i.showPicker(); } catch (x) { i.focus(); } } });
+        S.doc.addEventListener('click', e => { const n = e.target.closest && e.target.closest('.dnav'); if (n) { closeCal(); stepDay(Number(n.dataset.s)); return; } if (e.target.closest && e.target.closest('#d1Cal')) { toggleCal(); } });
         S.doc.addEventListener('change', e => { if (e.target && e.target.id === 'd1In' && e.target.value) gotoDay(e.target.value); });
         S.doc.addEventListener('click', e => {
           const t = e.target; if (!t || !t.closest) return;
           if (t.closest('#d1Save')) { saveImg(); return; }
           if (t.closest('#d1Ov')) { closeDr(); return; }
+          if (t.closest('#d1CalOv')) { closeCal(); return; }
+          const ca = t.closest('#d1Cal2 [data-act]');
+          if (ca) { const k = ca.dataset.act; if (k === 'cd') { closeCal(); gotoDay(ca.dataset.iso); } else if (k === 'cm') { let { y, m } = S.cal; m += Number(ca.dataset.s); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } S.cal = { y, m }; drawCal(); } else if (k === 'ct') { closeCal(); gotoDay(isoOf(new Date())); } return; }
           const a = t.closest('[data-act]');
           if (a && S.dr) { const k = a.dataset.act; if (k === 'close') closeDr(); else if (k === 'tab') { S.dr.tab = Number(a.dataset.i); drawDr(); } else if (k === 'top') { S.dr.top = Number(a.dataset.n); drawDr(); } return; }
           if (t.closest('.dnav,.cal,#d1Dr')) return;
           const c = t.closest('[data-dr]'); if (c) openDr(c.dataset.dr);
         });
-        S.doc.addEventListener('keydown', e => { if (e.key === 'Escape') closeDr(); });
-        window.addEventListener('resize', fit); fit(); res();
+        S.doc.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDr(); closeCal(); } });
+        window.addEventListener('resize', fit); try { new ResizeObserver(fit).observe(f); } catch (x) { /* เบราว์เซอร์เก่า */ } fit(); res();
       };
       f.srcdoc = frameHtml();
     });
