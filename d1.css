@@ -605,3 +605,9 @@ body.bgA .top{background:linear-gradient(90deg,#ffa21af0,#ff9410e6 470px,#ff8a00
 .rwo{padding:2px 9px!important}.rwo b{font-size:19px!important}.rwg{font-size:13px!important}.rwg .bar{height:7px!important}
 .rwk .sec{font-size:15px!important;margin-top:0!important}.rwk .dash{margin:2px 0!important}
 .fu .fi,html body .fu .fi{height:60px!important}
+/* ---------- รอบ 20: เพิ่มขนาดฟอนต์ ---------- */
+.dn1 .row{font-size:15px!important}.dn1 .row b{font-size:16px!important}
+.rvr{font-size:13.5px!important;line-height:1.05!important}.rvr b{font-size:15px!important}.rvr small{font-size:11.5px!important}.rvp{font-size:11.5px!important}
+.idl .row{font-size:17.5px!important}.idl .row b{font-size:18.5px!important}
+html body .fu table,html body .fu table td{font-size:12.5px!important}html body .fu table th{font-size:12px!important}
+.fu .fi,html body .fu .fi{height:52px!important}
