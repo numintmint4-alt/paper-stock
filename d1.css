@@ -653,3 +653,21 @@ html body .fu table td{font-size:12.5px!important}
 .rwk .rwc{gap:4px!important}
 .rwk .rwo>div,.rwk .rwo>small,.rwk .rwo>span{white-space:nowrap}
 .rwk .rwo{column-gap:4px!important;padding:3px 6px!important}.rwk .rwo>span{font-size:10.5px!important}.rwk .rwo>div b{font-size:16px!important}
+/* ---------- รอบ 23 ---------- */
+html body.vN2.vT3.bgA .main .rwk.c.c h3{white-space:nowrap!important}
+/* น้ำหนักสูญเสีย: เติมพื้นที่ว่าง */
+.wtd b{font-size:54px!important}.wr{font-size:16px!important}.wr b{font-size:21px!important}.wli{gap:10px!important}.wmo b{font-size:32px!important}
+/* เบิกรอกรอ: เติมพื้นที่ว่าง */
+.rwk .rwc{gap:7px!important}.rwk .rwo{padding:6px 7px!important}.rwk .rwo>div b{font-size:18px!important}.rwk .rwo>small{font-size:13.5px!important}
+.rwg{font-size:14.5px!important;margin-top:2px!important}.rwg .bar{height:8px!important}.rwk>small{font-size:14.5px!important}
+/* เชื้อเพลิง: หัวตารางชิดไอคอน */
+.fu .fi,html body .fu .fi{margin-bottom:-9px!important}
+html body .fu tr.fic td{vertical-align:bottom!important}
+/* สีตัวเลข */
+.wh b{color:#7fe3ff!important}.wh b.ps{color:#7dff9a!important}.wh b.rd{color:#ff6b6b!important}
+.scl b.sb,.scm .sb{color:#ffd36a!important}.scl b+ b,.scm .sk2{color:#7fe3ff!important}
+.scm{font-size:14px!important}.scm b{font-size:16px;font-weight:600}
+.rwk h3 br{display:inline!important}
+.rwk .rwc{gap:5px!important}.rwk .rwo{padding:4px 7px!important}
+.rwk h3{line-height:1.1!important}
+.rwk .rwo{min-width:0;overflow:hidden;column-gap:3px!important}.rwk .rwo>span{font-size:10px!important}.rwk .rwo>small{font-size:13px!important}.rwk .rwo>div b{font-size:17px!important}
