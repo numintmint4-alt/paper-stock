@@ -114,9 +114,36 @@
     window.scrollTo(0, 0);
   };
 
+
+  // ---------- ป้ายอธิบายเมนู (ตอนพับเมนูซ้ายเหลือแต่ไอคอน) ----------
+  function initSbTip() {
+    const nav = document.getElementById('sbNav'); if (!nav) return;
+    const tip = document.createElement('div'); tip.id = 'sbTip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+    let cur = null, timer = null;
+    const hide = () => { clearTimeout(timer); tip.classList.remove('on'); if (cur && cur.dataset.t) { cur.title = cur.dataset.t; delete cur.dataset.t; } cur = null; };
+    nav.addEventListener('mouseover', e => {
+      const el = e.target.closest('.sb-item, .sb-group-head'); if (!el || el === cur) return;
+      if (!document.body.classList.contains('sb-collapsed') || window.innerWidth <= 900) return;
+      hide(); cur = el;
+      const lbl = (el.querySelector('.it') || el.querySelector('.gt') || {}).textContent || el.title || '';
+      if (el.title) { el.dataset.t = el.title; el.removeAttribute('title'); }          // ปิดป้ายมาตรฐานของเบราว์เซอร์
+      const gid = el.dataset.group || (el.closest('.sb-group') || {}).dataset && el.closest('.sb-group').dataset.group || '';
+      tip.dataset.g = gid;                                                               // สีป้ายตามกลุ่มเมนู
+      const g = el.classList.contains('sb-item') ? (CFG.menu || []).find(x => x.id === gid) : null;
+      tip.innerHTML = (g ? '<small>' + g.title + '</small>' : '') + '<b>' + lbl + '</b>';
+      timer = setTimeout(() => {
+        if (cur !== el) return;
+        const r = el.getBoundingClientRect(); tip.style.left = (r.right + 14) + 'px'; tip.style.top = (r.top + r.height / 2) + 'px'; tip.classList.add('on');
+      }, 120);
+    });
+    nav.addEventListener('mouseleave', hide); nav.addEventListener('click', hide); nav.addEventListener('scroll', hide);
+    window.addEventListener('blur', hide);
+  }
+
   // ---------- เริ่มทำงาน ----------
   function init() {
     buildSidebar();
+    initSbTip();
     applyTheme(currentTheme());
     if (store.get('sbCollapsed') === '1') document.body.classList.add('sb-collapsed');
 
