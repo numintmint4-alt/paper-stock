@@ -247,7 +247,7 @@
     const bar = (v, c) => v > 0 ? `<div class="kb"><span>${fmt(Math.round(v))}</span><i class="${c}" style="height:calc((100% - 48px) * ${(v / mx).toFixed(4)})"></i></div>` : '';
     for (let d = 1; d <= n; d++) cols += `<div class="rcc">${bar(I[d] || 0, 'kbi')}${bar(P[d] || 0, 'kbp')}<span class="rd2${d === selD ? ' sel' : ''}">${d}</span></div>`;
     const sum = `<div class="dsum" style="color:#7dff9a;border-color:#27d86a88;background:#27d86a14">รวมเดือน เบิกใช้ <b>${fmt(Math.round(si))}</b> · ผลิต <b>${fmt(Math.round(sp))}</b> Kg.</div>`;
-    return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ เทียบ ผลิต (Kg.) ${TH_FULL[S.month - 1]} ปี ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้ (Kg.)</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต (Kg.)</span></div>
+    return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ เทียบ ผลิต (Kg.) ${TH_FULL[S.month - 1]} ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต</span></div>
       <div class="rch kch" id="ch">${cols}</div></div>`;
   }
   function downCard(sm) {
@@ -483,7 +483,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=25"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=26"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
