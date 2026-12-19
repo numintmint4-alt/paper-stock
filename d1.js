@@ -417,23 +417,43 @@
   }
   function openDr(key) { const f = DR[key]; if (!f || !S.sm) return; let spec; try { spec = f(S.sm, S.st || {}); } catch (e) { console.warn('[d1] drawer', e); return; } S.dr = { spec, tab: 0, top: 10 }; drawDr(); }
   const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-  async function saveImg() {
-    const d = S.doc, w = S.fr.contentWindow, b = d.body, btn = d.getElementById('d1Save'); if (!b) return;
-    const flash = t => { if (btn) { btn.title = t; } };
-    try {
-      if (!w.html2canvas) await new Promise((ok, no) => { const s = d.createElement('script'); s.src = window.D1_H2C || H2C; s.onload = ok; s.onerror = () => no(new Error('โหลดตัวช่วยบันทึกรูปไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต)')); d.head.appendChild(s); });
-      closeDr();
-      const W = parseFloat(b.style.getPropertyValue('--W')), H = parseFloat(b.style.getPropertyValue('--H')), z = b.style.zoom;
-      b.style.zoom = 1;
-      const dons = [...d.querySelectorAll('.don')].map(el => { const bg = el.style.background, m = /conic-gradient\(\s*([^\s,]+)\s+0\s+([\d.]+)%/.exec(el.getAttribute('style') || ''); const o = { el, bg };
-        if (m) { const pc = Math.min(99.99, Number(m[2])) / 100, a = pc * 2 * Math.PI, x = 52 + 52 * Math.sin(a), y = 52 - 52 * Math.cos(a);
-          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="52" fill="#3d86ee" fill-opacity=".6"/><path d="M52 52 L52 0 A52 52 0 ${pc > .5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z" fill="${m[1]}"/></svg>`;
-          el.style.background = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}") center/100% 100% no-repeat`; } return o; });
-      let cv; try { cv = await w.html2canvas(b, { backgroundColor: '#00266f', scale: 1.5, width: W, height: H, windowWidth: W, windowHeight: H, useCORS: true, logging: false }); } finally { b.style.zoom = z; dons.forEach(o => { o.el.style.background = o.bg; }); }
-      await new Promise(res => cv.toBlob(bl => { const a = d.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `PaperRollControl_${S.day}.png`; d.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); res(); }, 500); }, 'image/png'));
-    } catch (e) { console.error('[d1] save', e); flash('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); alert('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); }
+  function flattenDonuts(d, w) {                   // html2canvas ไม่รองรับ conic-gradient → วาดเป็น SVG แทน
+    d.querySelectorAll('.don').forEach(el => {
+      const bg = el.getAttribute('style') || '', m = bg.match(/conic-gradient\((.+?) 0 ([\d.]+)%\s*,\s*(.+?) 0\)/); if (!m) return;
+      const col = m[1], pc = Math.min(100, parseFloat(m[2])), rest = m[3], R = 52, C = 2 * Math.PI * 40;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="40" fill="none" stroke="${rest}" stroke-width="24"/><circle cx="52" cy="52" r="40" fill="none" stroke="${col}" stroke-width="24" stroke-dasharray="${C * pc / 100} ${C}" transform="rotate(-90 52 52)"/></svg>`;
+      el.style.background = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '") center/100% 100% no-repeat';
+    });
   }
-
+  function flattenVertical(d, w) {                 // html2canvas วาดตัวอักษรแนวตั้งไม่ได้ → แปลงเป็นภาพ SVG ก่อนถ่าย
+    d.querySelectorAll('span').forEach(el => {
+      const cs = w.getComputedStyle(el); if (!/vertical/.test(cs.writingMode)) return;
+      const r = el.getBoundingClientRect(), txt = (el.textContent || '').trim(); if (!txt || !r.width || !r.height) return;
+      const fs = parseFloat(cs.fontSize), wd = Math.ceil(r.width), ht = Math.ceil(r.height);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wd}" height="${ht}" viewBox="0 0 ${wd} ${ht}"><text transform="translate(${wd / 2 + fs * .35},${ht}) rotate(-90)" font-family="Sarabun,Noto Sans Thai,sans-serif" font-size="${fs}" font-weight="${cs.fontWeight}" fill="${cs.color}">${esc(txt)}</text></svg>`;
+      el.style.cssText += `;writing-mode:horizontal-tb;transform:none;width:${wd}px;height:${ht}px`;
+      el.innerHTML = `<img src="data:image/svg+xml;utf8,${encodeURIComponent(svg)}" width="${wd}" height="${ht}" style="display:block">`;
+    });
+  }
+  async function saveImg() {
+    if (!S.sm || S.saving) return;
+    S.saving = true; closeDr(); closeCal();
+    const W = Math.round(parseFloat(S.doc.body.style.getPropertyValue('--W'))), H = Math.round(parseFloat(S.doc.body.style.getPropertyValue('--H')));
+    const f = document.createElement('iframe');     // ถ่ายจากหน้าต่างซ่อนที่ขนาดเต็ม 1:1 → ไม่ขึ้นกับสเกล/การเลื่อน/เมนูซ้าย
+    f.style.cssText = `position:fixed;left:-30000px;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none`; document.body.appendChild(f);
+    try {
+      await new Promise(res => { f.onload = res; f.srcdoc = frameHtml(); });
+      const d = f.contentDocument, w = f.contentWindow, b = d.body;
+      d.getElementById('r').innerHTML = page(S.sm, S.st || { empty: true }); setVars(b, W, H); b.style.zoom = 1;
+      try { await d.fonts.ready; } catch (e) { /* ไม่รองรับ */ }
+      await Promise.all([...d.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+      if (!w.html2canvas) await new Promise((ok, no) => { const s = d.createElement('script'); s.src = window.D1_H2C || H2C; s.onload = ok; s.onerror = () => no(new Error('โหลดตัวช่วยบันทึกรูปไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต)')); d.head.appendChild(s); });
+      flattenDonuts(d, w); flattenVertical(d, w); await new Promise(r => setTimeout(r, 150));
+      const cv = await w.html2canvas(b, { backgroundColor: '#00266f', scale: 2, width: W, height: H, windowWidth: W, windowHeight: H, x: 0, y: 0, scrollX: 0, scrollY: 0, useCORS: true, logging: false });
+      await new Promise(res => cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `PaperRollControl_${S.day}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); res(); }, 500); }, 'image/png'));
+    } catch (e) { console.error('[d1] save', e); alert('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); }
+    finally { f.remove(); S.saving = false; }
+  }
 
   /* ============================ ปฏิทินเลือกวันที่ ============================ */
   const TH_MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -461,9 +481,15 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=5"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=6"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
-  const BASE_W = 2100, MIN_H = 1040, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
+  const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
+  const KP_H = 138;
+  function setVars(b, W, H) {
+    const g1h = (H - 24 - 108 - KP_H - 20 - 10) / 2;
+    b.classList.toggle('rm', H - MIN_H > 60);
+    b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px'); b.style.setProperty('--g1h', g1h + 'px'); b.style.setProperty('--xg', Math.max(0, g1h - 359) + 'px');
+  }
   function fit() {
     if (!S.fr || !S.doc || !S.doc.body) return;
     const iw = S.fr.clientWidth, ih = S.fr.clientHeight;
@@ -471,10 +497,8 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
     const ref = Math.max(iw, (window.innerWidth || iw) - SIDE_RAIL);        // เมนูซ้ายเปิดอยู่ → iw แคบกว่า ref → ใช้สเกลเดิมแล้วเลื่อนแนวนอน
     const scroll = iw < ref - 2, hAvail = scroll ? ih - 14 : ih;
     const z = Math.max(.4, Math.min(ref / BASE_W, hAvail / MIN_H));
-    const W = ref / z, H = hAvail / z, g1h = (H - 24 - 108 - 160 - 20 - 10) / 2, b = S.doc.body;
-    b.style.zoom = z; b.classList.toggle('rm', H - MIN_H > 60);
-    b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px');
-    b.style.setProperty('--g1h', g1h + 'px'); b.style.setProperty('--xg', Math.max(0, g1h - 359) + 'px');
+    const W = ref / z, H = hAvail / z, bd = S.doc.body;
+    bd.style.zoom = z; setVars(bd, W, H);
     if (S.calOpen) closeCal();
   }
   function ensureFrame() {
