@@ -303,7 +303,7 @@
     const dayR = sm.wrows.filter(r => r.d === S.day);
     const tb = (sup, c, nm, cl) => { const rows = dayR.filter(r => (r.sup || '').toUpperCase().includes(sup));
       const tot = rows.reduce((a, r) => a + (r.sys != null ? r.real - r.sys : 0), 0);
-      const head = `<div class="wh ${cl}b"><span class="${cl}">${nm}</span><span><small>รายการ</small> <b>${rows.length}</b></span><span><small>ผลต่างรวม</small> <b class="${tot < 0 ? 'rd' : ''}">${tot > 0 ? '+' : ''}${fmt(tot)}</b></span></div>`;
+      const head = `<div class="wh ${cl}b"><span class="${cl}">${nm}</span><span><small>รายการ</small> <b>${rows.length}</b></span><span><small>ผลต่างรวม</small> <b class="${tot < 0 ? 'rd' : tot > 0 ? 'ps' : ''}">${tot > 0 ? '+' : ''}${fmt(tot)}</b></span></div>`;
       if (!rows.length) return `<div class="wc">${head}<div style="font-size:12px;opacity:.75;padding:14px 0;text-align:center">วันนี้ไม่มีรายการสุ่มชั่ง</div></div>`;
       return `<div class="wc">${head}<div class="wtw wk"><table style="color:${c}"><tr><th>Grade</th><th>GSM</th><th>เลขม้วน</th><th>นน.</th><th>ชั่งจริง</th><th>ต่าง</th></tr>${rows.map(r => { const d = r.sys != null ? r.real - r.sys : null;
         return `<tr><td>${esc(r.g || '-')}</td><td>${r.z != null ? r.z : '-'}</td><td>${esc(r.sn)}</td><td>${r.sys != null ? fmt(r.sys) : '-'}</td><td>${fmt(r.real)}</td><td>${d == null || d === 0 ? '-' : (d < 0 ? `<span class="rd">${fmt(d)}</span>` : fmt(d))}</td></tr>`; }).join('')}</table></div></div>`; };
@@ -315,13 +315,13 @@
     const don = b => { const m = sc.mon[b] || z, pc = mt.kg > 0 ? m.kg / mt.kg * 100 : 0, [nm, cl, col] = P[b];
       return `<div class="scr"><div class="don rn" style="background:conic-gradient(${col} 0 ${pc}%,#3d86ee66 0)"><span>${fmt(pc, 2)}%</span></div><div class="sct"><div class="${cl}">${nm}</div><b class="${cl}">${m.bd ? fmt(m.bd) : '-'}</b> <small>มัด</small><br><span>${m.kg ? fmt(m.kg) : '-'} Kg.</span></div></div>`; };
     return `<div class="c sc"><h3>ส่งเศษอัด</h3><div class="scl">ณ วันที่ ${dayTxt(S.day)} <b>${dt.bd ? fmt(dt.bd) : '-'}</b> มัด <b>${dt.kg ? fmt(dt.kg) : '-'}</b> Kg.</div>
-      <small>รวมทั้งเดือน ${mt.bd ? fmt(mt.bd) : '-'} มัด · ${mt.kg ? fmt(mt.kg) : '-'} Kg.</small>${don('MKP')}${don('EKP')}</div>`;
+      <small class="scm">รวมทั้งเดือน <b class="sb">${mt.bd ? fmt(mt.bd) : '-'}</b> มัด · <b class="sk2">${mt.kg ? fmt(mt.kg) : '-'}</b> Kg.</small>${don('MKP')}${don('EKP')}</div>`;
   }
   function rewindCard(sm) {
     const rw = sm.rw, keys = ['CA', 'KA', 'KI', 'KK', 'KW'], mx = Math.max(1, ...keys.map(k => rw.gMon[k] || 0));
     const sec = (t, o) => `<div class="sec">${t}</div><div class="rwc"><div class="rwo"><small class="cy">เบิกรอกรอ</small><span>${OK(o.outW)} Kg.</span><div><b>${OK(o.outN)}</b> <small>Roll</small></div></div><div class="rwo g"><small class="gn">รับจากกรอ</small><span>${OK(o.inW)} Kg.</span><div><b class="gn">${OK(o.inN)}</b> <small>Roll</small></div></div></div>`;
     const gb = keys.map(k => { const v = rw.gMon[k] || 0; return `<div class="rwg"><span>${k}</span><div class="bar"><i class="bc" style="width:${v / mx * 100}%"></i></div><b>${v ? fmt(v) : '-'}</b></div>`; }).join('');
-    return `<div class="c rwk"><div class="cvh"><h3>เบิกรอกรอ – รับจากกรอ</h3><img src="img/d1_rewind.png" alt=""></div>${sec('วันนี้', rw.day)}<hr class="dash">${sec('รวมทั้งเดือน', rw.mon)}<div class="sp"></div><small>เบิกรอกรอ แยกเกรด (เดือนนี้)</small>${gb}</div>`;
+    return `<div class="c rwk"><div class="cvh"><h3>เบิกรอกรอ<br>– รับจากกรอ</h3><img src="img/d1_rewind.png" alt=""></div>${sec('วันนี้', rw.day)}<hr class="dash">${sec('รวมทั้งเดือน', rw.mon)}<div class="sp"></div><small>เบิกรอกรอ แยกเกรด (เดือนนี้)</small>${gb}</div>`;
   }
   function fuelCard(sm) {
     const f = sm.fuel, forks = (S.forks || []).slice(), numOf = n => { const m = String(n).match(/(\d+)\s*$/); return m ? Number(m[1]) : 1e9; };
@@ -483,7 +483,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=15"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=16"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
