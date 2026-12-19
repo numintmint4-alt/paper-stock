@@ -313,9 +313,9 @@
     const sc = sm.sc, z = { t: 0, bd: 0, kg: 0 }, sum = o => Object.values(o).reduce((a, x) => ({ t: a.t + x.t, bd: a.bd + x.bd, kg: a.kg + x.kg }), { ...z });
     const dt = sum(sc.day), mt = sum(sc.mon), P = { MKP: ['มหาชัย คราฟท์ เปเปอร์', 'gn', '#27d86a'], EKP: ['เอลีท คราฟท์ เปเปอร์', 'or2', '#ffb62e'] };
     const don = b => { const m = sc.mon[b] || z, pc = mt.kg > 0 ? m.kg / mt.kg * 100 : 0, [nm, cl, col] = P[b];
-      return `<div class="scr"><div class="don rn" style="background:conic-gradient(${col} 0 ${pc}%,#3d86ee66 0)"><span>${fmt(pc, 2)}%</span></div><div class="sct"><div class="${cl}">${nm}</div><b class="${cl}">${m.bd ? fmt(m.bd) : '-'}</b> <small>มัด</small><br><span>${m.kg ? fmt(m.kg) : '-'} Kg.</span></div></div>`; };
-    return `<div class="c sc"><h3>ส่งเศษอัด</h3><div class="scl">ณ วันที่ ${dayTxt(S.day)} <b>${dt.bd ? fmt(dt.bd) : '-'}</b> มัด <b>${dt.kg ? fmt(dt.kg) : '-'}</b> Kg.</div>
-      <small class="scm">รวมทั้งเดือน <b class="sb">${mt.bd ? fmt(mt.bd) : '-'}</b> มัด · <b class="sk2">${mt.kg ? fmt(mt.kg) : '-'}</b> Kg.</small>${don('MKP')}${don('EKP')}</div>`;
+      return `<div class="sr"><div class="sdn" style="background:conic-gradient(${col} 0 ${pc}%,#16346f 0)"><span>${fmt(pc, 0)}%</span></div><div class="sct"><div class="${cl}">${nm}</div><b class="sb">${m.bd ? fmt(m.bd) : '-'}</b> <small>มัด</small><div class="sk2">${m.kg ? fmt(m.kg) : '-'} Kg.</div></div></div>`; };
+    const blk = (t, o) => `<div class="sbk"><div class="sec">${t}</div><div class="sbn"><b class="sb">${o.bd ? fmt(o.bd) : '-'}</b> <small>มัด</small></div><div class="sk2 skg">${o.kg ? fmt(o.kg) : '-'} Kg.</div></div>`;
+    return `<div class="c sc"><h3>ส่งเศษอัด</h3><div class="s2c">${blk('วันนี้', dt)}${blk('รวมทั้งเดือน', mt)}</div><hr class="wl"><div class="sec">สัดส่วนผู้ขาย (เดือนนี้)</div>${don('MKP')}${don('EKP')}</div>`;
   }
   function rewindCard(sm) {
     const rw = sm.rw, keys = ['CA', 'KA', 'KI', 'KK', 'KW'], mx = Math.max(1, ...keys.map(k => rw.gMon[k] || 0));
@@ -483,7 +483,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=16"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=17"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
