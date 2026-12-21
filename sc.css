@@ -117,3 +117,44 @@
 
 #scRoot .sc-lbl{border:1px solid var(--border-strong,#c3d4ea);background:var(--surface,#fff);color:#0a5cb0;border-radius:6px;font-size:12.5px;padding:1px 8px;cursor:pointer;font-family:inherit}
 .sc-sug{margin-top:6px;max-height:240px;overflow:auto}.sc-sug div{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px}.sc-sug div:hover{background:#eaf2fc}
+
+/* ---- หน้าตั้งค่ากลุ่ม (ดีไซน์ใหม่) ---- */
+#scRoot .scm-grid{display:grid;grid-template-columns:215px minmax(0,1.6fr) minmax(250px,1fr);gap:16px;align-items:start}
+#scRoot .scm-card{background:var(--surface,#fff);border-radius:18px;box-shadow:0 2px 14px #1d2a4414;padding:18px 22px}
+#scRoot .scm-card h3{margin:0;font-size:19px}
+#scRoot .scm-rail{padding:16px}
+#scRoot .scm-rail h3{margin-bottom:12px}
+#scRoot .scm-gl{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-radius:12px;margin-bottom:7px;font-weight:700;font-size:15px;cursor:pointer;opacity:.8;user-select:none;transition:opacity .15s}
+#scRoot .scm-gl small{font-weight:600;opacity:.9;font-size:12.5px}
+#scRoot .scm-gl:hover{opacity:1}
+#scRoot .scm-gl.sel{opacity:1;box-shadow:0 0 0 3px var(--surface,#fff),0 0 0 5px var(--gc)}
+#scRoot .scm-head{display:flex;align-items:center;gap:12px}
+#scRoot .scm-gb{padding:5px 18px;border-radius:12px;font-size:21px;font-weight:800}
+#scRoot .scm-st{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-weight:700;font-size:15.5px;margin:18px 0 8px}
+#scRoot .scm-st i{font-style:normal;color:#ff7a1a;font-size:20px;font-weight:800}
+#scRoot .scm-st input[type=text]{width:150px;padding:4px 12px;border-radius:999px;font-size:13.5px}
+#scRoot .scm-chips{display:flex;flex-wrap:wrap;gap:6px}
+#scRoot .scm-chip{padding:5px 15px;border-radius:999px;background:var(--surface-soft,#eef2f9);color:var(--text-muted,#4a5878);font-size:14px;cursor:pointer;user-select:none}
+#scRoot .scm-chip.on{background:#fff0e3;color:#d45f00;font-weight:700;box-shadow:inset 0 0 0 1.5px #ff9a4d}
+#scRoot .scm-chip.add{background:none;color:#d96a00;box-shadow:inset 0 0 0 1px #ffb27a;border-radius:999px}
+#scRoot .scm-q{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:600;color:#d45f00;background:#fff4ea;cursor:pointer;user-select:none}
+#scRoot .scm-q:hover{background:#ffe6d0}
+#scRoot .scm-gk{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px 10px;font-size:14px;max-height:190px;overflow:auto;padding:2px}
+#scRoot .scm-gk label,#scRoot .scm-mv{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:14px}
+#scRoot .scm-gk input,#scRoot .scm-mv input{position:absolute;opacity:0;pointer-events:none}
+#scRoot .scm-cb{width:17px;height:17px;border-radius:5px;background:var(--border,#e3e9f4);display:inline-block;flex:none;text-align:center;font-size:11px;line-height:17px;color:#fff}
+#scRoot input:checked+.scm-cb{background:#ff7a1a}
+#scRoot input:checked+.scm-cb::after{content:'✓'}
+#scRoot .scm-strip{display:flex;gap:3px;touch-action:none;user-select:none}
+#scRoot .scm-cw{flex:1;min-width:0;text-align:center}
+#scRoot .scm-cw span{display:block;font-size:10.5px;color:var(--text-muted,#7b89a6)}
+#scRoot .scm-sz{display:block;height:34px;border-radius:8px;margin-top:3px;line-height:34px;font-size:12.5px;font-weight:700;background:var(--surface-soft,#f1f4fa);color:var(--text-light,#b7c0d3);cursor:pointer}
+#scRoot hr{border:0;border-top:1px solid var(--border,#eef1f7);margin:14px 0}
+#scRoot .scm-act{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#scRoot .scm-add{background:#ff7a1a;color:#fff;font-weight:700;padding:10px 26px;border-radius:12px;font-size:15px;border:0;cursor:pointer;font-family:inherit}
+#scRoot .scm-add:disabled{opacity:.4;cursor:default}
+#scRoot .scm-sumh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+#scRoot .scm-rl{padding:11px 0;border-top:1px solid var(--border,#eef1f7);font-size:14px;line-height:1.55;cursor:pointer}
+#scRoot .scm-rl:hover{background:var(--surface-soft,#f6f8fc)}
+#scRoot .scm-rl .x{float:right;color:#c0564f;font-size:13px;padding:0 4px}
+@media(max-width:1250px){#scRoot .scm-grid{grid-template-columns:200px minmax(0,1fr)}#scRoot .scm-sum{grid-column:1/-1}}
