@@ -278,7 +278,7 @@
   const DK = { 2:1, 4:1, 5:1 };
   const STL = { full: 'เต็ม', scrap: 'เศษ', waiting: 'รอกรอ' };
   const PAGE = 100;
-  const R = { rounds: [], stats: {}, loaded: false, loading: false, rid: null, items: [], checks: new Map(), alerts: [], names: new Map(),
+  const R = { rounds: [], dates: [], stats: {}, loaded: false, loading: false, rid: null, items: [], checks: new Map(), alerts: [], names: new Map(),
               f: { g: 'all', st: 'all', fd: 'all', sz: 'all', q: '' }, page: 0, form: false, busy: false, modal: null, detailLoading: false };
   const ed = () => typeof isAdmin === 'function' && isAdmin();
   const body = () => document.getElementById('scBody');
@@ -306,6 +306,7 @@
       const r = await supabase.from('sc_rounds').select('*').order('created_at', { ascending: false });
       if (r.error) throw r.error;
       R.rounds = r.data || [];
+      try { const d = await supabase.rpc('sc_stock_dates'); R.dates = d.error ? [] : (d.data || []); } catch (e) { R.dates = []; }
       await Promise.all(R.rounds.map(async x => {
         const [total, none, found] = await Promise.all([
           cnt(supabase.from('sc_items').select('id', { count: 'exact', head: true }).eq('round_id', x.id)),
@@ -385,7 +386,7 @@
       <label>ประเภท <select id="rfType"><option value="test">ทดสอบ</option><option value="real">นับจริง</option></select></label>
       <label>ครั้งที่ <input id="rfNo" type="number" min="1" style="width:70px" value="${nextNo(true, y)}"></label>
       <label>ปี (พ.ศ.) <input id="rfYear" type="number" style="width:90px" value="${y}"></label>
-      <label>ใช้ Stock วันที่ <input id="rfDate" type="date" value="${E(window.__sc.stockDate || '')}"></label>
+      <label>ใช้ Stock วันที่ ${(R.dates && R.dates.length) ? '<select id="rfDate">' + R.dates.map(d => `<option value="${E(d.stock_date)}">${thDate(d.stock_date)} (${num(d.rolls)} ม้วน)</option>`).join('') + '</select>' : `<input id="rfDate" type="date" value="${E(window.__sc.stockDate || '')}">`}</label>
       <label>หมายเหตุ <input id="rfNote" type="text" style="width:200px" placeholder="(ถ้ามี)"></label>
       <button class="sc-btn pri2" data-ract="create">สร้างรอบ + เก็บรายการม้วน</button><button class="sc-btn" data-ract="form">ยกเลิก</button></div>`;
   }
