@@ -104,6 +104,9 @@
     const ed = editable(), st = stats();
     const tabs = ['1 ตั้งค่ากลุ่มม้วน', '2 รอบตรวจนับ', '3 ตรวจนับ', '4 สรุปผล / รายงาน'];
     let h = '<div class="sc-tabs">' + tabs.map((t, i) => `<b class="${S.tab === i + 1 ? 'on' : ''}" data-sctab="${i + 1}">${t}</b>`).join('') + '</div>';
+    if (S.tab === 2 || S.tab === 3) {
+      el.innerHTML = h + '<div id="scBody"></div>'; if (window.scTabBody) window.scTabBody(); return;
+    }
     if (S.tab !== 1) {
       h += '<div class="sc-msg">ส่วนนี้จะทำในขั้นถัดไป</div>'; el.innerHTML = h; return;
     }
@@ -262,5 +265,5 @@
   }
 
   window.initScTab = function () { if (!S.loaded) load(); else render(); };
-  window.__sc = S; // สำหรับตรวจสอบ
+  window.__sc = S; window.__scRender = render; // สำหรับ sc2.js
 })();
