@@ -267,3 +267,386 @@
   window.initScTab = function () { if (!S.loaded) load(); else render(); };
   window.__sc = S; window.__scRender = render; // สำหรับ sc2.js
 })();
+
+
+/* =====================================================================
+   sc2.js — ตรวจนับ Stock ม้วนกระดาษ  (แท็บ 2 รอบตรวจนับ + แท็บ 3 ตรวจนับ/พิมพ์ใบตรวจนับ)
+   ต้องรัน sc_setup.sql และ sc_patch1.sql ใน Supabase ก่อน
+   ===================================================================== */
+(function () {
+  const COL = { 0:'#64748b', 1:'#2f7dff', 2:'#19b8ff', 3:'#19c660', 4:'#a6d81a', 5:'#ffc81a', 6:'#ff8a00', 7:'#ff4d4d', 8:'#ff5fa8', 9:'#8a3cf0', n:'#ff8a00' };
+  const DK = { 2:1, 4:1, 5:1 };
+  const STL = { full: 'เต็ม', scrap: 'เศษ', waiting: 'รอกรอ' };
+  const PAGE = 100;
+  const R = { rounds: [], stats: {}, loaded: false, loading: false, rid: null, items: [], checks: new Map(), alerts: [], names: new Map(),
+              f: { g: 'all', st: 'all', fd: 'all', sz: 'all', q: '' }, page: 0, form: false, busy: false, modal: null, detailLoading: false };
+  const ed = () => typeof isAdmin === 'function' && isAdmin();
+  const body = () => document.getElementById('scBody');
+  const E = s => esc(s == null ? '' : s);
+  const thDate = d => { if (!d) return '-'; const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${dd}/${m}/${+y + 543}`; };
+  const rname = r => (r.is_test ? 'ทดสอบ ' : '') + 'ครั้งที่ ' + r.round_no + ' / ' + r.round_year;
+  const gLabel = g => g === 0 ? 'รอกรอ' : g == null || g === 'n' ? 'ยังไม่มีกลุ่ม' : 'กลุ่ม ' + g;
+  const gStyle = g => `background:${COL[g]};color:${DK[g] ? '#06214f' : '#fff'}`;
+  const curRound = () => R.rounds.find(r => r.id === R.rid);
+  const num = n => Number(n || 0).toLocaleString();
+
+  function toast(msg, bad) {
+    let t = document.getElementById('scToast');
+    if (!t) { t = document.createElement('div'); t.id = 'scToast'; document.body.appendChild(t); }
+    t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 3200);
+  }
+  const go = tab => { window.__sc.tab = tab; window.__scRender(); };
+
+  /* ---------- รอบ ---------- */
+  async function cnt(q) { const r = await q; if (r.error) throw r.error; return r.count || 0; }
+  async function loadRounds() {
+    R.loading = true;
+    try {
+      const r = await supabase.from('sc_rounds').select('*').order('created_at', { ascending: false });
+      if (r.error) throw r.error;
+      R.rounds = r.data || [];
+      await Promise.all(R.rounds.map(async x => {
+        const [total, none, found] = await Promise.all([
+          cnt(supabase.from('sc_items').select('id', { count: 'exact', head: true }).eq('round_id', x.id)),
+          cnt(supabase.from('sc_items').select('id', { count: 'exact', head: true }).eq('round_id', x.id).is('group_no', null)),
+          cnt(supabase.from('sc_checks').select('id', { count: 'exact', head: true }).eq('round_id', x.id).eq('found', true))]);
+        R.stats[x.id] = { total, none, found };
+      }));
+      R.loaded = true;
+    } catch (e) { console.error(e); toast('โหลดรอบไม่สำเร็จ: ' + (e.message || e), true); R.loaded = false; }
+    R.loading = false;
+  }
+  async function loadDetail(rid) {
+    R.detailLoading = true; R.rid = rid; draw();
+    try {
+      const [items, checks, al] = await Promise.all([
+        fetchAllRows(() => supabase.from('sc_items').select('*').eq('round_id', rid).order('id')),
+        fetchAllRows(() => supabase.from('sc_checks').select('*').eq('round_id', rid).order('id')),
+        fetchAllRows(() => supabase.from('sc_alerts').select('*').eq('round_id', rid).order('id'))]);
+      R.items = items; R.alerts = al; R.checks = new Map();
+      checks.forEach(c => { if (c.found) R.checks.set(String(c.sn), c); });
+      try {
+        const p = await supabase.from('profiles').select('id,full_name');
+        if (!p.error) (p.data || []).forEach(u => R.names.set(u.id, u.full_name || ''));
+      } catch (e) { /* ไม่มีสิทธิ์อ่านชื่อ ก็ข้าม */ }
+      R.f = { g: 'all', st: 'all', fd: 'all', sz: 'all', q: '' }; R.page = 0;
+    } catch (e) { console.error(e); toast('โหลดรายการม้วนไม่สำเร็จ: ' + (e.message || e), true); }
+    R.detailLoading = false; draw();
+  }
+
+  /* ---------- วาด ---------- */
+  function draw() {
+    const el = body(); if (!el) return;
+    if (!R.loaded && !R.loading) { el.innerHTML = '<div class="sc-msg">กำลังโหลด…</div>'; loadRounds().then(draw); return; }
+    if (R.loading) { el.innerHTML = '<div class="sc-msg">กำลังโหลด…</div>'; return; }
+    if (window.__sc.tab === 2) el.innerHTML = roundsHtml(); else detailDraw(el);
+  }
+
+  function roundCard(r, big) {
+    const s = R.stats[r.id] || { total: 0, none: 0, found: 0 }, p = s.total ? Math.round(s.found * 100 / s.total) : 0, open = r.status === 'open';
+    let h = `<div class="sc-rc ${open ? 'open' : ''}" data-rround="${r.id}"><div class="sc-rch"><b>${E(rname(r))}</b>
+      ${r.is_test ? '<span class="sc-tg test">ทดสอบ</span>' : '<span class="sc-tg real">นับจริง</span>'}
+      <span class="sc-tg ${open ? 'full' : 'closed'}">${open ? 'เปิดนับ' : 'ปิดรอบ'}</span><span class="sc-note" style="margin-left:auto">Stock ${thDate(r.stock_date)}</span></div>
+      <div class="sc-nums"><div><span>ม้วนทั้งหมด</span><b>${num(s.total)}</b></div><div><span>นับแล้ว</span><b style="color:#16a34a">${num(s.found)}</b></div>
+      <div><span>ยังไม่มีกลุ่ม</span><b style="color:${s.none ? '#d96a00' : 'inherit'}">${num(s.none)}</b></div><div><span>ความคืบหน้า</span><b>${p}%</b></div></div>
+      <div class="sc-bar"><u style="width:${p}%"></u></div>${r.note ? `<div class="sc-note" style="margin-top:6px">หมายเหตุ: ${E(r.note)}</div>` : ''}
+      <div class="sc-rbtn"><button class="sc-btn pri2" data-ract="open" data-id="${r.id}">${open ? 'เปิดหน้านับ ›' : 'ดูสรุป ›'}</button>`;
+    if (ed() && open) {
+      h += `<button class="sc-btn" data-ract="regroup" data-id="${r.id}" title="จัดกลุ่มม้วนในรอบนี้ใหม่ตามกฎล่าสุด">จัดกลุ่มใหม่ตามกฎ</button>`;
+      if (r.is_test) h += `<button class="sc-btn" data-ract="reset" data-id="${r.id}">รีเซ็ตผลนับ</button>`;
+      h += `<button class="sc-btn" data-ract="close" data-id="${r.id}">ปิดรอบ</button>`;
+    }
+    if (ed() && r.is_test) h += `<button class="sc-btn dng" data-ract="del" data-id="${r.id}">ลบรอบทดสอบ</button>`;
+    return h + '</div></div>';
+  }
+
+  function roundsHtml() {
+    const open = R.rounds.filter(r => r.status === 'open').sort((a, b) => (a.is_test - b.is_test) || (b.id - a.id));
+    const closed = R.rounds.filter(r => r.status !== 'open');
+    let h = '<div class="sc-top"><h2>รอบตรวจนับ</h2>' + (ed() ? '<button class="sc-btn pri2" data-ract="form">+ สร้างรอบใหม่</button>' : '') +
+      '<span class="sc-note">คลิกที่การ์ดเพื่อเข้าไปดูรายละเอียด/ตรวจนับ/พิมพ์ใบตรวจนับ</span></div>';
+    if (R.form && ed()) h += formHtml();
+    h += '<div class="sc-rgrid"><div>' + (open.length ? open.map(r => roundCard(r)).join('') : '<div class="sc-msg">ยังไม่มีรอบที่เปิดนับ' + (ed() ? ' — กด "+ สร้างรอบใหม่"' : '') + '</div>') + '</div>';
+    h += '<div class="sc-pn" style="display:block"><b>รอบที่ปิดแล้ว</b>' + (closed.length ? closed.map(r => {
+      const s = R.stats[r.id] || { total: 0, found: 0 };
+      return `<div class="sc-past" data-rround="${r.id}">${E(rname(r))} · ${num(s.total)} ม้วน · ${s.total ? Math.round(s.found * 100 / s.total) : 0}% <span class="sc-note">ดูสรุป ›</span></div>`;
+    }).join('') : '<div class="sc-note" style="margin-top:8px">—</div>') + '</div></div>';
+    return h;
+  }
+
+  function nextNo(isTest, year) {
+    const m = R.rounds.filter(r => !!r.is_test === isTest && r.round_year === year).map(r => r.round_no);
+    return (m.length ? Math.max(...m) : 0) + 1;
+  }
+  function formHtml() {
+    const y = new Date().getFullYear() + 543;
+    return `<div class="sc-pn sc-form"><b>สร้างรอบใหม่</b>
+      <label>ประเภท <select id="rfType"><option value="test">ทดสอบ</option><option value="real">นับจริง</option></select></label>
+      <label>ครั้งที่ <input id="rfNo" type="number" min="1" style="width:70px" value="${nextNo(true, y)}"></label>
+      <label>ปี (พ.ศ.) <input id="rfYear" type="number" style="width:90px" value="${y}"></label>
+      <label>ใช้ Stock วันที่ <input id="rfDate" type="date" value="${E(window.__sc.stockDate || '')}"></label>
+      <label>หมายเหตุ <input id="rfNote" type="text" style="width:200px" placeholder="(ถ้ามี)"></label>
+      <button class="sc-btn pri2" data-ract="create">สร้างรอบ + เก็บรายการม้วน</button><button class="sc-btn" data-ract="form">ยกเลิก</button></div>`;
+  }
+
+  /* ---------- รายละเอียด / ตรวจนับ ---------- */
+  function detailDraw(el) {
+    const r = curRound();
+    if (!r) {
+      const open = R.rounds.filter(x => x.status === 'open' && !x.is_test)[0] || R.rounds.filter(x => x.status === 'open')[0];
+      el.innerHTML = '<div class="sc-msg">เลือกรอบที่แท็บ "2 รอบตรวจนับ"' + (open ? `<br><br><button class="sc-btn pri2" data-ract="open" data-id="${open.id}">เปิด ${E(rname(open))}</button>` : '') + '</div>';
+      return;
+    }
+    if (R.detailLoading) { el.innerHTML = '<div class="sc-msg">กำลังโหลดรายการม้วน…</div>'; return; }
+    const open = r.status === 'open';
+    el.innerHTML = `<div class="sc-top"><button class="sc-btn" data-ract="back">‹ รอบทั้งหมด</button><h2>${E(rname(r))}</h2>
+      ${r.is_test ? '<span class="sc-tg test">ทดสอบ</span>' : '<span class="sc-tg real">นับจริง</span>'}<span class="sc-tg ${open ? 'full' : 'closed'}">${open ? 'เปิดนับ' : 'ปิดรอบ'}</span>
+      <span class="sc-note">Stock ${thDate(r.stock_date)}</span>
+      <span style="margin-left:auto;display:flex;gap:8px"><button class="sc-btn pri2" data-ract="print">พิมพ์ใบตรวจนับ</button>
+      <button class="sc-btn" data-ract="alerts">ม้วนที่พบแต่ไม่มีใน Stock (${R.alerts.length})</button></span></div>
+      <div id="scGroups"></div><div id="scFilters"></div><div id="scTable"></div>`;
+    groupsDraw(); filtersDraw(); tableDraw();
+  }
+
+  function groupStats() {
+    const m = new Map(); const add = k => { if (!m.has(k)) m.set(k, { total: 0, found: 0 }); return m.get(k); };
+    R.items.forEach(i => { const k = i.group_no == null ? 'n' : i.group_no; const o = add(k); o.total++; if (R.checks.has(String(i.sn))) o.found++; });
+    return m;
+  }
+  function groupsDraw() {
+    const el = document.getElementById('scGroups'); if (!el) return;
+    const m = groupStats(); const keys = [...m.keys()].sort((a, b) => (a === 'n') - (b === 'n') || (a === 0 ? 1 : 0) - (b === 0 ? 1 : 0) || a - b);
+    const tot = R.items.length, f = R.checks.size;
+    let h = `<div class="sc-gcards"><div class="sc-gc ${R.f.g === 'all' ? 'sel' : ''}" data-rg="all"><b>ทุกกลุ่ม</b><span>${num(f)} / ${num(tot)}</span><div class="sc-bar"><u style="width:${tot ? f * 100 / tot : 0}%"></u></div></div>`;
+    keys.forEach(k => {
+      const o = m.get(k), p = o.total ? o.found * 100 / o.total : 0;
+      h += `<div class="sc-gc ${String(R.f.g) === String(k) ? 'sel' : ''}" data-rg="${k}"><b><i style="${gStyle(k)}"></i>${E(gLabel(k === 'n' ? 'n' : k))}</b><span>${num(o.found)} / ${num(o.total)} · ${Math.round(p)}%</span><div class="sc-bar"><u style="width:${p}%"></u></div></div>`;
+    });
+    el.innerHTML = h + '</div>';
+  }
+  function filtersDraw() {
+    const el = document.getElementById('scFilters'); if (!el) return;
+    const sizes = [...new Set(R.items.map(i => Number(i.width)))].filter(x => !isNaN(x)).sort((a, b) => a - b);
+    const sel = (id, v, opts) => `<select id="${id}">` + opts.map(([k, t]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${t}</option>`).join('') + '</select>';
+    el.innerHTML = `<div class="sc-pn sc-fl">
+      <label>สถานะ ${sel('rfSt', R.f.st, [['all', 'ทั้งหมด'], ['full', 'เต็ม'], ['scrap', 'เศษ'], ['waiting', 'รอกรอ']])}</label>
+      <label>ผลนับ ${sel('rfFd', R.f.fd, [['all', 'ทั้งหมด'], ['yes', 'พบแล้ว'], ['no', 'ยังไม่พบ']])}</label>
+      <label>ขนาด ${sel('rfSz', R.f.sz, [['all', 'ทุกขนาด'], ...sizes.map(s => [s, s + '"'])])}</label>
+      <label class="sc-sr">ค้นหา/สแกนเบอร์ม้วน <input id="rfQ" type="text" placeholder="พิมพ์เบอร์ม้วนแล้วกด Enter เพื่อยืนยัน 'พบ'" value="${E(R.f.q)}" autocomplete="off"></label></div>`;
+  }
+  function filtered() {
+    const f = R.f, q = f.q.trim().toLowerCase();
+    return R.items.filter(i => {
+      if (f.g !== 'all' && String(i.group_no == null ? 'n' : i.group_no) !== String(f.g)) return false;
+      if (f.st !== 'all' && i.roll_status !== f.st) return false;
+      if (f.sz !== 'all' && Number(i.width) !== Number(f.sz)) return false;
+      const fd = R.checks.has(String(i.sn));
+      if (f.fd === 'yes' && !fd) return false; if (f.fd === 'no' && fd) return false;
+      if (q && !String(i.sn).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => Number(a.width) - Number(b.width) || String(a.grade).localeCompare(String(b.grade)) || String(a.sn).localeCompare(String(b.sn)));
+  }
+  function tableDraw() {
+    const el = document.getElementById('scTable'); if (!el) return;
+    const r = curRound(), open = r && r.status === 'open', list = filtered(), pages = Math.max(1, Math.ceil(list.length / PAGE));
+    if (R.page >= pages) R.page = pages - 1;
+    const rows = list.slice(R.page * PAGE, R.page * PAGE + PAGE);
+    let h = `<div class="sc-tbw"><table class="sc-tb"><thead><tr><th>LOC.</th><th>สถานะ</th><th>Size</th><th>Grade</th><th>เบอร์ม้วน</th><th style="text-align:center">พบ (✓)</th><th>Dia.</th><th>Kg.</th><th>กลุ่ม</th><th>ผู้ตรวจ</th></tr></thead><tbody>`;
+    rows.forEach(i => {
+      const c = R.checks.get(String(i.sn)), who = c ? (R.names.get(c.checked_by) || '') : '';
+      h += `<tr class="${c ? 'ok' : ''}"><td>${E(i.loc || '—')}</td><td>${E(STL[i.roll_status] || i.roll_status)}${i.customer_key ? ' · ' + E(i.customer_key) : ''}</td><td>${E(i.width)}"</td><td>${E(i.grade)}</td><td class="sn">${E(i.sn)}</td>
+        <td style="text-align:center"><input type="checkbox" data-rchk="${E(i.sn)}" ${c ? 'checked' : ''} ${open ? '' : 'disabled'}></td><td>${E(i.dimeter == null ? '—' : i.dimeter)}</td><td>${E(i.kgs == null ? '—' : i.kgs)}</td>
+        <td><span class="sc-gm" style="${gStyle(i.group_no == null ? 'n' : i.group_no)}">${i.group_no == null ? '?' : i.group_no === 0 ? 'รอ' : i.group_no}</span></td><td>${E(who)}</td></tr>`;
+    });
+    if (!rows.length) h += '<tr><td colspan="10" class="sc-msg">ไม่พบรายการ</td></tr>';
+    h += `</tbody></table></div><div class="sc-pg"><span>${num(list.length)} ม้วน · พบแล้ว ${num(list.filter(i => R.checks.has(String(i.sn))).length)}</span>
+      <button class="sc-btn" data-rpg="-1" ${R.page <= 0 ? 'disabled' : ''}>‹</button><span>หน้า ${R.page + 1} / ${pages}</span><button class="sc-btn" data-rpg="1" ${R.page >= pages - 1 ? 'disabled' : ''}>›</button></div>`;
+    el.innerHTML = h;
+  }
+
+  /* ---------- ติ๊ก "พบ" ---------- */
+  async function setFound(sn, on, quiet) {
+    const r = curRound(); if (!r || r.status !== 'open') return false;
+    sn = String(sn);
+    if (on) {
+      const row = { round_id: r.id, sn, found: true, checked_by: currentUser ? currentUser.id : null, checked_at: new Date().toISOString() };
+      const x = await supabase.from('sc_checks').upsert(row, { onConflict: 'round_id,sn' });
+      if (x.error) { toast('บันทึกไม่สำเร็จ: ' + x.error.message, true); return false; }
+      R.checks.set(sn, row);
+    } else {
+      if (!ed()) {
+        const pw = await askPassword('ยกเลิก "พบ" ของม้วน ' + sn + ' — ใส่รหัสผ่านของคุณเพื่อยืนยัน');
+        if (pw == null) return false;
+        const v = await supabase.auth.signInWithPassword({ email: currentUser.email, password: pw });
+        if (v.error) { toast('รหัสผ่านไม่ถูกต้อง', true); return false; }
+      }
+      const x = await supabase.from('sc_checks').delete().eq('round_id', r.id).eq('sn', sn);
+      if (x.error) { toast('ลบไม่สำเร็จ: ' + x.error.message, true); return false; }
+      R.checks.delete(sn);
+    }
+    if (R.stats[r.id]) R.stats[r.id].found = R.checks.size;
+    return true;
+  }
+  function askPassword(msg) {
+    return new Promise(res => {
+      const d = document.createElement('div'); d.className = 'sc-ovl';
+      d.innerHTML = `<div class="sc-dlg"><p>${E(msg)}</p><input type="password" id="scPw" autocomplete="current-password"><div class="sc-dlgb"><button class="sc-btn pri2" id="scPwOk">ยืนยัน</button><button class="sc-btn" id="scPwNo">ยกเลิก</button></div></div>`;
+      document.body.appendChild(d); const i = d.querySelector('#scPw'); i.focus();
+      const done = v => { d.remove(); res(v); };
+      d.querySelector('#scPwOk').onclick = () => done(i.value); d.querySelector('#scPwNo').onclick = () => done(null);
+      i.addEventListener('keydown', e => { if (e.key === 'Enter') done(i.value); if (e.key === 'Escape') done(null); });
+    });
+  }
+
+  async function searchEnter() {
+    const q = R.f.q.trim(); if (!q) return;
+    const r = curRound(); if (!r || r.status !== 'open') { toast('รอบนี้ปิดแล้ว', true); return; }
+    const hit = R.items.find(i => String(i.sn).toLowerCase() === q.toLowerCase());
+    if (hit) {
+      if (R.checks.has(String(hit.sn))) { toast('ม้วน ' + hit.sn + ' ติ๊ก "พบ" ไปแล้ว'); }
+      else if (await setFound(hit.sn, true)) toast('✓ พบ ' + hit.sn + ' · ' + hit.grade + ' ' + hit.width + '" · ' + (STL[hit.roll_status] || '') + ' · ' + gLabel(hit.group_no));
+      R.f.q = ''; filtersDraw(); document.getElementById('rfQ').focus(); groupsDraw(); tableDraw();
+    } else {
+      if (!confirm('ไม่พบเบอร์ม้วน "' + q + '" ในรายการ Stock ของรอบนี้\nบันทึกเป็น "ม้วนที่พบแต่ไม่มีใน Stock" ?')) return;
+      const row = { round_id: r.id, sn: q, checked_by: currentUser ? currentUser.id : null, note: 'พบแต่ไม่มีใน Stock' };
+      const x = await supabase.from('sc_alerts').insert(row).select();
+      if (x.error) { toast('บันทึกไม่สำเร็จ: ' + x.error.message, true); return; }
+      R.alerts.push((x.data && x.data[0]) || row); toast('บันทึกแล้ว: ' + q + ' (พบแต่ไม่มีใน Stock)');
+      R.f.q = ''; filtersDraw(); document.getElementById('rfQ').focus(); tableDraw();
+      const b = [...document.querySelectorAll('[data-ract="alerts"]')][0]; if (b) b.textContent = 'ม้วนที่พบแต่ไม่มีใน Stock (' + R.alerts.length + ')';
+    }
+  }
+
+  /* ---------- พิมพ์ใบตรวจนับ ---------- */
+  function printModal() {
+    const base = R.items.filter(i => (R.f.g === 'all' || String(i.group_no == null ? 'n' : i.group_no) === String(R.f.g)) && (R.f.st === 'all' || i.roll_status === R.f.st));
+    const by = new Map(); base.forEach(i => { const w = Number(i.width); by.set(w, (by.get(w) || 0) + 1); });
+    const sizes = [...by.keys()].sort((a, b) => a - b);
+    const d = document.createElement('div'); d.className = 'sc-ovl';
+    d.innerHTML = `<div class="sc-dlg wide"><h3>พิมพ์ใบตรวจนับ</h3>
+      <p class="sc-note">ขอบเขต: ${R.f.g === 'all' ? 'ทุกกลุ่ม' : E(gLabel(R.f.g === 'n' ? 'n' : +R.f.g))} · สถานะ ${R.f.st === 'all' ? 'ทั้งหมด' : STL[R.f.st]} · ${num(base.length)} ม้วน (เปลี่ยนที่ตัวกรองด้านนอกก่อนกดพิมพ์ได้)</p>
+      <div class="sc-psz"><label><input type="checkbox" id="pzAll" checked> <b>เลือกทุกขนาด</b></label>
+      ${sizes.map(s => `<label><input type="checkbox" class="pz" value="${s}" checked> ${s}" <small>(${by.get(s)})</small></label>`).join('')}</div>
+      <label style="display:block;margin:8px 0"><input type="checkbox" id="pzMark"> แสดงเครื่องหมาย ✓ ที่พบแล้ว (ปกติเว้นว่างให้ติ๊กด้วยมือ)</label>
+      <div class="sc-dlgb"><button class="sc-btn pri2" id="pzGo">พรีวิว / พิมพ์</button><button class="sc-btn" id="pzNo">ปิด</button></div></div>`;
+    document.body.appendChild(d);
+    const boxes = () => [...d.querySelectorAll('.pz')];
+    d.querySelector('#pzAll').onchange = e => boxes().forEach(b => b.checked = e.target.checked);
+    d.querySelector('#pzNo').onclick = () => d.remove();
+    d.querySelector('#pzGo').onclick = () => {
+      const sel = new Set(boxes().filter(b => b.checked).map(b => Number(b.value)));
+      if (!sel.size) { toast('เลือกอย่างน้อย 1 ขนาด', true); return; }
+      const w = window.open('', '_blank');
+      if (!w) { toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — กดอนุญาต pop-up แล้วลองใหม่', true); return; }
+      w.document.open(); w.document.write(printHtml(base.filter(i => sel.has(Number(i.width))), d.querySelector('#pzMark').checked)); w.document.close();
+      d.remove();
+    };
+  }
+  function printHtml(list, mark) {
+    const r = curRound(), now = new Date();
+    const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const gtxt = R.f.g === 'all' ? 'ทั้งหมด' : gLabel(R.f.g === 'n' ? 'n' : +R.f.g);
+    const stxt = R.f.st === 'all' ? '' : ' (' + STL[R.f.st] + ')';
+    const by = new Map(); list.forEach(i => { const w = Number(i.width); if (!by.has(w)) by.set(w, []); by.get(w).push(i); });
+    let secs = '';
+    [...by.keys()].sort((a, b) => a - b).forEach(w => {
+      const rows = by.get(w).sort((a, b) => String(a.grade).localeCompare(String(b.grade)) || String(a.sn).localeCompare(String(b.sn)));
+      secs += `<div class="size-section"><div class="size-header">Size ${w}" จำนวน ${rows.length} ม้วน</div><table><colgroup><col style="width:20mm"><col style="width:20mm"><col style="width:18mm"><col style="width:20mm"><col style="width:48mm"><col style="width:20mm"><col style="width:24mm"><col style="width:24mm"></colgroup>
+        <thead><tr><th>LOC.</th><th>สถานะ</th><th>Size</th><th>Grade</th><th>เบอร์ม้วน</th><th style="text-align:center">พบ(✓)</th><th>Dia.</th><th>Kg.</th></tr></thead><tbody>` +
+        rows.map(i => `<tr><td>${E(i.loc || '—')}</td><td>${E(STL[i.roll_status] || '—')}</td><td>${E(i.width)}"</td><td>${E(i.grade || '—')}</td><td class="sn">${E(i.sn)}</td><td style="text-align:center">${mark && R.checks.has(String(i.sn)) ? '✓' : ''}</td><td>${E(i.dimeter == null ? '—' : i.dimeter)}</td><td>${E(i.kgs == null ? '—' : i.kgs)}</td></tr>`).join('') + '</tbody></table></div>';
+    });
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ใบตรวจนับ</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+@page{size:A4 portrait;margin:11mm 8mm 10mm 8mm;@bottom-center{content:"หน้า " counter(page) " / " counter(pages);font-size:12px;color:#555}}@page :first{margin-top:15mm}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Sarabun','Segoe UI',system-ui,sans-serif;background:#fff;font-size:16px;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;background:#0a3a9e;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;font-size:15px}.bar button{background:#ff7a1a;color:#fff;border:0;border-radius:8px;padding:7px 20px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.page{padding:8px 12px}.header-main{font-size:24px;font-weight:700;text-align:center;margin-bottom:18px;line-height:1.5;padding-top:4px}
+.header-sub{display:flex;justify-content:flex-end}.right-section{text-align:right}.group-info{font-size:20px;font-weight:600;margin-bottom:18px}
+.signature{font-size:16px;font-weight:500;line-height:2}.line{border-bottom:1px solid #1a2a3a;width:160px;display:inline-block;margin-left:8px;height:22px}
+.note{font-size:14px;color:#333;margin:2px 0 4px;padding:3px 10px;background:#f8faff;border-left:4px solid #1a4b6d}
+.size-header{font-size:18px;font-weight:700;margin-top:8px;margin-bottom:2px;padding-left:4px;break-after:avoid;page-break-after:avoid}
+table{width:100%;border-collapse:collapse;font-size:16px;border:1px solid #666;table-layout:fixed}thead{display:table-header-group;break-after:avoid}tr{break-inside:avoid;page-break-inside:avoid}
+th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px;border:1px solid #666;text-align:left;font-size:16px}th{background:#e9edf4;font-weight:600}.sn{font-weight:700}
+.wm{display:inline-block;border:2px solid #c00;color:#c00;font-size:16px;padding:0 10px;border-radius:6px;margin-left:10px;vertical-align:middle}
+@media print{.bar{display:none}.page{padding:0}}</style></head><body>
+<div class="bar"><button onclick="window.print()">🖨 พิมพ์</button><span>พรีวิวใบตรวจนับ — ตั้งค่ากระดาษ A4 แนวตั้ง, ปิด "Headers and footers" ในหน้าต่างพิมพ์</span></div>
+<div class="page"><div class="header-main">ตรวจนับ STOCK : ${r.is_test ? '' : ''}ครั้งที่ ${E(r.round_no)} | วันที่ ${thDate(r.stock_date)} เวลา ${time}${r.is_test ? '<span class="wm">ทดสอบ</span>' : ''}</div>
+<div class="header-sub"><div class="right-section"><div class="group-info">${E(gtxt)}${E(stxt)} : จำนวน ${list.length} ม้วน</div>
+<div class="signature"><div>ผู้ตรวจนับแผนกคลังลูกกระดาษ <span class="line"></span></div><div>ผู้ตรวจนับแผนกบัญชี <span class="line"></span></div></div></div></div>
+<div class="note">หมายเหตุ : เมื่อตรวจสอบพบม้วนกระดาษให้ทำเครื่องหมาย ✓ ในช่องพบ(✓) กรณีไม่พบให้เว้นเอาไว้</div>${secs}</div>
+<script>document.fonts&&document.fonts.ready.then(function(){});<\/script></body></html>`;
+  }
+
+  function alertsModal() {
+    const d = document.createElement('div'); d.className = 'sc-ovl';
+    d.innerHTML = `<div class="sc-dlg wide"><h3>ม้วนที่พบแต่ไม่มีใน Stock (${R.alerts.length})</h3><div style="max-height:50vh;overflow:auto"><table class="sc-tb"><thead><tr><th>เบอร์ม้วน</th><th>หมายเหตุ</th><th>ผู้ตรวจ</th><th>เวลา</th></tr></thead><tbody>` +
+      (R.alerts.length ? R.alerts.map(a => `<tr><td class="sn">${E(a.sn)}</td><td>${E(a.note || '')}</td><td>${E(R.names.get(a.checked_by) || '')}</td><td>${E(String(a.created_at || '').slice(0, 16).replace('T', ' '))}</td></tr>`).join('') : '<tr><td colspan="4" class="sc-msg">ยังไม่มี</td></tr>') +
+      '</tbody></table></div><div class="sc-dlgb"><button class="sc-btn" id="alX">ปิด</button></div></div>';
+    document.body.appendChild(d); d.querySelector('#alX').onclick = () => d.remove();
+  }
+
+  /* ---------- เหตุการณ์ ---------- */
+  document.addEventListener('click', async e => {
+    const root = document.getElementById('scRoot'); if (!root || !root.contains(e.target)) return;
+    const a = e.target.closest('[data-ract]'), card = e.target.closest('[data-rround]'), g = e.target.closest('[data-rg]'), pg = e.target.closest('[data-rpg]');
+    if (a) { e.stopPropagation(); return act(a.dataset.ract, +a.dataset.id); }
+    if (card) { go(3); return loadDetail(+card.dataset.rround); }
+    if (g) { R.f.g = g.dataset.rg === 'all' ? 'all' : g.dataset.rg; R.page = 0; groupsDraw(); tableDraw(); }
+    else if (pg) { R.page += +pg.dataset.rpg; tableDraw(); }
+  });
+  document.addEventListener('change', async e => {
+    const t = e.target; if (!t.closest || !t.closest('#scRoot')) return;
+    if (t.id === 'rfType') { const y = +document.getElementById('rfYear').value; document.getElementById('rfNo').value = nextNo(t.value === 'test', y); }
+    else if (t.id === 'rfSt') { R.f.st = t.value; R.page = 0; tableDraw(); }
+    else if (t.id === 'rfFd') { R.f.fd = t.value; R.page = 0; tableDraw(); }
+    else if (t.id === 'rfSz') { R.f.sz = t.value; R.page = 0; tableDraw(); }
+    else if (t.dataset && t.dataset.rchk != null) {
+      const ok = await setFound(t.dataset.rchk, t.checked);
+      if (!ok) t.checked = !t.checked;
+      groupsDraw(); tableDraw();
+    }
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'rfQ') { R.f.q = e.target.value; R.page = 0; tableDraw(); } });
+  document.addEventListener('keydown', e => { if (e.target.id === 'rfQ' && e.key === 'Enter') { e.preventDefault(); searchEnter(); } });
+
+  async function act(a, id) {
+    if (a === 'form') { R.form = !R.form; draw(); }
+    else if (a === 'back') { go(2); R.rid = null; draw(); }
+    else if (a === 'open') { go(3); loadDetail(id); }
+    else if (a === 'print') printModal();
+    else if (a === 'alerts') alertsModal();
+    else if (a === 'create') {
+      const isTest = document.getElementById('rfType').value === 'test', no = +document.getElementById('rfNo').value, yr = +document.getElementById('rfYear').value,
+        dt = document.getElementById('rfDate').value, note = document.getElementById('rfNote').value.trim() || null;
+      if (!no || !yr || !dt) return toast('กรอกครั้งที่ ปี และวัน Stock ให้ครบ', true);
+      if (!isTest && !confirm('สร้างรอบ "นับจริง" ครั้งที่ ' + no + '/' + yr + ' ?\n(รอบจริงลบไม่ได้ ปิดรอบได้อย่างเดียว)')) return;
+      const x = await supabase.rpc('sc_create_round', { p_round_no: no, p_year: yr, p_stock_date: dt, p_note: note, p_is_test: isTest });
+      if (x.error) return toast('สร้างรอบไม่สำเร็จ: ' + x.error.message, true);
+      R.form = false; R.loaded = false; toast('สร้างรอบแล้ว: ' + num(x.data.total) + ' ม้วน' + (x.data.ungrouped ? ' · ยังไม่มีกลุ่ม ' + num(x.data.ungrouped) + ' ม้วน' : ''));
+      if (x.data.ungrouped) alert('สร้างรอบแล้ว แต่มี ' + num(x.data.ungrouped) + ' ม้วนที่ยังไม่มีกลุ่ม\nไปตั้งค่าที่แท็บ 1 แล้วกด "จัดกลุ่มใหม่ตามกฎ" ที่การ์ดรอบนี้ได้');
+      draw();
+    }
+    else if (a === 'regroup') {
+      const x = await supabase.rpc('sc_regroup_round', { p_round_id: id });
+      if (x.error) return toast(x.error.message, true);
+      toast('จัดกลุ่มใหม่แล้ว · ยังไม่มีกลุ่ม ' + num(x.data.ungrouped) + ' ม้วน'); R.loaded = false; draw();
+    }
+    else if (a === 'reset') {
+      if (!confirm('รีเซ็ตผลนับทั้งหมดของรอบทดสอบนี้ ?')) return;
+      const x = await supabase.rpc('sc_reset_round', { p_round_id: id }); if (x.error) return toast(x.error.message, true);
+      toast('รีเซ็ตแล้ว'); R.loaded = false; draw();
+    }
+    else if (a === 'close') {
+      if (!confirm('ปิดรอบนี้? (ปิดแล้วแก้ผลนับไม่ได้)')) return;
+      const x = await supabase.from('sc_rounds').update({ status: 'closed' }).eq('id', id); if (x.error) return toast(x.error.message, true);
+      R.loaded = false; draw();
+    }
+    else if (a === 'del') {
+      if (!confirm('ลบรอบทดสอบนี้พร้อมผลนับทั้งหมด?')) return;
+      const x = await supabase.from('sc_rounds').delete().eq('id', id); if (x.error) return toast(x.error.message, true);
+      R.loaded = false; draw();
+    }
+  }
+
+  window.scTabBody = function () { if (window.__sc.tab === 2) R.rid = R.rid; draw(); };
+})();
