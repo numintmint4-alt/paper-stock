@@ -114,3 +114,6 @@
 .sc-psz{display:flex;flex-wrap:wrap;gap:6px 16px;max-height:34vh;overflow:auto;border:1px solid #dbe7f7;border-radius:8px;padding:10px}
 .sc-psz label{font-size:14px;display:inline-flex;gap:5px;align-items:center}.sc-psz small{opacity:.6}
 @media(max-width:1100px){#scRoot .sc-rgrid{grid-template-columns:1fr}}
+
+#scRoot .sc-lbl{border:1px solid var(--border-strong,#c3d4ea);background:var(--surface,#fff);color:#0a5cb0;border-radius:6px;font-size:12.5px;padding:1px 8px;cursor:pointer;font-family:inherit}
+.sc-sug{margin-top:6px;max-height:240px;overflow:auto}.sc-sug div{padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px}.sc-sug div:hover{background:#eaf2fc}
