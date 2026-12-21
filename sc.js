@@ -563,12 +563,12 @@ table{width:100%;border-collapse:collapse;font-size:16px;border:1px solid #666;t
 th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px;border:1px solid #666;text-align:left;font-size:16px}th{background:#e9edf4;font-weight:600}.sn{font-weight:700}
 .wm{display:inline-block;border:2px solid #c00;color:#c00;font-size:16px;padding:0 10px;border-radius:6px;margin-left:10px;vertical-align:middle}
 @media print{.bar{display:none}.page{padding:0}}</style></head><body>
-<div class="bar"><button onclick="window.print()">🖨 พิมพ์</button><span>พรีวิวใบตรวจนับ — ตั้งค่ากระดาษ A4 แนวตั้ง, ปิด "Headers and footers" ในหน้าต่างพิมพ์</span></div>
+<div class="bar"><button onclick="window.print()">🖨 พิมพ์</button><span>ใบตรวจนับ — หน้าต่างพิมพ์จะเด้งขึ้นเอง · เลือกเครื่องพิมพ์ แล้วกด Print (ถ้าไม่เด้ง กดปุ่มพิมพ์)</span></div>
 <div class="page"><div class="header-main">ตรวจนับ STOCK : ${r.is_test ? '' : ''}ครั้งที่ ${E(r.round_no)} | วันที่ ${thDate(r.stock_date)} เวลา ${time}${r.is_test ? '<span class="wm">ทดสอบ</span>' : ''}</div>
 <div class="header-sub"><div class="right-section"><div class="group-info">${E(gtxt)}${E(stxt)} : จำนวน ${list.length} ม้วน</div>
 <div class="signature"><div>ผู้ตรวจนับแผนกคลังลูกกระดาษ <span class="line"></span></div><div>ผู้ตรวจนับแผนกบัญชี <span class="line"></span></div></div></div></div>
 <div class="note">หมายเหตุ : เมื่อตรวจสอบพบม้วนกระดาษให้ทำเครื่องหมาย ✓ ในช่องพบ(✓) กรณีไม่พบให้เว้นเอาไว้</div>${secs}</div>
-<script>document.fonts&&document.fonts.ready.then(function(){});<\/script></body></html>`;
+<script>window.addEventListener('load',function(){var f=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();f.then(function(){setTimeout(function(){window.print()},500)})})<\/script></body></html>`;
   }
 
   function alertsModal() {
@@ -606,7 +606,7 @@ th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px;
 .label .main>.sign-row{font-size:9pt;border-bottom:.5pt solid #000;justify-content:flex-start;text-align:left}
 .label .main>.place-row{font-size:9pt;justify-content:flex-start;text-align:left}
 @media print{@page{size:A5 portrait;margin:0}html,body{background:#fff;width:148mm;height:210mm;overflow:hidden}.bar{display:none}.wrap{padding:0}.label-page{box-shadow:none}}
-</style></head><body><div class="bar"><button onclick="window.print()">🖨 พิมพ์</button><span>ป้ายม้วน ${E(i.sn)} — กระดาษ A5 แนวตั้ง, Margins: None, Scale 100%</span></div><div class="wrap"><div class="label-page">${ls}</div></div></body></html>`;
+</style></head><body><div class="bar"><button onclick="window.print()">🖨 พิมพ์</button><span>ป้ายม้วน ${E(i.sn)} — หน้าต่างพิมพ์จะเด้งขึ้นเอง · เลือกเครื่องพิมพ์ แล้วกด Print (ถ้าไม่เด้ง กดปุ่มพิมพ์)</span></div><div class="wrap"><div class="label-page">${ls}</div></div><script>window.addEventListener('load',function(){var f=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();f.then(function(){setTimeout(function(){window.print()},500)})})<\/script></body></html>`;
   }
   function openLabel(sn) {
     const i = R.items.find(x => String(x.sn) === String(sn)); if (!i) return toast('ไม่พบม้วน ' + sn, true);
