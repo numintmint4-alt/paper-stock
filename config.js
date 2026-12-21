@@ -35,6 +35,7 @@ window.APP_CONFIG = {
       { tab: 'supshare',       title: 'สัดส่วนรับม้วนแยกผู้ขาย',                         icon: 'chart' },
       { tab: 'daily',          title: 'บันทึกข้อมูลประจำวัน',                            icon: 'clipboard' },
       { tab: 'weekly',         title: 'รายงานประจำสัปดาห์',                              icon: 'clipboard' },
+      { tab: 'sc',             title: 'ตรวจนับ Stock ม้วนกระดาษ',                         icon: 'clipboard' },
       { tab: 'mgmt',           title: 'บริหารจัดการคลัง',                                icon: 'users' }
     ]},
     { id: 'use', title: 'การใช้ม้วนกระดาษ', icon: 'factory', img: 'img/machine.jpg', items: [
