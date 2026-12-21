@@ -180,6 +180,7 @@
       }).join('') + (list.length > 60 ? `<span class="sc-note">…และอีก ${list.length - 60} รายการ</span>` : '') + '</div></div>';
   }
 
+
   /* ---------- เหตุการณ์ ---------- */
   let drag = null;
   function applyCell(el, mode) {
@@ -405,6 +406,7 @@
       ${r.is_test ? '<span class="sc-tg test">ทดสอบ</span>' : '<span class="sc-tg real">นับจริง</span>'}<span class="sc-tg ${open ? 'full' : 'closed'}">${open ? 'เปิดนับ' : 'ปิดรอบ'}</span>
       <span class="sc-note">Stock ${thDate(r.stock_date)}</span>
       <span style="margin-left:auto;display:flex;gap:8px"><button class="sc-btn pri2" data-ract="print">พิมพ์ใบตรวจนับ</button>
+      <button class="sc-btn" data-ract="label">พิมพ์ป้ายม้วน</button>
       <button class="sc-btn" data-ract="alerts">ม้วนที่พบแต่ไม่มีใน Stock (${R.alerts.length})</button></span></div>
       <div id="scGroups"></div><div id="scFilters"></div><div id="scTable"></div>`;
     groupsDraw(); filtersDraw(); tableDraw();
@@ -453,14 +455,14 @@
     const r = curRound(), open = r && r.status === 'open', list = filtered(), pages = Math.max(1, Math.ceil(list.length / PAGE));
     if (R.page >= pages) R.page = pages - 1;
     const rows = list.slice(R.page * PAGE, R.page * PAGE + PAGE);
-    let h = `<div class="sc-tbw"><table class="sc-tb"><thead><tr><th>LOC.</th><th>สถานะ</th><th>Size</th><th>Grade</th><th>เบอร์ม้วน</th><th style="text-align:center">พบ (✓)</th><th>Dia.</th><th>Kg.</th><th>กลุ่ม</th><th>ผู้ตรวจ</th></tr></thead><tbody>`;
+    let h = `<div class="sc-tbw"><table class="sc-tb"><thead><tr><th>LOC.</th><th>สถานะ</th><th>Size</th><th>Grade</th><th>เบอร์ม้วน</th><th style="text-align:center">พบ (✓)</th><th>Dia.</th><th>Kg.</th><th>กลุ่ม</th><th>ผู้ตรวจ</th><th></th></tr></thead><tbody>`;
     rows.forEach(i => {
       const c = R.checks.get(String(i.sn)), who = c ? (R.names.get(c.checked_by) || '') : '';
       h += `<tr class="${c ? 'ok' : ''}"><td>${E(i.loc || '—')}</td><td>${E(STL[i.roll_status] || i.roll_status)}${i.customer_key ? ' · ' + E(i.customer_key) : ''}</td><td>${E(i.width)}"</td><td>${E(i.grade)}</td><td class="sn">${E(i.sn)}</td>
         <td style="text-align:center"><input type="checkbox" data-rchk="${E(i.sn)}" ${c ? 'checked' : ''} ${open ? '' : 'disabled'}></td><td>${E(i.dimeter == null ? '—' : i.dimeter)}</td><td>${E(i.kgs == null ? '—' : i.kgs)}</td>
-        <td><span class="sc-gm" style="${gStyle(i.group_no == null ? 'n' : i.group_no)}">${i.group_no == null ? '?' : i.group_no === 0 ? 'รอ' : i.group_no}</span></td><td>${E(who)}</td></tr>`;
+        <td><span class="sc-gm" style="${gStyle(i.group_no == null ? 'n' : i.group_no)}">${i.group_no == null ? '?' : i.group_no === 0 ? 'รอ' : i.group_no}</span></td><td>${E(who)}</td><td><button class="sc-lbl" data-rlabel="${E(i.sn)}" title="พิมพ์ป้ายม้วนนี้">ป้าย</button></td></tr>`;
     });
-    if (!rows.length) h += '<tr><td colspan="10" class="sc-msg">ไม่พบรายการ</td></tr>';
+    if (!rows.length) h += '<tr><td colspan="11" class="sc-msg">ไม่พบรายการ</td></tr>';
     h += `</tbody></table></div><div class="sc-pg"><span>${num(list.length)} ม้วน · พบแล้ว ${num(list.filter(i => R.checks.has(String(i.sn))).length)}</span>
       <button class="sc-btn" data-rpg="-1" ${R.page <= 0 ? 'disabled' : ''}>‹</button><span>หน้า ${R.page + 1} / ${pages}</span><button class="sc-btn" data-rpg="1" ${R.page >= pages - 1 ? 'disabled' : ''}>›</button></div>`;
     el.innerHTML = h;
@@ -586,10 +588,64 @@ th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px;
     document.body.appendChild(d); d.querySelector('#alX').onclick = () => d.remove();
   }
 
+  /* ---------- พิมพ์ป้ายม้วน (A5, 10 ดวง/แผ่น) ---------- */
+  function labelHtml(i) {
+    const grade = String(i.grade || '').trim(), w = i.width == null ? '' : String(i.width).trim();
+    const gs = grade && w ? `${grade}-${w}"` : grade || (w ? w + '"' : '');
+    const dia = i.dimeter ? 'Dia. ' + i.dimeter : 'Dia. —';
+    const grp = i.group_no == null ? '' : gLabel(i.group_no);
+    const one = idx => `<div class="label"><div class="main"><div class="roll-row"><span>${E(i.sn)}</span>${idx === 0 ? '<span class="star">***</span>' : ''}</div>
+      <div class="grade-row">${E(gs)}</div><div class="dia-row">${E(dia)}</div><div class="sign-row">ลงชื่อจนท.บัญชี:</div><div class="place-row">สถานที่พบ / กลุ่ม:</div></div>
+      <div class="side"><span>${E(grp)}</span></div></div>`;
+    let ls = ''; for (let k = 0; k < 10; k++) ls += one(k);
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ป้ายม้วน ${E(i.sn)}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#e9edf4;font-family:'Sarabun',sans-serif}
+.bar{position:sticky;top:0;background:#0a3a9e;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;font-size:15px;z-index:2}.bar button{background:#ff7a1a;color:#fff;border:0;border-radius:8px;padding:7px 20px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.wrap{display:flex;justify-content:center;padding:20px}
+.label-page{width:148mm;height:210mm;padding:4mm;background:#fff;box-shadow:0 4px 20px #00000026;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);align-content:center;color:#000;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.label{border:.75pt solid #000;margin:-.375pt;display:flex;overflow:hidden;background:#fff;width:100%;height:100%}
+.label .main{flex:1;display:grid;grid-template-rows:11fr 8.8fr 8.8fr 6.7fr 6.7fr;min-width:0;height:100%}
+.label .main>div{padding:0 1.5mm;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center}
+.label .side{width:11mm;border-left:.75pt solid #000;display:flex;align-items:center;justify-content:center;height:100%;flex-shrink:0;overflow:hidden}
+.label .side span{transform:rotate(-90deg);white-space:nowrap;font-size:15pt;font-weight:500;letter-spacing:.5px;display:inline-block}
+.label .roll-row{background:#e8e8e8;border-bottom:.75pt solid #000;font-size:17pt;font-weight:700;position:relative;padding:0 12mm}
+.label .roll-row .star{font-size:15pt;position:absolute;right:1.5mm;top:50%;transform:translateY(-50%)}
+.label .grade-row{font-size:15pt;font-weight:600;border-bottom:.5pt solid #000}
+.label .dia-row{font-size:13pt;border-bottom:.5pt solid #000}
+.label .main>.sign-row{font-size:9pt;border-bottom:.5pt solid #000;justify-content:flex-start;text-align:left}
+.label .main>.place-row{font-size:9pt;justify-content:flex-start;text-align:left}
+@media print{@page{size:A5 portrait;margin:0}html,body{background:#fff;width:148mm;height:210mm;overflow:hidden}.bar{display:none}.wrap{padding:0}.label-page{box-shadow:none}}
+</style></head><body><div class="bar"><button onclick="window.print()">🖨 พิมพ์</button><span>ป้ายม้วน ${E(i.sn)} — กระดาษ A5 แนวตั้ง, Margins: None, Scale 100%</span></div><div class="wrap"><div class="label-page">${ls}</div></div></body></html>`;
+  }
+  function openLabel(sn) {
+    const i = R.items.find(x => String(x.sn) === String(sn)); if (!i) return toast('ไม่พบม้วน ' + sn, true);
+    const w = window.open('', '_blank');
+    if (!w) return toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — กดอนุญาต pop-up แล้วลองใหม่', true);
+    w.document.open(); w.document.write(labelHtml(i)); w.document.close();
+  }
+  function labelModal() {
+    const d = document.createElement('div'); d.className = 'sc-ovl';
+    d.innerHTML = `<div class="sc-dlg"><h3>พิมพ์ป้ายม้วน (A5 · 10 ดวง)</h3><p class="sc-note">พิมพ์เบอร์ม้วนแล้วเลือกจากรายการ หรือกด Enter</p>
+      <input type="text" id="lbQ" autocomplete="off" placeholder="เบอร์ม้วน" style="width:100%;border:1px solid #c3d4ea;border-radius:8px;padding:8px 10px;font-size:15px"><div id="lbS" class="sc-sug"></div>
+      <div class="sc-dlgb"><button class="sc-btn" id="lbX">ปิด</button></div></div>`;
+    document.body.appendChild(d); const q = d.querySelector('#lbQ'), s = d.querySelector('#lbS'); q.focus();
+    const pick = sn => { d.remove(); openLabel(sn); };
+    const upd = () => {
+      const v = q.value.trim().toLowerCase(); if (v.length < 2) { s.innerHTML = ''; return; }
+      const m = R.items.filter(i => String(i.sn).toLowerCase().includes(v)).slice(0, 8);
+      s.innerHTML = m.length ? m.map(i => `<div data-pick="${E(i.sn)}"><b>${E(i.sn)}</b> · ${E(i.grade)} ${E(i.width)}" · ${E(gLabel(i.group_no))}</div>`).join('') : '<div class="sc-note">ไม่พบ</div>';
+    };
+    q.addEventListener('input', upd);
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { const v = q.value.trim().toLowerCase(); const x = R.items.find(i => String(i.sn).toLowerCase() === v) || R.items.filter(i => String(i.sn).toLowerCase().includes(v))[0]; if (x) pick(x.sn); else toast('ไม่พบเบอร์ม้วนนี้ในรอบ', true); } if (e.key === 'Escape') d.remove(); });
+    s.addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (p) pick(p.dataset.pick); });
+    d.querySelector('#lbX').onclick = () => d.remove();
+  }
+
   /* ---------- เหตุการณ์ ---------- */
   document.addEventListener('click', async e => {
     const root = document.getElementById('scRoot'); if (!root || !root.contains(e.target)) return;
     const a = e.target.closest('[data-ract]'), card = e.target.closest('[data-rround]'), g = e.target.closest('[data-rg]'), pg = e.target.closest('[data-rpg]');
+    const lb = e.target.closest('[data-rlabel]'); if (lb) { e.stopPropagation(); return openLabel(lb.dataset.rlabel); }
     if (a) { e.stopPropagation(); return act(a.dataset.ract, +a.dataset.id); }
     if (card) { go(3); return loadDetail(+card.dataset.rround); }
     if (g) { R.f.g = g.dataset.rg === 'all' ? 'all' : g.dataset.rg; R.page = 0; groupsDraw(); tableDraw(); }
@@ -615,6 +671,7 @@ th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px;
     else if (a === 'back') { go(2); R.rid = null; draw(); }
     else if (a === 'open') { go(3); loadDetail(id); }
     else if (a === 'print') printModal();
+    else if (a === 'label') labelModal();
     else if (a === 'alerts') alertsModal();
     else if (a === 'create') {
       const isTest = document.getElementById('rfType').value === 'test', no = +document.getElementById('rfNo').value, yr = +document.getElementById('rfYear').value,
