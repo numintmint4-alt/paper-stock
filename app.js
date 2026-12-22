@@ -309,8 +309,8 @@ window.ensureFreshSession = async function () {
     return !!(session && expMs > Date.now());                     // ต่ออายุไม่สำเร็จ แต่โทเคนเดิมยังไม่หมด ใช้ต่อได้
   } catch (e) { console.warn('ensureFreshSession:', e); return false; }
 };
-// ================= ล็อกอัตโนมัติ: ปิด/ทิ้งหน้าเว็บนานเกิน 10 นาที ต้องใส่รหัสใหม่ =================
-const IDLE_LIMIT_MS = 10 * 60 * 1000;
+// ================= ล็อกอัตโนมัติ: ปิด/ทิ้งหน้าเว็บนานเกิน 1 ชั่วโมง ต้องใส่รหัสใหม่ =================
+const IDLE_LIMIT_MS = 60 * 60 * 1000;
 const LAST_SEEN_KEY = 'rp_last_seen';
 function stampSeen() { try { localStorage.setItem(LAST_SEEN_KEY, String(Date.now())); } catch (e) {} }
 function seenGapMs() {
@@ -327,11 +327,11 @@ async function forceRelogin(reason) {
 // ขณะเปิดหน้าอยู่และมองเห็นอยู่ จะบันทึกเวลาล่าสุดทุก 15 วินาที (ถ้าปิดหน้า/ซ่อนแท็บ เวลาจะหยุดนับ)
 setInterval(() => { if (!document.hidden && currentUser) stampSeen(); }, 15000);
 window.addEventListener('pagehide', () => { if (currentUser) stampSeen(); });
-// กลับมาเปิดหน้าเว็บหลังพัก -> ถ้านานเกิน 10 นาที ให้ล็อกเอาท์ ไม่เช่นนั้นต่ออายุทันที
+// กลับมาเปิดหน้าเว็บหลังพัก -> ถ้านานเกิน 1 ชั่วโมง ให้ล็อกเอาท์ ไม่เช่นนั้นต่ออายุทันที
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (currentUser) stampSeen(); return; }
   if (!currentUser) return;
-  if (seenGapMs() > IDLE_LIMIT_MS) { forceRelogin('ไม่ได้ใช้งานเกิน 10 นาที กรุณาเข้าสู่ระบบใหม่'); return; }
+  if (seenGapMs() > IDLE_LIMIT_MS) { forceRelogin('ไม่ได้ใช้งานเกิน 1 ชั่วโมง กรุณาเข้าสู่ระบบใหม่'); return; }
   stampSeen(); window.ensureFreshSession();
 });
 window.addEventListener('online', () => { if (currentUser) window.ensureFreshSession(); });
@@ -340,8 +340,8 @@ window.addEventListener('online', () => { if (currentUser) window.ensureFreshSes
 async function initSession() {
   const { data: { session } } = await supabase.auth.getSession();
   if (session && seenGapMs() > IDLE_LIMIT_MS) {
-    // เปิดเครื่องเดิมหลังปิดไปนานเกิน 10 นาที -> ไม่ให้เข้าอัตโนมัติ
-    await forceRelogin('ไม่ได้ใช้งานเกิน 10 นาที กรุณาเข้าสู่ระบบใหม่');
+    // เปิดเครื่องเดิมหลังปิดไปนานเกิน 1 ชั่วโมง -> ไม่ให้เข้าอัตโนมัติ
+    await forceRelogin('ไม่ได้ใช้งานเกิน 1 ชั่วโมง กรุณาเข้าสู่ระบบใหม่');
     return;
   }
   if (session) {
