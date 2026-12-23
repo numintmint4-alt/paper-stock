@@ -8,10 +8,12 @@
   const SIZES = []; for (let s = 36; s <= 98; s += 2) SIZES.push(s);
   const COL = { 1:'#4f7fd6', 2:'#3aa3c4', 3:'#3f9f6b', 4:'#a3bd45', 5:'#e2b842', 6:'#e5883e', 7:'#d35f5f', 8:'#d67ea6', 9:'#8b72c6' };
   const DARK = { 4:1, 5:1 };
-  const GROUPS = [1,2,3,4,5,6,7,8,9];
+  for (let g = 10; g <= 99; g++) COL[g] = COL[(g - 1) % 9 + 1];
+  for (let g = 10; g <= 99; g++) if (DARK[(g - 1) % 9 + 1]) DARK[g] = 1;
+  const BASE_GROUPS = [1,2,3,4,5,6,7,8,9];
   const ST = { full: 'ม้วนเต็ม', scrap: 'ม้วนเศษ' };
   const S = { loaded:false, loading:false, rules:[], orig:new Map(), map:new Map(), combos:[], stockDate:null, waiting:0,
-              grp:1, tab:1, dirty:false, custExtra:new Set(), sum:[],
+              grp:1, tab:1, dirty:false, custExtra:new Set(), sum:[], added:new Set(), unF:'all',
               f:{ st:new Set(['full']), cu:new Set(['']), gr:new Set(), sz:new Set(), move:false, q:'' } };
 
   const root = () => document.getElementById('scRoot');
@@ -21,6 +23,32 @@
   const gstyle = g => `background:${COL[g]};color:${gtxt(g)}`;
   const num = n => Number(n || 0).toLocaleString();
   const ckName = c => c === '' ? 'ทั่วไป' : c;
+  // รายชื่อกลุ่ม = กลุ่มที่มีรายการอยู่ + กลุ่มที่เพิ่งกด "เพิ่มกลุ่ม" (ถ้ายังไม่เคยตั้งค่าเลย ใช้ 1–9)
+  function groups() {
+    const s = new Set(S.added);
+    S.map.forEach(g => { if (g > 0) s.add(g); });
+    if (!S.rules.length && !S.map.size && !S.added.size) BASE_GROUPS.forEach(g => s.add(g));
+    return [...s].sort((a, b) => a - b);
+  }
+  function pending() {
+    let up = 0, del = 0;
+    S.map.forEach((g, k) => { const o = S.orig.get(k); if (!o || o.g !== g) up++; });
+    S.orig.forEach((o, k) => { if (!S.map.has(k)) del++; });
+    return { up, del, n: up + del };
+  }
+  // หน้าต่างถาม (ใช้ซ้ำ: เตือนก่อนออก / ยืนยันลบกลุ่ม)
+  function dlg(o) {
+    return new Promise(res => {
+      const old = document.getElementById('scDlg'); if (old) old.remove();
+      const d = document.createElement('div'); d.id = 'scDlg';
+      d.innerHTML = `<div class="scd-m ${o.danger ? 'dg' : ''}"><div class="scd-t">${o.title}</div><div class="scd-b">${o.body}</div>${o.note ? `<div class="scd-n">${o.note}</div>` : ''}<div class="scd-f">${o.buttons.map((b, i) => `<button class="scd-btn ${b.cls || ''}" data-i="${i}">${b.t}</button>`).join('')}</div></div>`;
+      document.body.appendChild(d);
+      const done = v => { d.remove(); document.removeEventListener('keydown', kd, true); res(v); };
+      const kd = e => { if (e.key === 'Escape') done(null); };
+      document.addEventListener('keydown', kd, true);
+      d.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) done(o.buttons[+b.dataset.i].v); else if (e.target === d) done(null); });
+    });
+  }
   function toast(msg, bad) {
     let t = document.getElementById('scToast');
     if (!t) { t = document.createElement('div'); t.id = 'scToast'; document.body.appendChild(t); }
@@ -85,7 +113,7 @@
     return out;
   }
   function stats() {
-    const per = {}; GROUPS.forEach(g => per[g] = 0); let none = 0; const un = [];
+    const per = {}; groups().forEach(g => per[g] = 0); let none = 0; const un = [];
     S.combos.forEach(c => { const g = S.map.get(keyOf(c.st, c.ck, c.grade, c.width)); if (g) per[g] = (per[g] || 0) + c.n; else { none += c.n; un.push(c); } });
     return { per, none, un };
   }
@@ -133,19 +161,26 @@
     const el = root(); if (!el) return;
     const ed = editable(), stt = stats();
     const tabs = ['1 ตั้งค่ากลุ่มม้วน', '2 รอบตรวจนับ', '3 ตรวจนับ', '4 สรุปผล / รายงาน'];
-    let h = '<div class="sc-tabs">' + tabs.map((t, i) => `<b class="${S.tab === i + 1 ? 'on' : ''}" data-sctab="${i + 1}">${t}</b>`).join('') + '</div>';
+    const pd = pending(); S.dirty = pd.n > 0;
+    let h = '<div class="sc-tabs">' + tabs.map((t, i) => `<b class="${S.tab === i + 1 ? 'on' : ''}" data-sctab="${i + 1}">${t}</b>`).join('') +
+      (ed ? `<span class="sc-sv">${S.dirty ? `<span class="sc-st"><i></i>มีการแก้ไขที่ยังไม่บันทึก (${num(pd.n)} รายการ)</span>` : '<span class="sc-st ok">ไม่มีการแก้ไขค้าง</span>'}<button class="sc-btn" data-scact="reset" ${S.dirty ? '' : 'disabled'}>ยกเลิกการแก้ไข</button><button class="sc-btn pri" data-scact="save" ${S.dirty ? '' : 'disabled'}>บันทึก</button></span>` : '') + '</div>';
     if (S.tab === 2 || S.tab === 3) { el.innerHTML = h + '<div id="scBody"></div>'; if (window.scTabBody) window.scTabBody(); return; }
     if (S.tab !== 1) { el.innerHTML = h + '<div class="sc-msg">ส่วนนี้จะทำในขั้นถัดไป</div>'; return; }
-    if (S.dirty) h += '<div class="sc-save"><span>มีการแก้ไขที่ยังไม่บันทึก</span><button class="sc-btn pri" data-scact="save">บันทึก</button><button class="sc-btn" data-scact="reset">ยกเลิกการแก้ไข</button></div>';
     if (!ed) h += '<div class="sc-ro">ดูได้อย่างเดียว (เฉพาะ admin แก้ไขได้)</div>';
     h += '<div class="scm-grid">';
     // ซ้าย: เลือกกลุ่ม
-    h += '<div class="scm-card scm-rail"><h3>เลือกกลุ่ม</h3>' + GROUPS.map(g =>
+    const GL = groups(), nextG = Math.min(99, (GL.length ? Math.max(...GL) : 0) + 1);
+    if (S.grp !== 'n' && !GL.includes(S.grp)) S.grp = GL[0] || 'n';
+    h += '<div class="scm-card scm-rail"><h3>เลือกกลุ่ม</h3>' + GL.map(g =>
       `<div class="scm-gl ${g === S.grp ? 'sel' : ''}" data-scact="grp" data-g="${g}" style="${gstyle(g)};--gc:${COL[g]}">กลุ่ม ${g}<small>${num(stt.per[g])} ม้วน</small></div>`).join('') +
-      `<div class="sc-note" style="margin-top:8px;line-height:1.6">รอกรอ ${num(S.waiting)} ม้วน = อัตโนมัติ<br>ข้อมูล Stock วันที่ ${esc(S.stockDate || '-')}<br>ยังไม่มีกลุ่ม <b style="color:#d45f00">${num(stt.none)}</b> ม้วน</div></div>`;
+      `<div class="scm-gl scm-un ${S.grp === 'n' ? 'sel' : ''}" data-scact="grp" data-g="n" style="--gc:#ff7a1a">ยังไม่มีกลุ่ม<small><b>${num(stt.none)}</b> ม้วน</small></div>` +
+      (ed && GL.length < 99 ? `<div class="scm-gadd" data-scact="gadd" data-g="${nextG}">+ เพิ่มกลุ่ม ${nextG}</div>` : '') +
+      `<div class="sc-note" style="margin-top:8px;line-height:1.6">รอกรอ ${num(S.waiting)} ม้วน = อัตโนมัติ<br>ข้อมูล Stock วันที่ ${esc(S.stockDate || '-')}</div></div>`;
     // กลาง: ฟอร์ม
+    if (S.grp === 'n') { h += unGroupedHtml(ed, stt, GL); }
+    else {
     h += '<div class="scm-card scm-main">';
-    h += `<div class="scm-head"><span class="scm-gb" style="${gstyle(S.grp)}">กลุ่ม ${S.grp}</span><h3>${ed ? 'เพิ่มรายการเข้ากลุ่มนี้' : 'รายการในกลุ่มนี้'}</h3></div>`;
+    h += `<div class="scm-head"><span class="scm-gb" style="${gstyle(S.grp)}">กลุ่ม ${S.grp}</span><h3>${ed ? 'เพิ่มรายการเข้ากลุ่มนี้' : 'รายการในกลุ่มนี้'}</h3>${ed ? `<span class="scm-del" data-scact="gdel" data-g="${S.grp}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>ลบกลุ่ม ${S.grp}</span>` : ''}</div>`;
     if (ed) h += formHtml();
     else h += '<div class="sc-note" style="margin-top:12px">ดูรายการที่อยู่ในกลุ่มนี้ได้ที่ด้านขวา</div>';
     h += '</div>';
@@ -154,11 +189,57 @@
     h += `<div class="scm-card scm-sum"><div class="scm-sumh"><h3>ตอนนี้ กลุ่ม ${S.grp} มี</h3><b style="color:${COL[S.grp]}">${num(stt.per[S.grp])} ม้วน</b></div>` +
       (S.sum.length ? S.sum.map((r, i) => `<div class="scm-rl" ${ed ? `data-scact="loadrow" data-i="${i}" title="คลิกเพื่อโหลดขึ้นไปแก้ไข"` : ''}><b>${ST[r.st]} · ${r.ck === '' ? 'ลูกค้าทั่วไป' : esc(r.ck)}</b>${ed ? `<span class="x" data-scact="rmrow" data-i="${i}">ลบ</span>` : ''}<br>${r.grades.map(esc).join(', ')}<br><span class="sc-note">${rangeText(r.sizes)}</span></div>`).join('')
         : '<div class="sc-note" style="margin-top:12px">ยังไม่มีรายการในกลุ่มนี้</div>') + '</div>';
+    }
     h += '</div>';
     // เก็บ focus ช่องค้นหา
     const act = document.activeElement, keep = act && act.id === 'scQ' ? act.selectionStart : null;
     el.innerHTML = h;
     if (keep != null) { const q = document.getElementById('scQ'); if (q) { q.focus(); q.setSelectionRange(keep, keep); } }
+  }
+
+  /* ---------- โหมด "ยังไม่มีกลุ่ม": แสดงรายการค้าง + แนะนำกลุ่ม ---------- */
+  function unRows() {
+    const m = new Map();
+    S.combos.forEach(c => {
+      if (S.map.get(keyOf(c.st, c.ck, c.grade, c.width)) != null) return;
+      if (S.unF !== 'all' && c.st !== S.unF) return;
+      const k = c.st + '|' + c.ck + '|' + c.grade;
+      if (!m.has(k)) m.set(k, { st: c.st, ck: c.ck, grade: c.grade, sizes: [], n: 0 });
+      const r = m.get(k); r.sizes.push(c.width); r.n += c.n;
+    });
+    const rows = [...m.values()].sort((a, b) => b.n - a.n || a.grade.localeCompare(b.grade));
+    // แนะนำกลุ่ม: 1) เกรด+ลูกค้า+สถานะเดียวกัน ขนาดอื่น 2) เกรดเดียวกัน (ลูกค้า/สถานะอื่น) 3) กลุ่มที่ม้วนน้อยสุด
+    const per = {}; groups().forEach(g => per[g] = 0);
+    S.combos.forEach(c => { const g = S.map.get(keyOf(c.st, c.ck, c.grade, c.width)); if (g > 0) per[g] = (per[g] || 0) + c.n; });
+    rows.forEach(r => {
+      const tally = (match) => { const t = {}; S.map.forEach((g, k) => { if (!(g > 0)) return; const p = k.split('|'); if (match(p)) t[g] = (t[g] || 0) + 1; }); return Object.keys(t).map(Number).sort((a, b) => t[b] - t[a] || a - b)[0]; };
+      let g = tally(p => p[0] === r.st && p[1] === r.ck && p[2] === r.grade);
+      if (g != null) { r.sg = g; r.why = r.grade + ' ขนาดอื่นอยู่กลุ่ม ' + g; return; }
+      g = tally(p => p[2] === r.grade);
+      if (g != null) { r.sg = g; r.why = r.grade + ' (สถานะ/ลูกค้าอื่น) อยู่กลุ่ม ' + g; return; }
+      const lg = Object.keys(per).map(Number).sort((a, b) => per[a] - per[b] || a - b)[0];
+      r.sg = lg; per[lg] += r.n; r.why = 'ไม่เคยมีเกรดนี้ → กลุ่มที่ม้วนน้อยสุด';
+    });
+    return rows;
+  }
+  function assignRow(r, g) { r.sizes.forEach(w => S.map.set(keyOf(r.st, r.ck, r.grade, w), g)); }
+  function unGroupedHtml(ed, stt, GL) {
+    const rows = unRows(), tot = rows.reduce((a, r) => a + r.n, 0);
+    S._unRows = rows;
+    const filt = `<div class="scm-uf">${[['all', 'ทั้งหมด'], ['full', 'ม้วนเต็ม'], ['scrap', 'ม้วนเศษ']].map(([v, t]) => `<i class="${S.unF === v ? 'on' : ''}" data-scact="unf" data-v="${v}">${t}</i>`).join('')}</div>`;
+    let h = `<div class="scm-card scm-main"><div class="scm-head"><span class="scm-gb" style="background:#ff7a1a;color:#fff">ยังไม่มีกลุ่ม</span><h3>รายการที่ควรจัดเข้ากลุ่ม</h3>` +
+      (ed && rows.length ? `<button class="scm-all" data-scact="unall">ใช้ตามที่แนะนำทั้งหมด</button>` : '') + '</div>';
+    if (!rows.length) h += '<div class="sc-note" style="margin:16px 0">ไม่มีรายการที่ยังไม่มีกลุ่ม ✓</div>';
+    else {
+      h += '<table class="scm-ut"><thead><tr><th>รายการ</th><th>ม้วน</th><th>แนะนำ</th>' + (ed ? '<th>เลือกกลุ่ม</th>' : '') + '</tr></thead><tbody>' + rows.map((r, i) =>
+        `<tr><td><b>${ST[r.st]} · ${r.ck === '' ? 'ทั่วไป' : esc(r.ck)} · ${esc(r.grade)}</b><div class="sc-note">${rangeText(r.sizes)}</div></td><td><b>${num(r.n)}</b></td>` +
+        `<td><span class="scm-sg" style="${gstyle(r.sg)}">${r.sg}</span><div class="sc-note">${esc(r.why)}</div></td>` +
+        (ed ? `<td>${GL.map(g => `<span class="scm-ch ${g === r.sg ? 's' : ''}" style="${gstyle(g)}" data-scact="unpick" data-i="${i}" data-g="${g}" title="จัดเข้ากลุ่ม ${g}">${g}</span>`).join('')}</td>` : '') + '</tr>').join('') + '</tbody></table>';
+    }
+    h += '<div class="sc-note" style="margin-top:10px">เลือกกลุ่มแล้วยังไม่บันทึกจนกว่าจะกดปุ่ม "บันทึก" ด้านบน</div></div>';
+    h += `<div class="scm-card scm-sum"><div class="scm-sumh"><h3>ยังไม่มีกลุ่ม</h3><b style="color:#d45f00">${num(tot)} ม้วน</b></div>${filt}` +
+      (rows.length ? rows.map(r => `<div class="scm-rl" style="cursor:default"><b>${ST[r.st]} · ${r.ck === '' ? 'ลูกค้าทั่วไป' : esc(r.ck)}</b><span class="scm-rn">${num(r.n)} ม้วน</span><br>${esc(r.grade)}<br><span class="sc-note">${rangeText(r.sizes)}</span></div>`).join('') : '<div class="sc-note" style="margin-top:12px">ไม่มีรายการ</div>') + '</div>';
+    return h;
   }
 
   function formHtml() {
@@ -198,7 +279,7 @@
   document.addEventListener('click', e => {
     const r = root(); if (!r || !r.contains(e.target)) return;
     const t = e.target.closest('[data-sctab],[data-scact]'); if (!t) return;
-    if (t.dataset.sctab) { S.tab = +t.dataset.sctab; render(); return; }
+    if (t.dataset.sctab) { const nt = +t.dataset.sctab; if (nt === S.tab) return; guardLeave().then(ok => { if (ok) { S.tab = nt; render(); } }); return; }
     act(t.dataset.scact, t.dataset, e);
   });
   document.addEventListener('change', e => {
@@ -210,7 +291,8 @@
 
   function act(a, d, ev) {
     const ed = editable(), f = S.f;
-    if (a === 'grp') { S.grp = +d.g; render(); return; }
+    if (a === 'grp') { S.grp = d.g === 'n' ? 'n' : +d.g; render(); return; }
+    if (a === 'unf') { S.unF = d.v; render(); return; }
     if (!ed) return;
     if (a === 'tst') { f.st.has(d.v) ? f.st.delete(d.v) : f.st.add(d.v); f.gr = new Set([...f.gr].filter(g => allGrades().includes(g))); render(); }
     else if (a === 'tcu') { f.cu.has(d.v) ? f.cu.delete(d.v) : f.cu.add(d.v); f.gr = new Set([...f.gr].filter(g => allGrades().includes(g))); render(); }
@@ -239,23 +321,60 @@
       r.grades.forEach(g => r.sizes.forEach(w => S.map.delete(keyOf(r.st, r.ck, g, w)))); S.dirty = true; render();
     }
     else if (a === 'loadrow') { const r = S.sum[+d.i]; if (!r) return; f.st = new Set([r.st]); f.cu = new Set([r.ck]); f.gr = new Set(r.grades); f.sz = new Set(r.sizes); f.q = ''; render(); }
-    else if (a === 'reset') { if (confirm('ยกเลิกการแก้ไขทั้งหมด?')) load(); }
+    else if (a === 'gadd') { const g = +d.g; S.added.add(g); S.grp = g; toast('เพิ่มกลุ่ม ' + g + ' แล้ว — กลุ่มจะถูกเก็บเมื่อมีรายการและกด "บันทึก"'); render(); }
+    else if (a === 'gdel') { delGroup(+d.g); }
+    else if (a === 'unpick') { const r = S._unRows && S._unRows[+d.i]; if (!r) return; assignRow(r, +d.g); toast('จัด ' + r.grade + ' เข้ากลุ่ม ' + d.g + ' แล้ว — อย่าลืมกด "บันทึก"'); render(); }
+    else if (a === 'unall') { const rs = S._unRows || []; rs.forEach(r => assignRow(r, r.sg)); toast('จัดตามที่แนะนำ ' + rs.length + ' รายการ — อย่าลืมกด "บันทึก"'); render(); }
+    else if (a === 'reset') { dlg({ title: 'ยกเลิกการแก้ไขทั้งหมด ?', body: 'การแก้ไขที่ยังไม่บันทึกจะหายไป', buttons: [{ t: 'ไม่ยกเลิก', v: false }, { t: 'ยกเลิกการแก้ไข', cls: 'pri', v: true }] }).then(v => { if (v) { S.added.clear(); load(); } }); }
     else if (a === 'save') save();
   }
 
+  async function delGroup(g) {
+    let items = 0, rolls = 0;
+    S.map.forEach((v, k) => { if (v === g) items++; });
+    S.combos.forEach(c => { if (S.map.get(keyOf(c.st, c.ck, c.grade, c.width)) === g) rolls += c.n; });
+    const v = await dlg({ danger: true, title: `ลบกลุ่ม ${g} ?`,
+      body: items ? `กลุ่มนี้มี <b>${num(rolls)} ม้วน</b> (${num(items)} รายการ) รายการเหล่านี้จะ <b>ไม่ถูกลบ</b> แต่จะกลับไปอยู่ "ยังไม่มีกลุ่ม" เพื่อจัดใหม่` : 'กลุ่มนี้ยังว่างอยู่',
+      note: 'เลขกลุ่มอื่นไม่ถูกเปลี่ยน (เช่น กลุ่ม 10 ยังเป็นกลุ่ม 10) · รอบตรวจนับที่สร้างไปแล้วไม่กระทบ · ต้องกด "บันทึก" ถึงจะมีผลจริง',
+      buttons: [{ t: 'ยกเลิก', v: false }, { t: 'ลบกลุ่ม ' + g, cls: 'red', v: true }] });
+    if (!v) return;
+    [...S.map.keys()].forEach(k => { if (S.map.get(k) === g) S.map.delete(k); });
+    S.added.delete(g); S.grp = 'n'; render();
+  }
+
   /* ---------- บันทึก ---------- */
-  async function save() {
+  async function save(silent) {
     const up = [], del = [];
     S.map.forEach((g, k) => { const o = S.orig.get(k); if (!o || o.g !== g) { const [st, ck, gr, w] = k.split('|'); up.push({ roll_status: st, customer_key: ck, grade: gr, width: Number(w), group_no: g, updated_by: currentUser ? currentUser.id : null, updated_at: new Date().toISOString() }); } });
     S.orig.forEach((o, k) => { if (!S.map.has(k)) del.push(o.id); });
-    if (!up.length && !del.length) { S.dirty = false; render(); return; }
-    if (!confirm(`บันทึก: เพิ่ม/แก้ ${up.length} รายการ, ลบ ${del.length} รายการ ?`)) return;
+    if (!up.length && !del.length) { S.dirty = false; render(); return true; }
+    if (!silent && !confirm(`บันทึก: เพิ่ม/แก้ ${up.length} รายการ, ลบ ${del.length} รายการ ?`)) return false;
     try {
       for (let i = 0; i < del.length; i += 200) { const r = await supabase.from('sc_group_rules').delete().in('id', del.slice(i, i + 200)); if (r.error) throw r.error; }
       for (let i = 0; i < up.length; i += 500) { const r = await supabase.from('sc_group_rules').upsert(up.slice(i, i + 500), { onConflict: 'roll_status,customer_key,grade,width' }); if (r.error) throw r.error; }
-    } catch (e) { console.error(e); alert('บันทึกไม่สำเร็จ: ' + (e.message || e)); return; }
-    toast('บันทึกแล้ว'); await load();
+    } catch (e) { console.error(e); alert('บันทึกไม่สำเร็จ: ' + (e.message || e)); return false; }
+    toast('บันทึกแล้ว'); S.added.clear(); await load(); return true;
   }
+
+  /* ---------- เตือนก่อนออกเมื่อมีการแก้ไขที่ยังไม่บันทึก ---------- */
+  async function guardLeave() {
+    if (!editable() || pending().n === 0) return true;
+    const n = pending().n;
+    const v = await dlg({ title: 'มีการแก้ไขที่ยังไม่ได้บันทึก', body: `ออกจากหน้านี้ตอนนี้ การแก้ไข ${num(n)} รายการจะหายไป`,
+      buttons: [{ t: 'ออกโดยไม่บันทึก', v: 'discard' }, { t: 'อยู่ต่อ', v: false }, { t: 'บันทึกแล้วออก', cls: 'pri', v: 'save' }] });
+    if (v === 'save') return await save(true);
+    if (v === 'discard') { S.map = new Map([...S.orig].map(([k, o]) => [k, o.g])); S.added.clear(); S.dirty = false; return true; }
+    return false;
+  }
+  let bypass = false;
+  document.addEventListener('click', e => {
+    if (bypass) return;
+    const b = e.target.closest && e.target.closest('.nav button[data-tab], .sb-item[data-tab]'); if (!b) return;
+    const r = root(); if (!r || r.offsetParent === null || b.dataset.tab === 'sc' || !editable() || pending().n === 0) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    guardLeave().then(ok => { if (ok) { bypass = true; try { b.click(); } finally { bypass = false; } } });
+  }, true);
+  window.addEventListener('beforeunload', e => { if (editable() && pending().n > 0) { e.preventDefault(); e.returnValue = ''; } });
 
   window.initScTab = function () { if (!S.loaded) load(); else render(); };
   window.__sc = S; window.__scRender = render;
