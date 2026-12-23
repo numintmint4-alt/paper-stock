@@ -1481,6 +1481,10 @@ table tbody tr:hover > td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
 .ui-table tr.ui-diff td { border-bottom: 2px solid var(--border); font-weight: 600; }
 .ui-table tr.ui-total td { font-weight: 800; }
 .ui-table .ui-neg { color: var(--red-dark, #b91c1c); }
+/* รายงานการเบิกใช้: แถวเตี้ยลง */
+html body #tab-usage-issue .ui-table th,
+html body #tab-usage-issue .ui-table td { padding: 5px 12px !important; height: auto !important; line-height: 1.25 !important; }
+html body #tab-usage-issue .ui-table th { padding-top: 6px !important; padding-bottom: 6px !important; }
 .ui-pct { font-size: 11px; opacity: .7; margin-left: 6px; }
 .ui-import { margin-top: 18px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
 .ui-import > summary { cursor: pointer; font-weight: 700; }
