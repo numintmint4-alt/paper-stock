@@ -999,6 +999,10 @@ async function renderLatestBatch() {
   el.innerHTML = html;
 }
 
+// ข้อมูล "เบิกใช้" ใน usage_records_raw = แถวที่ไม่มี sbjob_no · ส่วน "ผลผลิต" (นำเข้าจากหน้ารายงานการใช้ม้วนตามผลผลิต) มี sbjob_no
+// จึงแยกสองชนิดออกจากกัน: ตรวจซ้ำ/ลบ/Export ของเบิกใช้ ต้องไม่แตะข้อมูลผลผลิตของวันเดียวกัน
+const onlyIssueRows = q => q.or('sbjob_no.is.null,sbjob_no.eq.');
+
 // ================= IMPORT USAGE =================
 function importUsage(ev) {
   const f = ev.target.files[0]; if (!f) return;
@@ -1058,7 +1062,7 @@ function importUsage(ev) {
         showProgress('usageProgress', 0, fileDates.length, 'กำลังตรวจสอบวันที่ที่มีข้อมูลแล้ว...');
         const dup = [];
         for (const d of fileDates) {
-          const { count, error: ce } = await supabase.from('usage_records_raw').select('id', { count: 'exact', head: true }).eq('usage_date', d);
+          const { count, error: ce } = await onlyIssueRows(supabase.from('usage_records_raw').select('id', { count: 'exact', head: true }).eq('usage_date', d));
           if (ce) { hideProgress('usageProgress'); showMsg('importUsageMsg', `❌ ตรวจสอบวันที่ซ้ำไม่สำเร็จ ยังไม่ได้นำเข้าอะไร<br><b>Error:</b> ${ce.message}`, 'err'); return; }
           if (count > 0) dup.push({ d, count });
         }
@@ -1201,7 +1205,7 @@ function dayRange() {
 async function exportDayBeforeDelete() {
   const r = dayRange(); if (!r) return;
   $('deleteDayMsg').innerHTML = '<div class="msg info">กำลังดึงข้อมูล...</div>';
-  const rows = await fetchAllRows(() => supabase.from('usage_records_raw').select('*').gte('usage_date', r.f).lte('usage_date', r.t));
+  const rows = await fetchAllRows(() => onlyIssueRows(supabase.from('usage_records_raw').select('*').gte('usage_date', r.f).lte('usage_date', r.t)));
   if (!rows.length) { $('deleteDayMsg').innerHTML = '<div class="msg err">ไม่พบข้อมูลในช่วงวันที่นี้</div>'; return; }
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'RawData');
@@ -1212,16 +1216,16 @@ async function confirmDeleteDay() {
   const r = dayRange(); if (!r) return;
   const msg = $('deleteDayMsg');
   msg.innerHTML = '<div class="msg info">กำลังตรวจนับ...</div>';
-  const cnt = async tb => { const { count, error } = await supabase.from(tb).select('id', { count: 'exact', head: true }).gte('usage_date', r.f).lte('usage_date', r.t); if (error) throw error; return count || 0; };
+  const cnt = async tb => { let q = supabase.from(tb).select('id', { count: 'exact', head: true }).gte('usage_date', r.f).lte('usage_date', r.t); if (tb === 'usage_records_raw') q = onlyIssueRows(q); const { count, error } = await q; if (error) throw error; return count || 0; };
   try {
     const nRaw = await cnt('usage_records_raw'), nMain = await cnt('usage_records');
     if (!nRaw && !nMain) { msg.innerHTML = '<div class="msg err">ไม่พบข้อมูลในช่วงวันที่นี้</div>'; return; }
     const th = d => d.split('-').reverse().map((x, i) => i === 2 ? (+x + 543) : x).join('/');
     const lbl = r.f === r.t ? th(r.f) : `${th(r.f)} ถึง ${th(r.t)}`;
-    if (!confirm(`⚠️ ยืนยันลบข้อมูลวันที่ ${lbl}?\n\nusage_records_raw: ${nRaw} แถว\nusage_records: ${nMain} แถว\n\nไม่สามารถกู้คืนได้`)) { msg.innerHTML = ''; return; }
+    if (!confirm(`⚠️ ยืนยันลบข้อมูลเบิกใช้วันที่ ${lbl}?\n(ไม่ลบข้อมูลผลผลิต)\n\nusage_records_raw: ${nRaw} แถว\nusage_records: ${nMain} แถว\n\nไม่สามารถกู้คืนได้`)) { msg.innerHTML = ''; return; }
     msg.innerHTML = '<div class="msg info">กำลังลบ...</div>';
     // ลบ raw ก่อน แล้วตรวจว่าลบได้จริง (ถ้าสิทธิ์ไม่พอ จะหยุดก่อนแตะตารางหลัก)
-    const d1 = await supabase.from('usage_records_raw').delete().gte('usage_date', r.f).lte('usage_date', r.t);
+    const d1 = await onlyIssueRows(supabase.from('usage_records_raw').delete().gte('usage_date', r.f).lte('usage_date', r.t));
     if (d1.error) throw d1.error;
     const left = await cnt('usage_records_raw');
     if (left > 0) { msg.innerHTML = `<div class="msg err">ลบ usage_records_raw ไม่ครบ (เหลือ ${left} แถว) อาจไม่มีสิทธิ์ลบ — ยังไม่ได้แตะ usage_records</div>`; return; }
