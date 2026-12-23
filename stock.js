@@ -729,47 +729,51 @@ function saveStockPDF() {
   const root = document.createElement('div');
   root.id = 'spdfSelRoot';
   root.innerHTML = `<style>
-    #spdfSelRoot{position:fixed;inset:0;z-index:99999;background:rgba(3,10,28,.72);display:flex;align-items:center;justify-content:center;font-family:'Noto Sans Thai','Segoe UI',sans-serif}
-    #spdfSelRoot .m{width:520px;max-width:94vw;position:relative;color:#e8f1ff;background:linear-gradient(160deg,#0a1b3d,#071330);border:1px solid #1d4b9a;border-radius:6px}
-    #spdfSelRoot .m:before,#spdfSelRoot .m:after{content:"";position:absolute;width:16px;height:16px;border:2px solid #ff8a2a}
+    #spdfSelRoot{position:fixed;inset:0;z-index:99999;background:rgba(15,30,60,.45);display:flex;align-items:center;justify-content:center;font-family:'Noto Sans Thai','Segoe UI',sans-serif}
+    #spdfSelRoot button{all:unset;box-sizing:border-box;cursor:pointer;font-family:inherit}
+    #spdfSelRoot .m{width:520px;max-width:94vw;position:relative;color:#12284d;background:#fff;border:1px solid #c5d3ea;border-radius:6px}
+    #spdfSelRoot .m:before,#spdfSelRoot .m:after{content:"";position:absolute;width:16px;height:16px;border:2px solid #ff7a1a}
     #spdfSelRoot .m:before{left:-2px;top:-2px;border-right:0;border-bottom:0}
     #spdfSelRoot .m:after{right:-2px;bottom:-2px;border-left:0;border-top:0}
-    #spdfSelRoot .h{padding:16px 22px 12px;border-bottom:1px solid #16376f;display:flex;align-items:center;gap:12px}
+    #spdfSelRoot .h{padding:16px 22px 12px;border-bottom:1px solid #e1e9f6;display:flex;align-items:center;gap:12px}
     #spdfSelRoot .t{font-weight:700;font-size:17px}
-    #spdfSelRoot .s{font-size:11px;color:#6f8fc4;letter-spacing:1.5px;margin-top:2px}
-    #spdfSelRoot .x{margin-left:auto;color:#6f8fc4;cursor:pointer;background:none;border:0;font-size:18px}
+    #spdfSelRoot .s{font-size:11px;color:#7a8cab;letter-spacing:1.5px;margin-top:2px}
+    #spdfSelRoot .x{margin-left:auto;color:#7a8cab;font-size:18px;padding:2px 6px}
+    #spdfSelRoot .x:hover{color:#12284d}
     #spdfSelRoot .b{padding:18px 22px}
-    #spdfSelRoot .lb{font-size:11px;letter-spacing:2px;color:#ff8a2a;margin-bottom:10px;font-weight:700}
-    #spdfSelRoot .pre{display:flex;border:1px solid #1d4b9a;border-radius:4px;overflow:hidden;margin-bottom:18px}
-    #spdfSelRoot .pre button{flex:1;padding:8px 0;font-size:13px;color:#8fb0e6;background:none;border:0;border-right:1px solid #1d4b9a;cursor:pointer;font-family:inherit}
+    #spdfSelRoot .lb{font-size:11px;letter-spacing:2px;color:#e8681a;margin-bottom:10px;font-weight:700}
+    #spdfSelRoot .pre{display:flex;border:1px solid #c5d3ea;border-radius:4px;overflow:hidden;margin-bottom:18px}
+    #spdfSelRoot .pre button{flex:1;text-align:center;padding:8px 0;font-size:13px;color:#4a638f;border-right:1px solid #c5d3ea}
     #spdfSelRoot .pre button:last-child{border-right:0}
     #spdfSelRoot .pre button.on{background:#1677ff;color:#fff;font-weight:700}
     #spdfSelRoot .tl{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-    #spdfSelRoot .tile{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#0d2552;border-left:3px solid #2a4a85;border-radius:3px;cursor:pointer;user-select:none}
-    #spdfSelRoot .tile.on{background:#0f3070;border-left-color:#ff8a2a}
-    #spdfSelRoot .tile .ic{color:#5b78ad;display:flex}#spdfSelRoot .tile.on .ic{color:#ff8a2a}
+    #spdfSelRoot .tile{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#f1f5fc;border-left:3px solid #c5d3ea;border-radius:3px;cursor:pointer;user-select:none}
+    #spdfSelRoot .tile.on{background:#e8f0ff;border-left-color:#ff7a1a}
+    #spdfSelRoot .tile .ic{color:#9fb0cc;display:flex}#spdfSelRoot .tile.on .ic{color:#ff7a1a}
     #spdfSelRoot .tile .n{font-size:15px;font-weight:700}
-    #spdfSelRoot .tile .d{font-size:11.5px;color:#7f9bcb}
-    #spdfSelRoot .tile .c{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;color:#4f6a9a}
-    #spdfSelRoot .tile.on .c{color:#5fd0ff}
-    #spdfSelRoot .tile .c small{display:block;font-size:10px;letter-spacing:1.5px;color:#6f8fc4;font-weight:400}
-    #spdfSelRoot .ck{width:20px;height:20px;border:1.5px solid #3b5f9f;border-radius:3px;display:flex;align-items:center;justify-content:center;flex:none}
-    #spdfSelRoot .tile.on .ck{background:#ff8a2a;border-color:#ff8a2a}
+    #spdfSelRoot .tile .d{font-size:11.5px;color:#6b7e9e}
+    #spdfSelRoot .tile .c{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;color:#9fb0cc}
+    #spdfSelRoot .tile.on .c{color:#0b4fc4}
+    #spdfSelRoot .tile .c small{display:block;font-size:10px;letter-spacing:1.5px;color:#7a8cab;font-weight:400}
+    #spdfSelRoot .ck{width:20px;height:20px;border:1.5px solid #9fb0cc;border-radius:3px;display:flex;align-items:center;justify-content:center;flex:none;background:#fff}
+    #spdfSelRoot .tile.on .ck{background:#ff7a1a;border-color:#ff7a1a}
     #spdfSelRoot .ck svg{display:none}#spdfSelRoot .tile.on .ck svg{display:block}
-    #spdfSelRoot .sum{display:flex;justify-content:space-between;align-items:flex-end;padding:12px 0;border-top:1px solid #16376f;border-bottom:1px solid #16376f;margin-bottom:12px}
-    #spdfSelRoot .k{font-size:11px;letter-spacing:2px;color:#6f8fc4}
-    #spdfSelRoot .v{font-size:30px;font-weight:700;color:#fff;line-height:1}
-    #spdfSelRoot .v i{font-style:normal;font-size:13px;color:#8fb0e6;margin-left:6px;font-weight:400}
-    #spdfSelRoot .hd{font-size:12.5px;color:#9db8e6;margin-bottom:16px}
-    #spdfSelRoot .hd b{color:#ffab55;font-weight:600}
+    #spdfSelRoot .sum{display:flex;justify-content:space-between;align-items:flex-end;padding:12px 0;border-top:1px solid #e1e9f6;border-bottom:1px solid #e1e9f6;margin-bottom:12px}
+    #spdfSelRoot .k{font-size:11px;letter-spacing:2px;color:#7a8cab}
+    #spdfSelRoot .v{font-size:30px;font-weight:700;color:#0a2a66;line-height:1}
+    #spdfSelRoot .v i{font-style:normal;font-size:13px;color:#4a638f;margin-left:6px;font-weight:400}
+    #spdfSelRoot .hd{font-size:12.5px;color:#4a638f;margin-bottom:16px}
+    #spdfSelRoot .hd b{color:#d9650a;font-weight:600}
     #spdfSelRoot .f{display:flex;gap:10px;justify-content:flex-end}
-    #spdfSelRoot .btn{padding:9px 22px;border-radius:3px;font-size:14px;border:1px solid #2a4a85;color:#a9c3ee;background:none;cursor:pointer;font-family:inherit}
-    #spdfSelRoot .go{background:linear-gradient(90deg,#ff7a1a,#ff9a3c);color:#1a0f00;font-weight:700;border:0;display:flex;gap:8px;align-items:center}
+    #spdfSelRoot .btn{padding:9px 22px;border-radius:3px;font-size:14px;border:1px solid #c5d3ea;color:#4a638f}
+    #spdfSelRoot .btn:hover{background:#f1f5fc}
+    #spdfSelRoot .go{background:linear-gradient(90deg,#ff7a1a,#ff9a3c);color:#fff;font-weight:700;border:0;display:flex;gap:8px;align-items:center}
+    #spdfSelRoot .go:hover{background:linear-gradient(90deg,#f26d0e,#ff8f2e)}
     #spdfSelRoot .go:disabled{opacity:.4;cursor:not-allowed}
   </style>
   <div class="m">
     <div class="h">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff8a2a" stroke-width="1.6"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 14h6M9 17h4"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="1.6"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 14h6M9 17h4"/></svg>
       <div><div class="t">บันทึกเป็น PDF</div><div class="s">MILL ROLL STOCK ONHAND · ${esc(stockLastMeta.dateThai)}</div></div>
       <button class="x" data-a="close">✕</button>
     </div>
