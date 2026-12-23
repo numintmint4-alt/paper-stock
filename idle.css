@@ -47,3 +47,13 @@ html body #tab-idle .idle-sum tr.idle-tot td { background: #f4f8ff !important; f
 .idle-mf span { color: #64748b; font-size: 13px; flex: 1; }
 .idle-mf button { border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 9px 18px; font-weight: 700; color: #475569; cursor: pointer; }
 .idle-mf button.p { background: #1d6bea; border-color: #1d6bea; color: #fff; font-weight: 800; }
+
+/* รอบ 40: ตารางรายละเอียดเตี้ยลง */
+html body #tab-idle .idle-det th { padding: 6px 6px !important; line-height: 1.2 !important; }
+html body #tab-idle .idle-det td { padding: 4px 6px !important; height: auto !important; line-height: 1.2 !important; font-size: 13px !important; }
+html body #tab-idle .idle-det .idle-d { min-width: 48px; padding: 0 9px; font-size: 12px; line-height: 1.5; }
+
+/* ตารางรายละเอียดแสดงครบทุกม้วน: หัวตารางอยู่กับที่ เลื่อนดูเฉพาะข้อมูล */
+html body #tab-idle .idle-scroll { max-height: 300px; overflow: auto; border-radius: 10px; }
+html body #tab-idle .idle-scroll .idle-det { margin: 0; }
+html body #tab-idle .idle-scroll .idle-det thead th { position: sticky; top: 0; z-index: 3; }
