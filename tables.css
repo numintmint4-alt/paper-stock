@@ -1117,6 +1117,12 @@
   html body .res-reset-btn:hover { background: #d64545; color: #fff; }
 }
 
+/* ตารางรายการจอง: แถวเตี้ยลง */
+@media screen {
+  html body #res-table td, html body #res-table th { padding-top: 4px !important; padding-bottom: 4px !important; height: 34px !important; line-height: 1.2 !important; }
+  html body #res-table .res-reset-btn { height: 22px; }
+}
+
   /* ===== ตรวจสอบรายการ: แถวเตี้ยลง + แบ่งหลายตารางเคียงกัน ===== */
   html body #modalAlertPODetail .modal { width: 100%; }
   .pv-grid { display: grid; gap: 12px; align-items: start; }
