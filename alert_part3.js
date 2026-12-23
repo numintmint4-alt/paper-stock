@@ -741,13 +741,21 @@ async function createPOFromAlert() {
 }
 
 function renderAlertPODetail(items) {
-  // รวมบรรทัดที่เหมือนกันทุกอย่างเพื่อแสดงผล (ข้อมูลจริงที่ใช้สร้าง PO ยังแยกตามใบจองเหมือนเดิม)
+  // รวมบรรทัดที่เกรด-ขนาด/ม้วนลูกค้า/คุณภาพ/หมายเหตุเหมือนกัน (ข้าม Sup.) เพื่อแสดงผล: 1 เกรด-ขนาด = 1 แถว แตกยอดตาม Sup. ในแถวเดียว
+  // (ข้อมูลจริงที่ใช้สร้าง PO ยังแยกตาม Sup./ใบจองเหมือนเดิม เพราะใช้ _pendingPOItems ไม่ใช่ตัวแปรนี้)
   {
     const seen = new Map(), out = [];
     (items || []).forEach(it => {
-      const k = [it.receive_date, it.gradegram_size, it.sup || '', it.customer_roll || 'normal', it.quality_b || 'normal', it.note || ''].join('|');
-      if (seen.has(k)) { seen.get(k).quantity = Number(seen.get(k).quantity || 0) + Number(it.quantity || 0); return; }
-      const c = Object.assign({}, it); seen.set(k, c); out.push(c);
+      const k = [it.receive_date, it.gradegram_size, it.customer_roll || 'normal', it.quality_b || 'normal', it.note || ''].join('|');
+      const sup = it.sup || '(ไม่ระบุ)', q = Number(it.quantity || 0);
+      if (seen.has(k)) {
+        const c = seen.get(k);
+        c.quantity = Number(c.quantity || 0) + q;
+        c._sups[sup] = (c._sups[sup] || 0) + q;
+        return;
+      }
+      const c = Object.assign({}, it); c._sups = {}; c._sups[sup] = q; c.quantity = q;
+      seen.set(k, c); out.push(c);
     });
     items = out;
   }
@@ -790,8 +798,9 @@ function renderAlertPODetail(items) {
 
     const supSummary = {};
     dayItems.forEach(it => {
-      const sup = it.sup || '(ไม่ระบุ)';
-      supSummary[sup] = (supSummary[sup] || 0) + Number(it.quantity || 0);
+      Object.keys(it._sups || {}).forEach(sup => {
+        supSummary[sup] = (supSummary[sup] || 0) + Number(it._sups[sup] || 0);
+      });
     });
     const supList = Object.keys(supSummary).sort()
       .map(sup => supPill(sup, ' ' + supSummary[sup] + ' ม้วน'))
@@ -815,9 +824,13 @@ function renderAlertPODetail(items) {
       if (it.note && it.note.trim() !== '') {
         tags.push(`<span class="pv-note">${esc(it.note)}</span>`);
       }
+      const supOrd = { EKP: 1, MKP: 2, SCGP: 3 };
+      const supCell = Object.keys(it._sups || {}).sort((a, b) => (supOrd[a.toUpperCase()] || 99) - (supOrd[b.toUpperCase()] || 99))
+        .map(sp => supPill(sp, ' ' + it._sups[sp])).join(' ');
       return `<tr>
         <td class="pv-c pv-n">${idx + 1}</td>
         <td><b class="pv-g">${esc(it.gradegram_size)}</b></td>
+        <td>${supCell}</td>
         <td class="pv-q"><span>${it.quantity}</span></td>
         <td>${tags.join(' ')}</td>
       </tr>`;
@@ -828,11 +841,12 @@ function renderAlertPODetail(items) {
       const part = dayItems.slice(c * per, (c + 1) * per);
       if (!part.length) continue;
       tables += `<table class="pv-tbl" style="width:${nCols > 1 ? 514 : 660}px">
-          <colgroup><col style="width:44px"><col style="width:${nCols > 1 ? 150 : 190}px"><col style="width:76px"><col style="width:${nCols > 1 ? 244 : 350}px"></colgroup>
+          <colgroup><col style="width:40px"><col style="width:${nCols > 1 ? 128 : 160}px"><col style="width:${nCols > 1 ? 170 : 220}px"><col style="width:60px"><col style="width:${nCols > 1 ? 116 : 180}px"></colgroup>
           <thead><tr>
             <th class="pv-c">#</th>
             <th>Gradegram-Size</th>
-            <th class="pv-c">จำนวน</th>
+            <th>แยกตาม Sup.</th>
+            <th class="pv-c">รวม</th>
             <th>หมายเหตุ</th>
           </tr></thead>
           <tbody>${part.map((it, i) => rowHtml(it, c * per + i)).join('')}</tbody></table>`;
