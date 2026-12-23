@@ -71,7 +71,8 @@
     const sizes = [...new Set(keys.map(k => cells[k].w))].sort((a, b) => a - b);
     const rt = {}, ct = {}; let all = 0, nFull = 0, nScrap = 0;
     keys.forEach(k => { const c = cells[k], n = c.flagged.length; rt[c.g] = (rt[c.g] || 0) + n; ct[c.w] = (ct[c.w] || 0) + n; all += n; c.flagged.forEach(f => f.st === 'full' ? nFull++ : nScrap++); });
-    let h = '<div class="report-wrap"><table class="report-table"><thead><tr><th class="grade-col">Gradegrams</th>' + sizes.map(s => `<th>${s}</th>`).join('') + '<th class="total-col">Total</th></tr></thead><tbody>';
+    let h = '<div class="fifo-leg"><b>ความหมายสี</b> ตัวเลขในช่อง = จำนวนม้วนที่ไม่ FIFO ของเกรด/ขนาดนั้น · <span class="fifo f1">1</span> ม้วน (น้ำเงิน) · <span class="fifo f2">2</span> ม้วน (เหลือง) · <span class="fifo f3">3</span> ม้วนขึ้นไป (แดง) · คลิกที่ช่องเพื่อดูเลขม้วน</div>';
+    h += '<div class="report-wrap"><table class="report-table"><thead><tr><th class="grade-col">Gradegrams</th>' + sizes.map(s => `<th>${s}</th>`).join('') + '<th class="total-col">Total</th></tr></thead><tbody>';
     grades.forEach(g => {
       h += `<tr><td class="grade-col">${esc(g)}</td>`;
       sizes.forEach(s => {
