@@ -212,10 +212,9 @@
     h += `<tr class="idle-tot"><td colspan="3">รวม</td><td>${KD.begin}</td><td>${KD.used}</td><td>${KD.end}</td></tr></tbody></table></div>`;
     KD.groups.forEach((g, gi) => g.cats.forEach(c => {
       if (!c.rolls.length) return;
-      const id = `${S.kind}-${g.y}-${g.h}-${c.def.k}`, open = !!S.open[id], lim = open ? c.rolls.length : 8;
+      // แสดงรายละเอียดครบทุกม้วน: หัวตารางอยู่กับที่ เลื่อนดูเฉพาะข้อมูล (ดู .idle-scroll ใน compact.css)
       h += `<div class="idle-sec">${grpHead(g)} · ${c.def.tbl}<em>ไม่เคลื่อนไหว ${c.end} ม้วน</em><small>เรียงจากม้วนที่อยู่นานที่สุด</small></div>
-        <div class="table-responsive"><table class="data-table idle-det">${DET_HEAD}<tbody>${tableRows(c.rolls, lim)}</tbody></table>
-        ${c.rolls.length > 8 ? `<div class="idle-more" onclick="idleToggle('${id}')">${open ? 'ย่อรายการ ▴' : `แสดงทั้งหมด ${c.rolls.length} ม้วน ▾`}</div>` : ''}</div>`;
+        <div class="idle-scroll"><table class="data-table idle-det">${DET_HEAD}<tbody>${tableRows(c.rolls, c.rolls.length)}</tbody></table></div>`;
     }));
     body.innerHTML = h;
   }
