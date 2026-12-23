@@ -13,3 +13,12 @@
 .pop-table tr.fifo-ref td { background: #eef2ff; color: #3b4a8a; }
 :root[data-theme="dark"] .pop-table tr.fifo-bad td { background: #4f1717; }
 :root[data-theme="dark"] .pop-table tr.fifo-ref td { background: #1a2a63; color: #b8c6f5; }
+
+/* รอบ 40: คำอธิบายสีด้านบน + ลดความสูงตาราง */
+.fifo-leg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;font-size:13px}
+.fifo-leg b{font-weight:700;margin-right:2px}
+.fifo-leg .fifo{min-width:24px;padding:1px 7px}
+#tab-fifo .report-table th,#tab-fifo .report-table td{padding:3px 3px!important;height:auto!important;line-height:1.15!important}
+#tab-fifo .report-table thead th{padding:4px 3px!important}
+#tab-fifo .report-table td .fifo{min-width:26px;padding:0 6px;line-height:1.35;font-size:12px;border-radius:7px}
+#tab-fifo .report-table td.grade-col{font-size:13px}
