@@ -711,15 +711,122 @@ function importStock(ev) {
    บันทึกเป็น PDF — แบบฟอร์ม "รายงานสต๊อกลูกกระดาษ" (เลขเอกสารตั้งที่ config.js → docNo.stockReport)
    แสดงเฉพาะ ม้วนเต็ม (เกรด/ไซส์ที่ไม่มีม้วนเต็มจะไม่แสดง) ตามแบบฟอร์มเดิม
    ===================================================================== */
-async function saveStockPDF() {
+const SPDF_TYPES = [
+  { k: 'full',    f: 'full_count',    n: 'ม้วนเต็ม',   d: 'Full roll',      ic: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>' },
+  { k: 'scrap',   f: 'scrap_count',   n: 'ม้วนเศษ',    d: 'Scrap roll',     ic: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 0 1 9 9" stroke-dasharray="2 2"/>' },
+  { k: 'waiting', f: 'waiting_count', n: 'ม้วนรอกรอ', d: 'Waiting rewind', ic: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' }
+];
+const SPDF_DEFAULT = ['full'];
+
+// หน้าต่างเลือกประเภทม้วนก่อนสร้าง PDF
+function saveStockPDF() {
   if (!stockCache || !stockCache.length || !stockLastMeta) { alert('กรุณากด "ค้นหา" เพื่อแสดงรายงานก่อน แล้วจึงบันทึกเป็น PDF'); return; }
+  const old = document.getElementById('spdfSelRoot'); if (old) old.remove();
+  const tot = {};
+  SPDF_TYPES.forEach(t => tot[t.k] = stockCache.reduce((a, r) => a + (Number(r[t.f]) || 0), 0));
+  const sel = new Set(SPDF_DEFAULT);
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const root = document.createElement('div');
+  root.id = 'spdfSelRoot';
+  root.innerHTML = `<style>
+    #spdfSelRoot{position:fixed;inset:0;z-index:99999;background:rgba(3,10,28,.72);display:flex;align-items:center;justify-content:center;font-family:'Noto Sans Thai','Segoe UI',sans-serif}
+    #spdfSelRoot .m{width:520px;max-width:94vw;position:relative;color:#e8f1ff;background:linear-gradient(160deg,#0a1b3d,#071330);border:1px solid #1d4b9a;border-radius:6px}
+    #spdfSelRoot .m:before,#spdfSelRoot .m:after{content:"";position:absolute;width:16px;height:16px;border:2px solid #ff8a2a}
+    #spdfSelRoot .m:before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+    #spdfSelRoot .m:after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+    #spdfSelRoot .h{padding:16px 22px 12px;border-bottom:1px solid #16376f;display:flex;align-items:center;gap:12px}
+    #spdfSelRoot .t{font-weight:700;font-size:17px}
+    #spdfSelRoot .s{font-size:11px;color:#6f8fc4;letter-spacing:1.5px;margin-top:2px}
+    #spdfSelRoot .x{margin-left:auto;color:#6f8fc4;cursor:pointer;background:none;border:0;font-size:18px}
+    #spdfSelRoot .b{padding:18px 22px}
+    #spdfSelRoot .lb{font-size:11px;letter-spacing:2px;color:#ff8a2a;margin-bottom:10px;font-weight:700}
+    #spdfSelRoot .pre{display:flex;border:1px solid #1d4b9a;border-radius:4px;overflow:hidden;margin-bottom:18px}
+    #spdfSelRoot .pre button{flex:1;padding:8px 0;font-size:13px;color:#8fb0e6;background:none;border:0;border-right:1px solid #1d4b9a;cursor:pointer;font-family:inherit}
+    #spdfSelRoot .pre button:last-child{border-right:0}
+    #spdfSelRoot .pre button.on{background:#1677ff;color:#fff;font-weight:700}
+    #spdfSelRoot .tl{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+    #spdfSelRoot .tile{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#0d2552;border-left:3px solid #2a4a85;border-radius:3px;cursor:pointer;user-select:none}
+    #spdfSelRoot .tile.on{background:#0f3070;border-left-color:#ff8a2a}
+    #spdfSelRoot .tile .ic{color:#5b78ad;display:flex}#spdfSelRoot .tile.on .ic{color:#ff8a2a}
+    #spdfSelRoot .tile .n{font-size:15px;font-weight:700}
+    #spdfSelRoot .tile .d{font-size:11.5px;color:#7f9bcb}
+    #spdfSelRoot .tile .c{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;color:#4f6a9a}
+    #spdfSelRoot .tile.on .c{color:#5fd0ff}
+    #spdfSelRoot .tile .c small{display:block;font-size:10px;letter-spacing:1.5px;color:#6f8fc4;font-weight:400}
+    #spdfSelRoot .ck{width:20px;height:20px;border:1.5px solid #3b5f9f;border-radius:3px;display:flex;align-items:center;justify-content:center;flex:none}
+    #spdfSelRoot .tile.on .ck{background:#ff8a2a;border-color:#ff8a2a}
+    #spdfSelRoot .ck svg{display:none}#spdfSelRoot .tile.on .ck svg{display:block}
+    #spdfSelRoot .sum{display:flex;justify-content:space-between;align-items:flex-end;padding:12px 0;border-top:1px solid #16376f;border-bottom:1px solid #16376f;margin-bottom:12px}
+    #spdfSelRoot .k{font-size:11px;letter-spacing:2px;color:#6f8fc4}
+    #spdfSelRoot .v{font-size:30px;font-weight:700;color:#fff;line-height:1}
+    #spdfSelRoot .v i{font-style:normal;font-size:13px;color:#8fb0e6;margin-left:6px;font-weight:400}
+    #spdfSelRoot .hd{font-size:12.5px;color:#9db8e6;margin-bottom:16px}
+    #spdfSelRoot .hd b{color:#ffab55;font-weight:600}
+    #spdfSelRoot .f{display:flex;gap:10px;justify-content:flex-end}
+    #spdfSelRoot .btn{padding:9px 22px;border-radius:3px;font-size:14px;border:1px solid #2a4a85;color:#a9c3ee;background:none;cursor:pointer;font-family:inherit}
+    #spdfSelRoot .go{background:linear-gradient(90deg,#ff7a1a,#ff9a3c);color:#1a0f00;font-weight:700;border:0;display:flex;gap:8px;align-items:center}
+    #spdfSelRoot .go:disabled{opacity:.4;cursor:not-allowed}
+  </style>
+  <div class="m">
+    <div class="h">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ff8a2a" stroke-width="1.6"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 14h6M9 17h4"/></svg>
+      <div><div class="t">บันทึกเป็น PDF</div><div class="s">MILL ROLL STOCK ONHAND · ${esc(stockLastMeta.dateThai)}</div></div>
+      <button class="x" data-a="close">✕</button>
+    </div>
+    <div class="b">
+      <div class="lb">QUICK SELECT</div>
+      <div class="pre"><button data-p="full">ม้วนเต็ม</button><button data-p="fs">เต็ม + เศษ</button><button data-p="all">ทั้งหมด</button></div>
+      <div class="lb">เลือกประเภทม้วน</div>
+      <div class="tl">${SPDF_TYPES.map(t => `<div class="tile" data-k="${t.k}">
+        <span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg></span>
+        <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">${t.ic}</svg></span>
+        <div><div class="n">${t.n}</div><div class="d">${t.d}</div></div>
+        <div class="c">${fmt(tot[t.k])}<small>ม้วน</small></div></div>`).join('')}</div>
+      <div class="sum"><div><div class="k">TOTAL SELECTED</div><div class="v"><span id="spdfTot">0</span><i>ม้วน</i></div></div>
+        <div class="k" style="text-align:right">ตารางเกรด × ไซส์<br>A4 แนวนอน</div></div>
+      <div class="hd">หัวรายงาน: <b id="spdfLbl"></b></div>
+      <div class="f"><button class="btn" data-a="close">ยกเลิก</button>
+        <button class="btn go" data-a="go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>สร้าง PDF</button></div>
+    </div>
+  </div>`;
+  document.body.appendChild(root);
+
+  const labelOf = () => SPDF_TYPES.filter(t => sel.has(t.k)).map(t => t.n).join(' + ');
+  const refresh = () => {
+    root.querySelectorAll('.tile').forEach(el => el.classList.toggle('on', sel.has(el.dataset.k)));
+    const key = [...sel].sort().join(',');
+    const presets = { full: 'full', 'full,scrap': 'fs', 'full,scrap,waiting': 'all' };
+    root.querySelectorAll('.pre button').forEach(b => b.classList.toggle('on', presets[key] === b.dataset.p));
+    root.querySelector('#spdfTot').textContent = fmt(SPDF_TYPES.reduce((a, t) => a + (sel.has(t.k) ? tot[t.k] : 0), 0));
+    root.querySelector('#spdfLbl').textContent = sel.size ? '(' + labelOf() + ')' : 'ยังไม่ได้เลือก';
+    root.querySelector('.go').disabled = !sel.size;
+  };
+  const close = () => { root.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  root.addEventListener('click', e => {
+    const tile = e.target.closest('.tile');
+    if (tile) { const k = tile.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); refresh(); return; }
+    const p = e.target.closest('[data-p]');
+    if (p) { sel.clear(); (p.dataset.p === 'full' ? ['full'] : p.dataset.p === 'fs' ? ['full', 'scrap'] : ['full', 'scrap', 'waiting']).forEach(k => sel.add(k)); refresh(); return; }
+    const a = e.target.closest('[data-a]');
+    if (a && a.dataset.a === 'close') { close(); return; }
+    if (a && a.dataset.a === 'go') { const types = SPDF_TYPES.filter(t => sel.has(t.k)); close(); buildStockPDF(types); return; }
+    if (e.target === root) close();
+  });
+  refresh();
+}
+
+async function buildStockPDF(types) {
+  const typeLabel = types.map(t => t.n).join(' + ');
+  const fullOnly = types.length === 1 && types[0].k === 'full';
   const cfg = window.APP_CONFIG || {};
   const docNo = (cfg.docNo && cfg.docNo.stockReport) || '';
   const company = cfg.companyName || 'บริษัท เอสแอนด์ดี อินดัสทรี จำกัด';
 
   const cells = {}, rowTot = {}, colTot = {};
   stockCache.forEach(r => {
-    const f = Number(r.full_count) || 0;
+    const f = types.reduce((a, t) => a + (Number(r[t.f]) || 0), 0);
     if (f <= 0) return;
     const rk = r.gradegram || r.grade, sz = r.width;
     cells[rk + '|' + sz] = (cells[rk + '|' + sz] || 0) + f;
@@ -728,7 +835,7 @@ async function saveStockPDF() {
   });
   const rowKeys = Object.keys(rowTot).sort();
   const colKeys = Object.keys(colTot).sort((a, b) => a - b);
-  if (!rowKeys.length) { alert('ไม่มีม้วนเต็มในเงื่อนไขที่เลือก จึงไม่มีข้อมูลสำหรับรายงาน PDF'); return; }
+  if (!rowKeys.length) { alert('ไม่มี' + typeLabel + 'ในเงื่อนไขที่เลือก จึงไม่มีข้อมูลสำหรับรายงาน PDF'); return; }
   const grand = rowKeys.reduce((a, k) => a + rowTot[k], 0);
 
   // ขนาดแถว/ตัวอักษร ปรับตามจำนวนแถวให้พอดี 1 หน้า A4 แนวนอน (ถ้าเกินจะขึ้นหน้าใหม่และซ้ำหัวตาราง)
@@ -788,7 +895,7 @@ async function saveStockPDF() {
         <b class="c">${esc(company)}</b>
         <b class="r">รายงานสต๊อกลูกกระดาษ</b>
         <b class="e">MILL ROLL STOCK ONHAND</b>
-        ${stockLastMeta.sub ? `<span class="s">(${esc(stockLastMeta.sub)})</span>` : ''}
+        ${(fullOnly && !stockLastMeta.sub) ? '' : `<span class="s">(${esc(typeLabel + (stockLastMeta.sub ? ' · ' + stockLastMeta.sub : ''))})</span>`}
       </div>
       <div class="spdf-doc">${esc(docNo)}</div>
     </div>${h}<div class="spdf-date">ข้อมูล ณ วันที่ ${esc(stockLastMeta.dateThai)}</div>`;
@@ -798,7 +905,7 @@ async function saveStockPDF() {
   if (img && !img.complete) await new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 2000); });
 
   const oldTitle = document.title;
-  document.title = 'รายงานสต๊อกลูกกระดาษ_' + stockLastMeta.iso;
+  document.title = 'รายงานสต๊อกลูกกระดาษ_' + stockLastMeta.iso + (fullOnly ? '' : '_' + types.map(t => t.k).join('-'));
   document.body.classList.add('spdf-printing');
   const cleanup = () => {
     window.removeEventListener('afterprint', cleanup);
