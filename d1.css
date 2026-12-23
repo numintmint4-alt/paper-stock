@@ -844,3 +844,17 @@ html body .rc .g2{grid-template-columns:calc(100% - 1082px) 262px 233px 1fr!impo
 html body .wh{gap:6px!important;padding:3px 8px!important}html body .wh>span:first-child{white-space:nowrap}
 html body .wh span{font-size:13.5px!important}html body .wh small{font-size:12px!important}
 html body .wh span{white-space:nowrap!important;font-size:13px!important}html body .wh small{font-size:11.5px!important}html body .wh b{font-size:16px!important}html body .wh{gap:4px!important;padding:3px 6px!important}
+
+/* รอบ 39: กราฟเบิกใช้ เทียบ ผลผลิต — แท่งเข้มบน/จางล่าง, ตัวเลขชัดขึ้น, แถวผลต่างรายวัน */
+.kch .kb i.kbi{background:linear-gradient(180deg,#0a63b5,#19b4ee 55%,#7defff)!important}
+.kch .kb i.kbp{background:linear-gradient(180deg,#d4500a,#ff8a2a 55%,#ffc891)!important}
+.kch .kb span{font-size:12px!important;font-weight:700!important}
+.kch .kb:nth-child(1) span{color:#5fe8ff!important}
+.kch .kb:nth-child(2) span{color:#ffab55!important}
+.dsw{position:absolute;left:14px;right:auto;top:36px;display:flex;gap:6px;z-index:2}
+.dsw .dsum{position:static!important;right:auto!important;top:auto!important;font-size:12.5px!important;padding:1px 9px!important}
+html body .rc .g1>.c .dsw{right:auto!important}
+.kdf{height:calc(var(--g1h,359px) - 190px)!important;margin-top:30px!important;margin-bottom:82px!important}
+.rcc .rdf{position:absolute;top:100%;margin-top:19px;font-style:normal;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;white-space:nowrap;line-height:1}
+.rcc .rdf.up{color:#5dff9a}.rcc .rdf.dn{color:#ff7a7a}
+.kdf+.dlt{position:absolute;left:14px;right:14px;bottom:5px;white-space:nowrap;margin:0;font-size:11px}
