@@ -187,18 +187,26 @@ function showToast(message, type = 'info', duration = 3000) {
 async function fetchAllRows(buildQuery, pageSize = 1000, onProgress = null) {
   const all = [];
   let from = 0;
-  
+  // เรียงตาม id ทุกครั้งที่ดึงเป็นหน้าๆ — ถ้าไม่เรียง Postgres อาจคืนแถวสลับลำดับระหว่างหน้า ทำให้บางแถวซ้ำ/บางแถวหาย ยอดรวมเลยเปลี่ยนทุกครั้งที่รีเฟรช
+  // (ตารางที่ไม่มีคอลัมน์ id จะ fallback เป็นไม่เรียง)
+  let useOrder = true;
+
   while (true) {
-    const { data, error } = await buildQuery().range(from, from + pageSize - 1);
-    if (error) throw error;
+    let q = buildQuery();
+    if (useOrder) q = q.order('id', { ascending: true });
+    const { data, error } = await q.range(from, from + pageSize - 1);
+    if (error) {
+      if (useOrder && from === 0 && all.length === 0) { useOrder = false; continue; }
+      throw error;
+    }
     if (!data || data.length === 0) break;
-    
+
     all.push(...data);
     if (onProgress) onProgress(all.length);
-    
-    if (data.length < pageSize) break; 
-    
-    from += pageSize; 
+
+    if (data.length < pageSize) break;
+
+    from += pageSize;
   }
   return all;
 }
@@ -319,7 +327,7 @@ function seenGapMs() {
 async function forceRelogin(reason) {
   try { await supabase.auth.signOut({ scope: 'local' }); } catch (e) { console.warn('forceRelogin:', e); }
   currentUser = null; currentProfile = null;
-  try { localStorage.removeItem(LAST_SEEN_KEY); } catch (e) {}
+  try { localStorage.removeItem(LAST_SEEN_KEY); sessionStorage.removeItem('rp_last_tab'); } catch (e) {}
   showLogin();
   const m = $('loginMsg');
   if (m && reason) { m.className = 'login-msg err'; m.textContent = reason; }
@@ -348,7 +356,7 @@ async function initSession() {
     currentUser = session.user;
     await loadProfile();
     stampSeen();
-    showApp();
+    showApp(true);
   } else showLogin();
 }
 async function loadProfile() {
@@ -362,14 +370,23 @@ function showLogin() {
     ['loginUser', 'loginPass'].forEach(id => { const el = $(id); if (el && document.activeElement !== el) el.value = ''; });
   }, ms));
 }
-function showApp() {
+function showApp(restore) {
   $('loginScreen').classList.add('hidden');
   $('app').classList.remove('hidden');
   $('userBadge').textContent = (currentProfile?.full_name || currentUser.email) + ' · ' + (isAdmin() ? 'Admin' : 'User');
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin()));
   if (!HAS_EDGE_FUNCTION) $('accUsersWrap').classList.add('hidden');
   refreshAll();
-  const homeBtn = document.querySelector('.sb-item[data-tab="home"]'); if (homeBtn) homeBtn.click();   // เข้าสู่ระบบแล้วเริ่มที่หน้าหลัก
+  // เข้าสู่ระบบใหม่ → เริ่มที่หน้าหลัก · รีเฟรชหน้า (restore) → กลับหน้าที่เปิดค้างไว้
+  let target = null;
+  if (restore) {
+    try {
+      const sv = JSON.parse(sessionStorage.getItem('rp_last_tab') || 'null');
+      if (sv && sv.tab) target = (sv.sec && document.querySelector('.sb-item[data-tab="' + sv.tab + '"][data-sec="' + sv.sec + '"]')) || document.querySelector('.sb-item[data-tab="' + sv.tab + '"]');
+    } catch (e) {}
+  }
+  const homeBtn = document.querySelector('.sb-item[data-tab="home"]');
+  if (target) target.click(); else if (homeBtn) homeBtn.click();
 }
 
 $('loginBtn').onclick = async () => {
@@ -393,6 +410,7 @@ $('loginUser').addEventListener('keypress', e => { if (e.key === 'Enter') $('log
 $('logoutBtn').onclick = async () => {
   if (!confirm('ออกจากระบบ?')) return;
   await supabase.auth.signOut();
+  try { sessionStorage.removeItem('rp_last_tab'); } catch (e) {}
   currentUser = null; currentProfile = null; showLogin();
 };
 
@@ -405,6 +423,7 @@ document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
     btn.classList.add('active');
     TAB_LIST.forEach(t => $('tab-'+t).classList.toggle('hidden', t !== btn.dataset.tab));
     const t = btn.dataset.tab;
+    try { sessionStorage.setItem('rp_last_tab', JSON.stringify({ tab: t, sec: btn.dataset.sec || '' })); } catch (e) {}   // จำหน้าล่าสุด (รีเฟรชแล้วกลับมาหน้าเดิม)
     if (t === 'matrix' && typeof renderMatrix === 'function') renderMatrix();
     if (t === 'stock' && typeof initStockTab === 'function') initStockTab();
     if (t === 'receive' && typeof initReceiveTab === 'function') initReceiveTab();
