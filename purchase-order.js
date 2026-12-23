@@ -577,6 +577,18 @@ function confirmIfZeroPrice(rows) {
     const p = r._strictPrice ? Number(r.price) : (Number(r.price) || getPriceFromMaster(r.gradegram, r.customer_roll, r.quality_b));
     return !(p > 0);
   });
+  // ม้วนลูกค้า (ปั้ม F/BT/KTP) ที่ Price Master ไม่มีราคาปั้มนั้น → ระบบจะใช้ราคาปกติแทนแบบเงียบๆ ให้เตือนก่อน
+  const SPECIAL = { pump_f: ['price_f', 'ปั้ม F'], pump_bt: ['price_bt', 'ปั้ม BT'], pump_ktp: ['price_ktp', 'ปั้ม KTP'] };
+  const fb = (rows || []).filter(r => {
+    const sp = SPECIAL[r.customer_roll];
+    if (!sp || r._strictPrice || Number(r.price) > 0) return false;
+    const m = poPriceMaster.find(x => x.gradegram === r.gradegram);
+    return !!m && !(Number(m[sp[0]]) > 0);
+  });
+  if (fb.length) {
+    const fl = fb.slice(0, 8).map(r => `• ${r.gradegram} ${r.size || ''} (${SPECIAL[r.customer_roll][1]})`.trim()).join('\n');
+    if (!confirm(`⚠️ พบ ${fb.length} รายการที่ Price Master ยังไม่มีราคาปั้มนั้น ระบบจะใช้ "ราคาปกติ" แทน\n\n${fl}${fb.length > 8 ? '\n...' : ''}\n\nตรวจสอบ/เพิ่มราคาปั้มใน Price Master ก่อน\n\nกด OK = ใช้ราคาปกติต่อ\nกด Cancel = กลับไปแก้ไข`)) return false;
+  }
   if (!zero.length) return true;
   const list = zero.slice(0, 8).map(r => `• ${r.gradegram || '-'} ${r.size || ''}`.trim()).join('\n');
   return confirm(`⚠️ พบ ${zero.length} รายการที่ไม่มีราคา (ราคา = 0)\n\n${list}${zero.length > 8 ? '\n...' : ''}\n\nตรวจสอบ Price Master ของเดือนนี้ก่อน\n\nกด OK = บันทึกต่อทั้งที่ราคาเป็น 0\nกด Cancel = กลับไปแก้ไข`);
