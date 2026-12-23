@@ -893,7 +893,7 @@ function autoGroupPOItems(items) {
   let _inQty = 0, _outQty = 0;
   items.forEach(it => {
     _inQty += Number(it.quantity) || 0;
-    const key = `${it.gradegram}|${Number(it.size)}|${it.customer_roll || 'normal'}|${it.quality_b || 'normal'}|${it.note || ''}|${it.reservation_id || ''}`;
+    const key = `${it.sup || ''}|${it.gradegram}|${Number(it.size)}|${it.customer_roll || 'normal'}|${it.quality_b || 'normal'}|${it.note || ''}|${it.reservation_id || ''}`;
     if (seen.has(key)) {
       const base = seen.get(key);
       base.quantity = (Number(base.quantity) || 0) + (Number(it.quantity) || 0);
