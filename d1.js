@@ -245,10 +245,16 @@
     let mx = 1, si = 0, sp = 0; for (let d = 1; d <= n; d++) { mx = Math.max(mx, I[d] || 0, P[d] || 0); si += I[d] || 0; sp += P[d] || 0; }
     let cols = '';
     const bar = (v, c) => v > 0 ? `<div class="kb"><span>${fmt(Math.round(v))}</span><i class="${c}" style="height:calc((100% - 48px) * ${(v / mx).toFixed(4)})"></i></div>` : '';
-    for (let d = 1; d <= n; d++) cols += `<div class="rcc">${bar(I[d] || 0, 'kbi')}${bar(P[d] || 0, 'kbp')}<span class="rd2${d === selD ? ' sel' : ''}">${d}</span></div>`;
-    const sum = `<div class="dsum" style="color:#7dff9a;border-color:#27d86a88;background:#27d86a14">รวมเดือน เบิกใช้ <b>${fmt(Math.round(si))}</b> · ผลิต <b>${fmt(Math.round(sp))}</b> Kg.</div>`;
-    return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ เทียบ ผลิต (Kg.) ${TH_FULL[S.month - 1]} ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต</span></div>
-      <div class="rch kch" id="ch">${cols}</div></div>`;
+    const sgn = x => (x >= 0 ? '+' : '\u2212') + fmt(Math.abs(Math.round(x)));
+    for (let d = 1; d <= n; d++) {
+      const i = I[d] || 0, p = P[d] || 0, df = i - p;
+      const dfx = (i > 0 || p > 0) ? `<em class="rdf ${df >= 0 ? 'up' : 'dn'}">${sgn(df)}</em>` : '';
+      cols += `<div class="rcc">${bar(i, 'kbi')}${bar(p, 'kbp')}<span class="rd2${d === selD ? ' sel' : ''}">${d}</span>${dfx}</div>`;
+    }
+    const dd = si - sp, pc = si > 0 ? dd / si * 100 : null, up = dd >= 0, col = up ? '#7dff9a' : '#ff9a9a', bc = up ? '#27d86a88' : '#ff7a7a88', bg = up ? '#27d86a14' : '#ff7a7a14';
+    const sum = `<div class="dsw"><div class="dsum" style="color:#7dff9a;border-color:#27d86a88;background:#27d86a14">รวมเดือน เบิกใช้ <b>${fmt(Math.round(si))}</b> · ผลผลิต <b>${fmt(Math.round(sp))}</b> Kg.</div><div class="dsum" style="color:${col};border-color:${bc};background:${bg}">ผลต่าง <b>${sgn(dd)}</b> Kg.${pc == null ? '' : ` (${up ? '+' : '\u2212'}${fmt(Math.abs(pc), 1)}%)`}</div></div>`;
+    return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ เทียบ ผลผลิต (Kg.) ${TH_FULL[S.month - 1]} ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต</span></div>
+      <div class="rch kch kdf" id="ch">${cols}</div><div class="dlt"><b>ผลต่าง</b> = เบิกใช้ \u2212 ผลผลิต · <span class="up">+ เขียว</span> เบิกใช้มากกว่า = ส่วนที่ไม่ได้ใช้ตามผลผลิต (เศษ/ของเสีย) · <span class="dn">\u2212 แดง</span> ผลผลิตมากกว่า = เบิกใช้ยังไม่ครบ/ยังไม่นำเข้า</div></div>`;
   }
   function downCard(sm) {
     const rows = ['C1', 'C2', 'C3'].map(c => {
@@ -483,7 +489,7 @@ body:has(#tab-d1:not(.hidden)) .page-banner{display:none!important}
 #tab-d1 iframe{width:100%;height:100%;border:0;border-radius:14px;display:block;background:#00266f}`;
   function frameHtml() {
     const base = new URL('.', location.href).href;
-    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=29"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
+    return `<!doctype html><html lang="th"><head><meta charset="utf-8"><base href="${base}"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="d1.css?v=39"></head><body class="vU7_3 vT3 vN2 bgA"><div id="r"></div></body></html>`;
   }
   const BASE_W = 2100, MIN_H = 1018, SIDE_RAIL = 116;                     // ความกว้างอ้างอิง = หน้าจอที่ซ่อนเมนูซ้าย
   const KP_H = 138;
