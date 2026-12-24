@@ -457,6 +457,16 @@
       el.innerHTML = `<img src="data:image/svg+xml;utf8,${encodeURIComponent(svg)}" width="${wd}" height="${ht}" style="display:block">`;
     });
   }
+  function flattenLane(d, w) {                    // html2canvas วาด <svg> ที่กว้าง/สูงเป็น % ไม่ได้ (ขนาด 0 → createPattern error) → แปลงเป็นรูปขนาดพิกเซล
+    d.querySelectorAll('.dpl svg').forEach(el => {
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height) { el.remove(); return; }
+      const wd = Math.ceil(r.width), ht = Math.ceil(r.height); el.setAttribute('width', wd); el.setAttribute('height', ht);
+      if (!el.getAttribute('xmlns')) el.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      const xml = new w.XMLSerializer().serializeToString(el), im = d.createElement('img');
+      im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(xml); im.width = wd; im.height = ht; im.style.cssText = 'position:absolute;left:0;top:0;width:' + wd + 'px;height:' + ht + 'px';
+      el.replaceWith(im);
+    });
+  }
   async function saveImg() {
     if (!S.sm || S.saving) return;
     S.saving = true; closeDr(); closeCal();
@@ -471,7 +481,7 @@
       await Promise.all([...d.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
       if (!w.html2canvas) await new Promise((ok, no) => { const s = d.createElement('script'); s.src = window.D1_H2C || H2C; s.onload = ok; s.onerror = () => no(new Error('โหลดตัวช่วยบันทึกรูปไม่สำเร็จ (ต้องต่ออินเทอร์เน็ต)')); d.head.appendChild(s); });
       const st2 = d.createElement('style'); st2.textContent = '.c{border:2px solid #a9c8ffee!important;box-shadow:none!important}.c::before{box-shadow:none!important;opacity:.8!important}.ttl small.tag{background:none!important;-webkit-text-fill-color:#2a6df0!important;color:#2a6df0!important}'; d.head.appendChild(st2);
-      flattenDonuts(d, w); flattenVertical(d, w); await new Promise(r => setTimeout(r, 150));
+      flattenDonuts(d, w); flattenVertical(d, w); flattenLane(d, w); await Promise.all([...d.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); await new Promise(r => setTimeout(r, 150));
       const cv = await w.html2canvas(b, { backgroundColor: '#00266f', scale: 2, width: W, height: H, windowWidth: W, windowHeight: H, x: 0, y: 0, scrollX: 0, scrollY: 0, useCORS: true, logging: false });
       await new Promise(res => cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `PaperRollControl_${S.day}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); res(); }, 500); }, 'image/png'));
     } catch (e) { console.error('[d1] save', e); alert('บันทึกรูปไม่สำเร็จ: ' + (e.message || e)); }
