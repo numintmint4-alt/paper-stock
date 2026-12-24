@@ -357,3 +357,35 @@ button.danger { background: linear-gradient(135deg,#e5484d,#ff7a7f); border-colo
 #sbTip[data-g="buy"] { --st: linear-gradient(#ff5fa2, #a62bd0); }   /* จัดซื้อ: ชมพูบานเย็น-ม่วง */
 #sbTip[data-g="wh"]  { --st: linear-gradient(#ffd23a, #ff7a00); }   /* คลัง: เหลือง-ส้ม */
 #sbTip[data-g="use"] { --st: linear-gradient(#e9eef7, #9fb0cc); }   /* การใช้ม้วน: เงินขาวสว่าง */
+
+/* ---------- 🔔 กระดิ่งแจ้งเตือน ---------- */
+.nf-btn { position: relative; }
+.nf-btn.on { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.nf-btn svg { display: block; }
+.nf-badge { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #f97316; color: #fff; font: 700 10.5px/15px 'Sarabun', sans-serif; text-align: center; border: 2px solid var(--surface); box-sizing: border-box; }
+.nf-panel { position: fixed; z-index: 1500; width: 430px; max-width: calc(100vw - 20px); max-height: calc(100vh - 90px); display: flex; flex-direction: column; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 24px rgba(15,36,71,.14); overflow: hidden; }
+.nf-panel.hidden { display: none !important; }
+.nf-h { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px 10px; }
+.nf-h h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
+.nf-all { font-size: 12.5px; font-weight: 600; color: var(--primary); cursor: pointer; }
+.nf-tabs { display: flex; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--border); }
+.nf-tabs button { all: unset; cursor: pointer; font: 600 13px 'Sarabun', sans-serif; color: var(--text-muted); padding: 7px 0 10px; border-bottom: 2px solid transparent; white-space: nowrap; }
+.nf-tabs button.a { color: var(--text); border-bottom-color: var(--primary); }
+.nf-tabs button span { display: inline-block; margin-left: 5px; padding: 1px 7px; border-radius: 9px; background: var(--primary); color: #fff; font-size: 10.5px; }
+.nf-tabs button span.o { background: #f97316; }
+.nf-list { overflow-y: auto; flex: 1; }
+.nf-grp { padding: 9px 18px 4px; font: 700 11px 'Sarabun', sans-serif; letter-spacing: .06em; color: var(--text-light); }
+.nf-it { position: relative; display: flex; gap: 11px; padding: 12px 40px 12px 18px; border-top: 1px solid var(--border); cursor: default; }
+.nf-it.act::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: #f97316; }
+.nf-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+.nf-it.act .nf-ic { background: rgba(249,115,22,.14); color: #e8650a; }
+.nf-ic svg { width: 16px; height: 16px; }
+.nf-t { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text); }
+.nf-dot { display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--primary); vertical-align: middle; }
+.nf-d { margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); }
+.nf-go { display: inline-block; margin-top: 5px; font-size: 12.5px; font-weight: 600; color: var(--primary); cursor: pointer; }
+.nf-m { margin-top: 4px; font-size: 11.5px; color: var(--text-light); }
+.nf-x { all: unset; position: absolute; right: 14px; top: 12px; width: 22px; height: 22px; display: grid; place-items: center; cursor: pointer; color: var(--text-light); border-radius: 6px; }
+.nf-x:hover { color: var(--text); background: var(--surface-soft); }
+.nf-x svg { width: 13px; height: 13px; }
+.nf-empty { padding: 36px 18px; text-align: center; font-size: 13px; line-height: 1.7; color: var(--text-muted); }
