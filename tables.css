@@ -1569,3 +1569,22 @@ html body #modalSnapshot .report-foot { font-size: 12px; padding: 8px 12px !impo
 :root[data-theme="dark"] body #modalAlertPODetail .pv-ft-total { color: #9fb3d9 !important; }
 :root[data-theme="dark"] body #modalAlertPODetail .pv-ft-total b { color: #8fb8ff !important; }
 :root[data-theme="dark"] body #modalAlertPODetail .pv-actions button:not(.primary) { background: #12224a !important; border-color: #2a4682 !important; color: #cfe0ff !important; }
+
+/* ===== เมนูซ้ายตอนย่อ (เหลือแต่ไอคอน): แคบลง ไอคอนเล็กลง ระยะชิดขึ้น ===== */
+html body { --sb-w-collapsed: 58px; }
+html body.sb-collapsed .sb-nav { padding: 4px 8px; }
+html body.sb-collapsed .sb-group { margin-bottom: 2px; }
+html body.sb-collapsed .sb-group-head { padding: 6px 0; border-radius: 9px; }
+html body.sb-collapsed .sb-group-head .gi { width: 16px; height: 16px; }
+html body.sb-collapsed .sb-items { padding: 1px 0; }
+html body.sb-collapsed .sb-item { padding: 5px 0; margin: 1px 0; border-radius: 8px; }
+html body.sb-collapsed .sb-item .ii { width: 16px; height: 16px; }
+html body.sb-collapsed .sb-brand { padding: 12px 0 8px; }
+html body.sb-collapsed .sb-brand .logo-svg { width: 34px; height: 34px; }
+html body.sb-collapsed .sb-foot { padding: 0 4px 8px; min-height: 0; }
+html body.sb-collapsed .sb-foot img { width: 40px; }
+
+/* โหมดมืด: แถบ "รวมวันนี้" ในหน้าต่างตรวจสอบรายการ */
+:root[data-theme="dark"] body #modalAlertPODetail .pv-tot2, :root[data-theme="dark"] body #modalAlertPODetail .pv-grid + .pv-tot2 { background: #16336a !important; border-top: 2px solid #3d86e0 !important; }
+:root[data-theme="dark"] body #modalAlertPODetail .pv-tot2 .pv-tot-l { color: #e8efff !important; }
+:root[data-theme="dark"] body #modalAlertPODetail .pv-tot2 .pv-tot-l small { color: #9fb3d9 !important; }
