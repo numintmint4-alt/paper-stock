@@ -1773,3 +1773,7 @@ html body #tab-daily .dl-mt { width: max-content !important; min-width: 0 !impor
 html body #tab-daily .dl-mt thead th:not(.dl-s), html body #tab-daily .dl-mt tbody td:not(.dl-s) { min-width: 46px !important; width: 46px; padding-left: 3px !important; padding-right: 3px !important; }
 html body #tab-daily .dl-mt tbody td { height: 26px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 html body #tab-daily .dl-mt tr.dl-bandr td.dl-band { height: 26px !important; }
+
+/* ตารางบันทึกข้อมูลประจำวัน: ยืดเต็มกรอบพอดี (คอลัมน์วันไม่แคบกว่า 46px) */
+html body #tab-daily .dl-wrap .dl-mt { width: 100% !important; min-width: max-content !important; }
+html body #tab-daily .dl-mt thead th:not(.dl-s), html body #tab-daily .dl-mt tbody td:not(.dl-s) { width: auto; }
