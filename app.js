@@ -370,9 +370,9 @@ function szRender() {
   box.innerHTML = `${note}<div class="sz-bar">${ed ? `<button type="button" onclick="document.getElementById('szFile').click()">📥 Import Excel</button><input type="file" id="szFile" accept=".xlsx,.xls" class="hidden" onchange="szImport(event)">` : ''}<button type="button" onclick="szExport()">📤 Export Excel</button>
     <span class="sz-sp"></span><span id="szStat" class="sz-st"></span>${ed ? `<button type="button" id="szCancelBtn" onclick="szCancel()">ยกเลิกการแก้ไข</button><button type="button" class="primary" id="szSaveBtn" onclick="szSave()">บันทึก</button>` : ''}</div>
     <div class="sz-grid"><div><h4>ขนาดม้วน ${ed ? '<button type="button" class="sz-add" onclick="szAdd(\'roll\')">+ เพิ่ม</button>' : ''}</h4><div class="sz-sub">Size (นิ้ว) → ความกว้างม้วน (มม.) · 1 นิ้วมีได้ค่าเดียว</div>
-      <table class="sz-t"><thead><tr><th>Size (นิ้ว)</th><th>มม. (ม้วน)</th><th></th></tr></thead><tbody>${szRows('roll')}</tbody></table></div>
+      <div class="sz-sc"><table class="sz-t"><thead><tr><th>Size (นิ้ว)</th><th>มม. (ม้วน)</th><th></th></tr></thead><tbody>${szRows('roll')}</tbody></table></div></div>
     <div><h4>ขนาดงาน ${ed ? '<button type="button" class="sz-add" onclick="szAdd(\'job\')">+ เพิ่ม</button>' : ''}</h4><div class="sz-sub">www ในไฟล์ผลผลิต (มม.) → Size (นิ้ว) · 1 นิ้วมีได้หลายค่า</div>
-      <table class="sz-t"><thead><tr><th>www (มม.)</th><th>Size (นิ้ว)</th><th></th></tr></thead><tbody>${szRows('job')}</tbody></table></div></div>`;
+      <div class="sz-sc"><table class="sz-t"><thead><tr><th>www (มม.)</th><th>Size (นิ้ว)</th><th></th></tr></thead><tbody>${szRows('job')}</tbody></table></div></div></div>`;
   szStatus();
 }
 document.addEventListener('input', e => {
