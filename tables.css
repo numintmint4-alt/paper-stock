@@ -1588,3 +1588,6 @@ html body.sb-collapsed .sb-foot img { width: 40px; }
 :root[data-theme="dark"] body #modalAlertPODetail .pv-tot2, :root[data-theme="dark"] body #modalAlertPODetail .pv-grid + .pv-tot2 { background: #16336a !important; border-top: 2px solid #3d86e0 !important; }
 :root[data-theme="dark"] body #modalAlertPODetail .pv-tot2 .pv-tot-l { color: #e8efff !important; }
 :root[data-theme="dark"] body #modalAlertPODetail .pv-tot2 .pv-tot-l small { color: #9fb3d9 !important; }
+
+/* โหมดมืด: ป้าย "ตะกร้าว่าง" แบบใสขาวบาง (แบบ A) */
+:root[data-theme="dark"] html body .ac-empty, html:root[data-theme="dark"] body .ac-empty { background: rgba(255,255,255,.06) !important; border: 1.5px solid rgba(255,255,255,.28) !important; color: #d8e4ff !important; }
