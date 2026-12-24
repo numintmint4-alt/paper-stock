@@ -1214,3 +1214,10 @@ html body .fc-table td.fc-v.fc-vD { background: linear-gradient(180deg,#5593ee,#
 html body .fc-table td.fc-v.fc-vE { background: linear-gradient(180deg,#7fb0f6,#93bffa) !important; color:#0b2a6b !important; }
 html body .fc-table td.fc-v.fc-vF { background: linear-gradient(180deg,#a8cdfb,#c4defd) !important; color:#0b2a6b !important; }
 html body .fc-table td.fc-v.fc-vE > span, html body .fc-table td.fc-v.fc-vF > span { color:#0b2a6b !important; text-shadow:none; }
+
+/* ===== รายงานการใช้ม้วนตามผลผลิตรายเดือน: คอลัมน์แคบลง · แถวเตี้ยลง · กรอบตารางสูงเต็มหน้าจอ ===== */
+html body #pivotBody { max-height: calc(100vh - 290px) !important; min-height: 320px; }
+html body #pivotBody table th, html body #pivotBody table td { padding-left: 5px !important; padding-right: 5px !important; }
+html body #pivotBody table thead th { padding-top: 6px !important; padding-bottom: 6px !important; }
+html body #pivotBody table tbody td { height: 24px !important; padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.2; }
+html body #pivotBody table tbody td:first-child { padding-left: 10px !important; }
