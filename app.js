@@ -238,6 +238,167 @@ function jobMmsOfInch(inch) {
   return own.sort((x, y) => Math.abs(x - exact) - Math.abs(y - exact));
 }
 
+// ---------- ตารางขนาด: โหลด/แก้ไขจากฐานข้อมูล (ตาราง size_map) ----------
+// ถ้ายังไม่ได้รัน size_map.sql หรือตารางว่าง จะใช้ค่าในโค้ดด้านบนต่อไป
+const SZ = { loaded: false, loading: null, fromDb: false, roll: [], job: [], origRoll: [], origJob: [], dirty: false, view: 'list' };
+const SZ_DEFAULT_JOB = Object.assign({}, JOB_MM_TABLE), SZ_DEFAULT_ROLL = Object.assign({}, ROLL_MM_BY_INCH);
+function szApply(rollRows, jobRows) {
+  Object.keys(JOB_MM_TABLE).forEach(k => delete JOB_MM_TABLE[k]);
+  Object.keys(ROLL_MM_BY_INCH).forEach(k => delete ROLL_MM_BY_INCH[k]);
+  jobRows.forEach(r => { JOB_MM_TABLE[r.mm] = r.inch; });
+  rollRows.forEach(r => { ROLL_MM_BY_INCH[r.inch] = r.mm; });
+}
+function szDefaults() {
+  const roll = Object.keys(SZ_DEFAULT_ROLL).map(i => ({ id: null, inch: Number(i), mm: SZ_DEFAULT_ROLL[i] }));
+  const job = Object.keys(SZ_DEFAULT_JOB).map(m => ({ id: null, mm: Number(m), inch: SZ_DEFAULT_JOB[m] }));
+  return { roll, job };
+}
+function szSort() { SZ.roll.sort((x, y) => x.inch - y.inch); SZ.job.sort((x, y) => x.inch - y.inch || x.mm - y.mm); }
+async function ensureSizeMap(force) {
+  if (SZ.loaded && !force) return;
+  if (SZ.loading) return SZ.loading;
+  SZ.loading = (async () => {
+    let rows = null;
+    try {
+      const r = await supabase.from('size_map').select('id,kind,mm,inch').order('inch').order('mm').limit(5000);
+      if (!r.error && r.data && r.data.length) rows = r.data;
+    } catch (e) { rows = null; }
+    if (rows) {
+      SZ.fromDb = true;
+      SZ.roll = rows.filter(x => x.kind === 'roll').map(x => ({ id: x.id, mm: x.mm, inch: x.inch }));
+      SZ.job = rows.filter(x => x.kind === 'job').map(x => ({ id: x.id, mm: x.mm, inch: x.inch }));
+      szApply(SZ.roll, SZ.job);
+    } else {
+      SZ.fromDb = false; const d = szDefaults(); SZ.roll = d.roll; SZ.job = d.job;
+    }
+    szSort(); szSnap(); SZ.loaded = true; SZ.dirty = false; SZ.loading = null;
+  })();
+  return SZ.loading;
+}
+function szSnap() { SZ.origRoll = SZ.roll.map(x => ({ ...x })); SZ.origJob = SZ.job.map(x => ({ ...x })); }
+function szChangeCount() {
+  let n = 0;
+  [['roll', 'origRoll'], ['job', 'origJob']].forEach(([k, o]) => {
+    const cur = SZ[k], org = SZ[o], byId = new Map(org.map(x => [x.id, x]));
+    cur.forEach(x => { if (x.id == null) { if (SZ.fromDb) n++; else n++; } else { const q = byId.get(x.id); if (!q || q.mm !== x.mm || q.inch !== x.inch) n++; } });
+    const keep = new Set(cur.map(x => x.id)); org.forEach(x => { if (x.id != null && !keep.has(x.id)) n++; });
+  });
+  return n;
+}
+function szValidate() {
+  const err = [];
+  const chk = (rows, label, uniq) => {
+    const seen = new Map();
+    rows.forEach((r, i) => {
+      if (!Number.isInteger(r.mm) || r.mm <= 0 || !Number.isInteger(r.inch) || r.inch <= 0) err.push(`${label} แถวที่ ${i + 1}: ต้องเป็นจำนวนเต็มมากกว่า 0 ทั้งสองช่อง`);
+      const k = uniq(r); if (seen.has(k)) err.push(`${label}: ค่าซ้ำ ${k.startsWith('inch') ? k.slice(4) + ' นิ้ว' : k.slice(2) + ' มม.'}`); seen.set(k, 1);
+    });
+  };
+  chk(SZ.roll, 'ขนาดม้วน', r => 'inch' + r.inch); chk(SZ.roll, 'ขนาดม้วน', r => 'mm' + r.mm);
+  chk(SZ.job, 'ขนาดงาน', r => 'mm' + r.mm);
+  return [...new Set(err)];
+}
+async function szSave() {
+  if (!isAdmin()) return;
+  const err = szValidate(); if (err.length) return alert('บันทึกไม่ได้:\n' + err.slice(0, 8).join('\n'));
+  const n = szChangeCount(); if (!n) return;
+  if (!confirm(`บันทึกตารางขนาด (${n} รายการที่เปลี่ยน) ?`)) return;
+  try {
+    const delIds = [];
+    [['roll', 'origRoll'], ['job', 'origJob']].forEach(([k, o]) => { const keep = new Set(SZ[k].map(x => x.id)); SZ[o].forEach(x => { if (x.id != null && !keep.has(x.id)) delIds.push(x.id); }); });
+    if (delIds.length) { const r = await supabase.from('size_map').delete().in('id', delIds); if (r.error) throw r.error; }
+    const rows = [];
+    [['roll', 'origRoll'], ['job', 'origJob']].forEach(([k, o]) => {
+      const byId = new Map(SZ[o].map(x => [x.id, x]));
+      SZ[k].forEach(x => { const q = byId.get(x.id); if (x.id == null || !q || q.mm !== x.mm || q.inch !== x.inch) rows.push({ id: x.id, kind: k, mm: x.mm, inch: x.inch, updated_at: new Date().toISOString() }); });
+    });
+    for (const r of rows.filter(x => x.id != null)) { const u = await supabase.from('size_map').update({ mm: r.mm, inch: r.inch, updated_at: r.updated_at }).eq('id', r.id); if (u.error) throw u.error; }
+    const ins = rows.filter(x => x.id == null).map(({ id, ...rest }) => rest);
+    for (let i = 0; i < ins.length; i += 200) { const r = await supabase.from('size_map').insert(ins.slice(i, i + 200)); if (r.error) throw r.error; }
+  } catch (e) { console.error(e); return alert('บันทึกไม่สำเร็จ: ' + (e.message || e) + '\n(ถ้ายังไม่เคยรัน size_map.sql ใน Supabase ให้รันก่อน)'); }
+  await ensureSizeMap(true); szRender(); if (typeof renderMaster === 'function') renderMaster();
+  if (typeof showToast === 'function') showToast('บันทึกตารางขนาดแล้ว', 'ok', 2500);
+}
+function szExport() {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(SZ.roll.map(r => ({ size_inch: r.inch, roll_mm: r.mm }))), 'ขนาดม้วน');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(SZ.job.map(r => ({ www_mm: r.mm, size_inch: r.inch }))), 'ขนาดงาน');
+  XLSX.writeFile(wb, `size_table_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+function szImport(ev) {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const sh = n => wb.Sheets[wb.SheetNames.find(s => s.replace(/\s/g, '') === n)];
+      const sr = sh('ขนาดม้วน'), sj = sh('ขนาดงาน');
+      if (!sr || !sj) return alert('ไม่พบชีต "ขนาดม้วน" และ "ขนาดงาน" ในไฟล์\n(ให้ใช้ไฟล์ที่ Export จากหน้านี้ แล้วแก้ไข)');
+      const num = v => { const x = Math.round(parseFloat(v)); return isNaN(x) ? 0 : x; };
+      const pick = (r, ...ks) => { for (const k of ks) if (r[k] !== undefined && r[k] !== '') return r[k]; return ''; };
+      const roll = XLSX.utils.sheet_to_json(sr, { defval: '' }).map(r => ({ inch: num(pick(r, 'size_inch', 'inch', 'Size')), mm: num(pick(r, 'roll_mm', 'mm', 'มม.'))})).filter(r => r.inch || r.mm);
+      const job = XLSX.utils.sheet_to_json(sj, { defval: '' }).map(r => ({ mm: num(pick(r, 'www_mm', 'www', 'mm', 'มม.')), inch: num(pick(r, 'size_inch', 'inch', 'Size')) })).filter(r => r.inch || r.mm);
+      // ผูก id เดิมตามคีย์ (ม้วน=นิ้ว, งาน=มม.) เพื่อให้รู้ว่าแก้/เพิ่ม/ลบ กี่แถว
+      const idR = new Map(SZ.origRoll.map(x => [x.inch, x.id])), idJ = new Map(SZ.origJob.map(x => [x.mm, x.id]));
+      const newRoll = roll.map(r => ({ id: idR.get(r.inch) ?? null, ...r })), newJob = job.map(r => ({ id: idJ.get(r.mm) ?? null, ...r }));
+      const oldKeysR = new Set(SZ.origRoll.map(x => x.inch)), oldKeysJ = new Set(SZ.origJob.map(x => x.mm));
+      const addR = newRoll.filter(r => !oldKeysR.has(r.inch)).length, addJ = newJob.filter(r => !oldKeysJ.has(r.mm)).length;
+      const delR = SZ.origRoll.filter(x => !newRoll.some(r => r.inch === x.inch)).length, delJ = SZ.origJob.filter(x => !newJob.some(r => r.mm === x.mm)).length;
+      if (!confirm(`ไฟล์นี้จะแทนที่ตารางขนาดทั้งหมด\n\nขนาดม้วน: ${newRoll.length} แถว (เพิ่ม ${addR} · ลบ ${delR})\nขนาดงาน: ${newJob.length} แถว (เพิ่ม ${addJ} · ลบ ${delJ})\n\nกด OK เพื่อนำเข้าไปที่หน้าจอ (ยังไม่บันทึกจนกว่าจะกด "บันทึก")`)) return;
+      SZ.roll = newRoll; SZ.job = newJob; szSort(); szRender();
+    } catch (er) { console.error(er); alert('อ่านไฟล์ไม่สำเร็จ: ' + (er.message || er)); }
+  };
+  rd.readAsArrayBuffer(f);
+}
+function szRows(kind) {
+  const ed = isAdmin(); const rows = SZ[kind];
+  const c1 = kind === 'roll' ? 'inch' : 'mm', c2 = kind === 'roll' ? 'mm' : 'inch';
+  return rows.map((r, i) => `<tr><td><input type="number" ${ed ? '' : 'disabled'} value="${r[c1]}" data-k="${kind}" data-i="${i}" data-f="${c1}"></td><td><input class="e" type="number" ${ed ? '' : 'disabled'} value="${r[c2]}" data-k="${kind}" data-i="${i}" data-f="${c2}"></td><td class="a">${ed ? `<span class="d" onclick="szDel('${kind}',${i})">ลบ</span>` : ''}</td></tr>`).join('');
+}
+function szStatus() {
+  const n = SZ.dirty ? szChangeCount() : 0, bar = document.getElementById('szStat'); if (!bar) return;
+  bar.className = n ? 'sz-st on' : 'sz-st'; bar.innerHTML = n ? `<i></i>มีการแก้ไขที่ยังไม่บันทึก (${n} รายการ)` : 'ไม่มีการแก้ไขค้าง';
+  const b = document.getElementById('szSaveBtn'), c = document.getElementById('szCancelBtn'); if (b) b.disabled = !n; if (c) c.disabled = !n;
+}
+function szAdd(kind) { SZ[kind].push({ id: null, mm: '', inch: '' }); SZ.dirty = true; szRender(); const t = document.querySelector(`#sizeTab tr:last-child input`); }
+function szDel(kind, i) { SZ[kind].splice(i, 1); SZ.dirty = true; szRender(); }
+function szCancel() { if (!confirm('ยกเลิกการแก้ไขตารางขนาดทั้งหมด?')) return; SZ.roll = SZ.origRoll.map(x => ({ ...x })); SZ.job = SZ.origJob.map(x => ({ ...x })); SZ.dirty = false; szRender(); }
+function szRender() {
+  const box = document.getElementById('sizeTab'); if (!box) return;
+  const ed = isAdmin();
+  const note = SZ.fromDb ? '' : '<div class="sz-warn">ยังไม่พบข้อมูลในตาราง size_map (ยังไม่ได้รัน size_map.sql ใน Supabase หรือตารางว่าง) — ตอนนี้ใช้ค่าในโค้ดไปก่อน</div>';
+  box.innerHTML = `${note}<div class="sz-bar">${ed ? `<button type="button" onclick="document.getElementById('szFile').click()">📥 Import Excel</button><input type="file" id="szFile" accept=".xlsx,.xls" class="hidden" onchange="szImport(event)">` : ''}<button type="button" onclick="szExport()">📤 Export Excel</button>
+    <span class="sz-sp"></span><span id="szStat" class="sz-st"></span>${ed ? `<button type="button" id="szCancelBtn" onclick="szCancel()">ยกเลิกการแก้ไข</button><button type="button" class="primary" id="szSaveBtn" onclick="szSave()">บันทึก</button>` : ''}</div>
+    <div class="sz-grid"><div><h4>ขนาดม้วน ${ed ? '<button type="button" class="sz-add" onclick="szAdd(\'roll\')">+ เพิ่ม</button>' : ''}</h4><div class="sz-sub">Size (นิ้ว) → ความกว้างม้วน (มม.) · 1 นิ้วมีได้ค่าเดียว</div>
+      <table class="sz-t"><thead><tr><th>Size (นิ้ว)</th><th>มม. (ม้วน)</th><th></th></tr></thead><tbody>${szRows('roll')}</tbody></table></div>
+    <div><h4>ขนาดงาน (เดินงาน) ${ed ? '<button type="button" class="sz-add" onclick="szAdd(\'job\')">+ เพิ่ม</button>' : ''}</h4><div class="sz-sub">www ในไฟล์ผลผลิต (มม.) → Size (นิ้ว) · 1 นิ้วมีได้หลายค่า</div>
+      <table class="sz-t"><thead><tr><th>www (มม.)</th><th>Size (นิ้ว)</th><th></th></tr></thead><tbody>${szRows('job')}</tbody></table></div></div>`;
+  szStatus();
+}
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.matches || !t.matches('#sizeTab input[data-k]')) return;
+  const r = SZ[t.dataset.k][+t.dataset.i]; if (!r) return;
+  r[t.dataset.f] = t.value === '' ? '' : Math.round(Number(t.value)); SZ.dirty = true; szStatus();
+});
+// สวิตช์ "รายการ Master | ตารางขนาด" ในหน้า Data Master
+function szEnsureSwitch() {
+  const acc = document.getElementById('accMaster'); if (!acc || document.getElementById('szSwitch')) return;
+  const sw = document.createElement('div'); sw.id = 'szSwitch'; sw.className = 'sz-sw';
+  sw.innerHTML = '<span data-v="list" class="on">รายการ Master</span><span data-v="size">ตารางขนาด</span>';
+  const tab = document.createElement('div'); tab.id = 'sizeTab'; tab.className = 'hidden';
+  acc.insertBefore(sw, acc.firstChild); acc.appendChild(tab);
+  sw.addEventListener('click', async e => {
+    const s = e.target.closest('span[data-v]'); if (!s) return;
+    if (s.dataset.v === SZ.view) return;
+    if (SZ.view === 'size' && SZ.dirty && szChangeCount() && !confirm('มีการแก้ไขตารางขนาดที่ยังไม่บันทึก — ออกจากแท็บนี้จะไม่หาย (ยังเก็บไว้บนหน้าจอ) แต่ยังไม่ถูกบันทึกลงฐานข้อมูล\nไปต่อ?')) return;
+    SZ.view = s.dataset.v; sw.querySelectorAll('span').forEach(x => x.classList.toggle('on', x === s));
+    [...acc.children].forEach(c => { if (c !== sw && c !== tab) c.classList.toggle('hidden', SZ.view === 'size'); });
+    tab.classList.toggle('hidden', SZ.view !== 'size');
+    if (SZ.view === 'size') { await ensureSizeMap(); szRender(); }
+  });
+}
+window.addEventListener('beforeunload', e => { if (SZ.dirty && szChangeCount()) { e.preventDefault(); e.returnValue = ''; } });
+
 // ================= COLUMN ALIASES =================
 const MASTER_COLS = {
   grade:         ['grade', 'เกรด'],
@@ -678,6 +839,8 @@ function toggleDate(d) { $('rec-'+d).classList.toggle('hidden'); }
 
 // ================= MASTER CRUD =================
 function renderMaster() {
+  szEnsureSwitch();
+  if (!SZ.loaded && !SZ.loading) ensureSizeMap().then(() => renderMaster());
   const q = ($('masterSearch').value || '').toLowerCase();
   const rows = masterCache.filter(r => !q || (r.grade + r.gram + r.size + r.item_code).toLowerCase().includes(q));
   let html = '<div class="set-scroll"><table class="data-table set-table"><thead><tr><th style="width:56px">#</th><th>Gradegrams</th><th>Gram</th><th>Size (นิ้ว)</th><th class="n">Size มม. (ม้วน)</th><th class="n">Size มม. (เดินงาน)</th><th>Item Code</th><th>Std Weight</th><th style="width:190px;text-align:center">จัดการ</th></tr></thead><tbody>';
