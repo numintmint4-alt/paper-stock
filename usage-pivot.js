@@ -1123,7 +1123,7 @@ async function handleUsageImport(event) {
             // Size (นิ้ว) ให้เว็บคำนวณจาก www (ความกว้างงาน มม.) ตามตาราง JOB_MM_TABLE (app.js)
             // ถ้าไฟล์ไม่มีคอลัมน์ www จะใช้คอลัมน์ Size ในไฟล์เหมือนเดิม
             if (typeof ensureSizeMap === 'function') { try { await ensureSizeMap(); } catch (e) { /* ใช้ค่าในโค้ด */ } }
-            const wwwUnknown = new Map(), sizeMismatch = [];
+            const wwwUnknown = new Map(), wwwUnknownKeep = new Map(), sizeMismatch = [];
             let wwwUsed = 0;
             rows.forEach(row => {
                 const www = parseFloat(row['www'] || row['WWW'] || row['Www'] || 0) || 0;
@@ -1136,11 +1136,18 @@ async function handleUsageImport(event) {
                     row.__sizeFromWww = inch;
                 } else if (!fileSize) {
                     wwwUnknown.set(www, (wwwUnknown.get(www) || 0) + 1);
+                } else {
+                    wwwUnknownKeep.set(www, (wwwUnknownKeep.get(www) || 0) + 1);
                 }
             });
+            const fmtUnknown = (m) => [...m.entries()].sort((a, b) => a[0] - b[0]).slice(0, 20).map(([w, n]) => `  • www ${w} มม.  (${n} แถว)`).join('\n') + (m.size > 20 ? `\n  … และอื่นๆ อีก ${m.size - 20} ขนาด` : '');
             if (wwwUnknown.size) {
-                const list = [...wwwUnknown.entries()].slice(0, 8).map(([w, n]) => `${w} (${n} แถว)`).join(', ');
-                return showToast(`❌ บล็อกการ Import: พบความกว้างงาน (www) ที่ไม่อยู่ในตารางขนาด และไม่มีค่า Size ในไฟล์: ${list}${wwwUnknown.size > 8 ? ' และอื่นๆ' : ''} — แจ้งผู้ดูแลเพื่อเพิ่มในตารางขนาด`, 'err', 9000);
+                showToast('❌ บล็อกการ Import: มีขนาดงานที่ไม่อยู่ในมาสเตอร์', 'err', 8000);
+                alert(`❌ ไม่สามารถ Import ได้ — พบขนาดงาน (www) ที่ไม่มีในตารางขนาดของมาสเตอร์ ${wwwUnknown.size} ขนาด\n\n${fmtUnknown(wwwUnknown)}\n\nวิธีแก้: ไปที่ ตั้งค่า > Data Master > ตารางขนาด > ตารางขนาดงาน เพิ่มขนาดเหล่านี้ แล้วกดบันทึก จากนั้น Import ใหม่\n(ยังไม่มีข้อมูลถูกเปลี่ยนแปลง)`);
+                return;
+            }
+            if (wwwUnknownKeep.size) {
+                if (!confirm(`⚠️ พบขนาดงาน (www) ที่ไม่มีในมาสเตอร์ ${wwwUnknownKeep.size} ขนาด\n\n${fmtUnknown(wwwUnknownKeep)}\n\nแถวเหล่านี้จะใช้ค่า Size (นิ้ว) ที่อยู่ในไฟล์แทน\nแนะนำให้เพิ่มขนาดเหล่านี้ในตารางขนาดของมาสเตอร์\n\nกด OK เพื่อ Import ต่อ / Cancel เพื่อยกเลิก`)) return showToast('ยกเลิกการ Import', 'warn');
             }
             if (sizeMismatch.length) {
                 const ex = sizeMismatch.slice(0, 5).map(m => `${m.job || '-'}: www ${m.www} → ${m.inch}" (ไฟล์ใส่ ${m.fileSize}")`).join('\n');
