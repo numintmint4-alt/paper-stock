@@ -2100,3 +2100,8 @@ html body .dl-ov .dl-en b, html body .dl-ov .dl-en small { white-space: nowrap; 
 :root[data-theme="dark"] body #snapshotViewBody .rank-badge.rank-1 { background: rgba(251,191,36,.22) !important; border: 1px solid #f59e0b !important; color: #fcd34d !important; }
 :root[data-theme="dark"] body #snapshotViewBody .rank-badge.rank-2 { background: rgba(203,213,225,.18) !important; border: 1px solid #94a3b8 !important; color: #e2e8f0 !important; }
 :root[data-theme="dark"] body #snapshotViewBody .rank-badge.rank-3 { background: rgba(251,146,60,.2) !important; border: 1px solid #ea7a2c !important; color: #fdba74 !important; }
+
+/* รายงานประจำสัปดาห์ (โหมดมืด): ชื่อสไลด์ใต้ภาพย่อด้านซ้ายให้เป็นสีสว่าง */
+:root[data-theme="dark"] body #tab-weekly .th .nm { color: #cfe0ff !important; }
+:root[data-theme="dark"] body #tab-weekly .th.on .nm { color: #ffb066 !important; }
+:root[data-theme="dark"] body #tab-weekly .th .eye { background: rgba(11,23,54,.85) !important; color: #e8efff !important; }
