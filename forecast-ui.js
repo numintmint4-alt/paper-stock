@@ -106,8 +106,9 @@
     }
     if (seq !== S.seq) return;
     S.W = W; S.grams = [];
-    paintHeader(); renderToolbar(); renderTables(); renderFooter();
+    paintHeader(); renderToolbar(); renderUsageBar(); renderTables(); renderFooter();
     ensureCustomers();
+    S.usageNewer = false; checkUsageNewer(W);
   }
 
   // ตุ่มสีสถานะของกลุ่ม: เขียว = อนุมัติแล้ว · เหลือง = แบบร่าง/รอแนบเอกสาร · เทา = ยังไม่ได้จัดทำ
@@ -162,7 +163,7 @@
         <div>ยังไม่ได้จัดทำประมาณการสั่งซื้อ เดือน <b>${esc(thMonth(S.month))}</b></div>
         <div class="fc-empty-sub">กดปุ่ม <b>“จัดทำประมาณการสั่งซื้อ”</b> ด้านบน ระบบจะสร้างตารางเปล่า Rev.00 ให้ทุกกลุ่ม (CA บาง, CA หนา, KA, KI, KK, KW, FSC)</div>
       </div>`;
-    ['fcToolbar', 'fcFooter'].forEach(id => { const el = $id(id); if (el) el.innerHTML = ''; });
+    ['fcToolbar', 'fcFooter', 'fcUsageBar'].forEach(id => { const el = $id(id); if (el) el.innerHTML = ''; });
   }
 
   function statusChip(o) {
@@ -210,6 +211,60 @@
       </div>`;
   }
 
+  // ═════════════ แถบ "อัปเดตข้อมูลการใช้ม้วน" ═════════════
+  const fmtDT = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('th-TH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' น.'; };
+  const SVG_REF = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+  const SVG_EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h12"/></svg>';
+  function renderUsageBar() {
+    const W = S.W, tb = $id('fcToolbar'); if (!tb) return;
+    let el = $id('fcUsageBar');
+    if (!el) { el = document.createElement('div'); el.id = 'fcUsageBar'; el.className = 'fc-ubar no-print'; tb.insertAdjacentElement('afterend', el); }
+    if (!W) { el.innerHTML = ''; return; }
+    const sn = W.params.usageSnap, ms = usageMonths(W);
+    const range = ms[0] && ms[2] ? `${thMonth(ms[0])} – ${thMonth(ms[2])}` : '';
+    let info;
+    if (sn) info = `ข้อมูลที่ใช้อยู่: อัปเดตล่าสุด <b>${esc(fmtDT(sn.at))}</b>${sn.byName ? ' โดย ' + esc(sn.byName) : ''}`;
+    else if (W.params.m1 || W.params.m2 || W.params.m3) info = 'ข้อมูลที่ใช้อยู่: สรุปที่บันทึกไว้เดิม (ใบเก่า) — กด "อัปเดตข้อมูล" เพื่อใช้ข้อมูลล่าสุด';
+    else info = 'ยังไม่ได้อัปเดตข้อมูลการใช้ม้วน — กด "อัปเดตข้อมูล"';
+    const newer = (!W.locked && S.usageNewer) ? '<span class="fc-ub-chip">มีข้อมูลใหม่กว่า</span>' : '';
+    const btn = W.locked ? '<span class="fc-muted">ข้อมูลถูกล็อกตามใบนี้</span>'
+      : `<button type="button" class="fc-ub-btn" id="fcUpdBtn" onclick="fcUpdateUsage()" ${S.usageBusy ? 'disabled' : ''}>${SVG_REF}<span>${S.usageBusy ? 'กำลังอัปเดต…' : 'อัปเดตข้อมูล'}</span></button>`;
+    el.innerHTML = `<div class="fc-ub-l"><b>การใช้ม้วนย้อนหลัง 3 เดือน</b><span class="fc-ub-r">${esc(range)}</span><span class="fc-ub-i">${info}</span>${newer}</div>
+      <div class="fc-ub-rr"><button type="button" class="fc-ub-tg" onclick="fcToggleCref()" title="ซ่อน/แสดงรายละเอียดลูกค้าที่แยก">${SVG_EYE}<span id="fcCrefTxt">${crefHidden() ? 'แสดงรายละเอียดลูกค้า' : 'ซ่อนรายละเอียดลูกค้า'}</span></button>${btn}</div>`;
+    const box = $id('fcTables'); if (box) box.classList.toggle('fc-cref-off', crefHidden());
+  }
+  window.fcToggleCref = function () {
+    try { localStorage.setItem(CREF_KEY, crefHidden() ? '0' : '1'); } catch (e) { /* ignore */ }
+    const box = $id('fcTables'); if (box) box.classList.toggle('fc-cref-off', crefHidden());
+    const t = $id('fcCrefTxt'); if (t) t.textContent = crefHidden() ? 'แสดงรายละเอียดลูกค้า' : 'ซ่อนรายละเอียดลูกค้า';
+  };
+  async function checkUsageNewer(W) {
+    S.usageNewer = false;
+    try {
+      const sn = W.params.usageSnap;
+      if (W.locked) return;
+      const mx = await api.latestUsageId();
+      S.usageNewer = !!sn && sn.maxId != null && mx > Number(sn.maxId);
+    } catch (e) { /* ไม่แสดงชิป */ }
+    if (S.W === W) renderUsageBar();
+  }
+  window.fcUpdateUsage = async function () {
+    const W = S.W; if (!W || W.locked || S.usageBusy) return;
+    if (W.params.usageSnap && !confirm('อัปเดตข้อมูลการใช้ม้วนใหม่?\n\nข้อมูลการใช้ม้วนในใบนี้จะถูกแทนที่ด้วยข้อมูลล่าสุด\n(ตัวเลขที่กรอกเอง เช่น Forecast ลูกค้า / ปรับเพิ่ม-ลด จะไม่เปลี่ยน)')) return;
+    S.usageBusy = true; renderUsageBar();
+    try {
+      const months = api.prevMonths(S.month);
+      const snap = await api.buildUsageSnap(W, months);
+      W.params.usageSnap = snap; W.params.m1 = months[0]; W.params.m2 = months[1]; W.params.m3 = months[2];
+      W.src.usage = api.deriveUsage(W);
+      S.usageNewer = false;
+      toast('อัปเดตข้อมูลการใช้ม้วนเรียบร้อย — อย่าลืมกด "บันทึกร่าง"', 'ok', 4500);
+      if (snap.missing && snap.missing.length) toast('ไม่พบ Master ของ: ' + snap.missing.join(', ') + ' (ไม่ถูกนับ)', 'warn', 7000);
+      renderTables();
+    } catch (e) { console.error(e); toast('อัปเดตข้อมูลไม่สำเร็จ: ' + errText(e), 'err', 6000); }
+    finally { S.usageBusy = false; renderUsageBar(); }
+  };
+
   function renderFooter() {
     const el = $id('fcFooter'), W = S.W; if (!el || !W) return;
     el.innerHTML = `<label class="fc-remark-lbl">📝 หมายเหตุประมาณการ (${esc(groupLabel(S.group))} Rev.${pad2(W.o.rev)})</label>
@@ -220,6 +275,49 @@
   // ═════════════ ตาราง ═════════════
   const monthBtn = (p, val, L) =>
     `<button type="button" class="fc-gray fc-pick" data-act="monthpick" data-p="${p}" ${L ? 'disabled' : ''}>${val ? esc(thMonth(val)) : '(เลือกเดือน)'}</button>`;
+  // เดือนการใช้ย้อนหลัง = 3 เดือนก่อนเดือนที่ทำประมาณการ (อัตโนมัติ ไม่ต้องเลือกเอง)
+  function usageMonths(W) {
+    const sn = W.params.usageSnap;
+    if (sn && sn.months) return sn.months;
+    if (W.params.m1 || W.params.m2 || W.params.m3) return [W.params.m1, W.params.m2, W.params.m3];
+    return api.prevMonths(S.month);
+  }
+  const usageMonLbl = (W, i) => { const m = usageMonths(W)[i]; return `<span class="fc-gray fc-static fc-umon">${m ? esc(thMonth(m)) : '-'}</span>`; };
+  const CREF_KEY = 'fc_cref_hidden';
+  const crefHidden = () => { try { return localStorage.getItem(CREF_KEY) === '1'; } catch (e) { return false; } };
+  // แถวอ้างอิง: การใช้ม้วนของลูกค้าที่แยกไว้ (รายเดือน + เฉลี่ย) — อ่านอย่างเดียว
+  function crefRows(W, tbl) {
+    const sn = W.params.usageSnap; if (!sn || !sn.cust) return '';
+    const used = new Set(), blocks = [];
+    (tbl.cfg.customers || []).forEach(c => {
+      const cu = c && api.findCust(sn, c); if (!cu || used.has(cu)) return; used.add(cu);
+      blocks.push({ name: c, d: cu.d });
+    });
+    if (!blocks.length) return '';
+    const ms = sn.months, has = sn.has || [true, true, true];
+    const total = blocks.length * 4;
+    let h = '', first = true;
+    blocks.forEach(b => {
+      const vals = tbl.sizes.map(sz => b.d[tbl.key + '|' + sz] || [0, 0, 0]);
+      const sh = esc(b.name.length > 34 ? b.name.slice(0, 33) + '…' : b.name);
+      [0, 1, 2, 3].forEach(k => {
+        const avg = k === 3, lbl = avg ? 'เฉลี่ย 3 เดือน' : thMonth(ms[k]);
+        const cells = vals.map(v => {
+          let x;
+          if (avg) { const u = [0, 1, 2].filter(i => has[i]); x = u.length ? u.reduce((a, i) => a + v[i], 0) / u.length : 0; }
+          else x = v[k];
+          return `<td class="fc-c fc-cref-v ${!x ? 'fc-zero' : ''}">${fmtCell('u1', x)}</td>`;
+        }).join('');
+        const tot = tbl.sizes.reduce((a, _, j) => a + (avg ? 0 : vals[j][k]), 0);
+        let totTxt = '';
+        if (avg) { const u = [0, 1, 2].filter(i => has[i]); const t = u.length ? u.reduce((a, i) => a + vals.reduce((b, v) => b + v[i], 0), 0) / u.length : 0; totTxt = fmtCell('u1', t); }
+        else totTxt = fmtCell('u1', tot);
+        h += `<tr class="fc-row fc-cref ${avg ? 'fc-cref-avg' : ''}">${first ? `<td class="fc-v fc-vR" rowspan="${total}"><span>ลูกค้าที่แยก</span></td>` : ''}${k === 0 ? `<td class="fc-g fc-cref-n" rowspan="4" title="${esc(b.name)}">${sh}</td>` : ''}<td class="fc-s fc-cref-m">${esc(lbl)}</td>${cells}<td class="fc-tot ${totTxt ? '' : 'fc-zero'}">${totTxt}</td></tr>`;
+        first = false;
+      });
+    });
+    return h;
+  }
   const dateIn = (p, val, L) =>
     `<input type="text" class="fc-gray fc-date" data-p="${p}" name="no_autofill_fc_${p}" autocomplete="new-password" value="${esc(val || '')}" placeholder="(เลือกวันที่)" readonly ${L ? 'disabled' : ''}>`;
 
@@ -330,11 +428,12 @@
 
     // 1) การใช้ม้วน (ทั่วไป) ย้อนหลัง 3 เดือน
     ['m1', 'm2', 'm3'].forEach((p, i) => {
-      const _r = sub('u' + (i + 1), i === 0 ? 'การใช้ม้วน (ทั่วไป)<br>ย้อนหลัง 3 เดือน' : null, 3, monthBtn(p, P[p], L));
+      const _r = sub('u' + (i + 1), i === 0 ? 'การใช้ม้วน (ทั่วไป)<br>ย้อนหลัง 3 เดือน' : null, 3, usageMonLbl(W, i));
       h += i === 0 ? ws(_r, V('A', 'ย้อนหลัง', 3)) : _r;
     });
     // 2) เฉลี่ย
     h += fullL('avg3', 'การใช้ม้วน (ทั่วไป) เฉลี่ย 3 เดือน', 'fc-calc fc-hl1');
+    h += crefRows(W, tbl);
     // 3) กลุ่มลูกค้า Forecast
     for (let i = 0; i < nc; i++) {
       const cur = tbl.cfg.customers[i] || '';
@@ -557,7 +656,9 @@
         }
         const v = r.value;
         if (v && tbl.cfg.customers.some((x, k) => k !== i && x === v)) { toast('ลูกค้านี้ถูกเลือกในตารางนี้แล้ว', 'warn'); t.value = tbl.cfg.customers[i] || ''; return; }
-        tbl.cfg.customers[i] = v; renderTables();
+        tbl.cfg.customers[i] = v;
+        if (W.params.usageSnap && !W.locked) W.src.usage = api.deriveUsage(W);
+        renderTables();
       } else if (act === 'snap') setParam('levelSnapId', t.value || null);
     });
 
@@ -592,6 +693,7 @@
         if (tbl.sizes.some(s => num(tbl.cells[s].cust[i])) && !confirm('แถวนี้มีจำนวนม้วนอยู่ ยืนยันลบ?')) return;
         tbl.cfg.customers.splice(i, 1);
         tbl.sizes.forEach(s => tbl.cells[s].cust.splice(i, 1));
+        if (W.params.usageSnap) W.src.usage = api.deriveUsage(W);
         renderTables();
       }
     });
