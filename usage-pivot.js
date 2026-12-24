@@ -1143,8 +1143,22 @@ async function handleUsageImport(event) {
             const fmtUnknown = (m) => [...m.entries()].sort((a, b) => a[0] - b[0]).slice(0, 20).map(([w, n]) => `  • www ${w} มม.  (${n} แถว)`).join('\n') + (m.size > 20 ? `\n  … และอื่นๆ อีก ${m.size - 20} ขนาด` : '');
             if (wwwUnknown.size) {
                 showToast('❌ บล็อกการ Import: มีขนาดงานที่ไม่อยู่ในมาสเตอร์', 'err', 8000);
+                if (typeof pushNotification === 'function') {
+                    const ws = [...wwwUnknown.keys()].sort((a, b) => a - b);
+                    pushNotification({ kind: 'import', severity: 'action', audience: 'admin', title: 'ขนาดงานไม่อยู่ในมาสเตอร์',
+                        detail: 'www ' + ws.slice(0, 6).join(', ') + (ws.length > 6 ? ' และอื่นๆ' : '') + ' มม. ทำให้ Import ผลผลิตถูกบล็อก',
+                        link_tab: 'settings', link_sec: 'accMaster', link_label: 'ไปเพิ่มในตารางขนาด',
+                        dedupe_key: 'size_unknown:' + ws.join(',') + ':' + new Date().toISOString().slice(0, 10) });
+                }
                 alert(`❌ ไม่สามารถ Import ได้ — พบขนาดงาน (www) ที่ไม่มีในตารางขนาดของมาสเตอร์ ${wwwUnknown.size} ขนาด\n\n${fmtUnknown(wwwUnknown)}\n\nวิธีแก้: ไปที่ ตั้งค่า > Data Master > ตารางขนาด > ตารางขนาดงาน เพิ่มขนาดเหล่านี้ แล้วกดบันทึก จากนั้น Import ใหม่\n(ยังไม่มีข้อมูลถูกเปลี่ยนแปลง)`);
                 return;
+            }
+            if (wwwUnknownKeep.size && typeof pushNotification === 'function') {
+                const wk = [...wwwUnknownKeep.keys()].sort((a, b) => a - b);
+                pushNotification({ kind: 'import', severity: 'info', audience: 'admin', title: 'พบขนาดงานที่ไม่มีในมาสเตอร์',
+                    detail: 'www ' + wk.slice(0, 6).join(', ') + (wk.length > 6 ? ' และอื่นๆ' : '') + ' มม. (ใช้ Size ในไฟล์แทน)',
+                    link_tab: 'settings', link_sec: 'accMaster', link_label: 'ไปเพิ่มในตารางขนาด',
+                    dedupe_key: 'size_unknown_keep:' + wk.join(',') + ':' + new Date().toISOString().slice(0, 10) });
             }
             if (wwwUnknownKeep.size) {
                 if (!confirm(`⚠️ พบขนาดงาน (www) ที่ไม่มีในมาสเตอร์ ${wwwUnknownKeep.size} ขนาด\n\n${fmtUnknown(wwwUnknownKeep)}\n\nแถวเหล่านี้จะใช้ค่า Size (นิ้ว) ที่อยู่ในไฟล์แทน\nแนะนำให้เพิ่มขนาดเหล่านี้ในตารางขนาดของมาสเตอร์\n\nกด OK เพื่อ Import ต่อ / Cancel เพื่อยกเลิก`)) return showToast('ยกเลิกการ Import', 'warn');
