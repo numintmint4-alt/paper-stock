@@ -1178,3 +1178,7 @@
   #sizeTab .sz-t .d:hover { background: #fdecea; border-radius: 4px; }
   #sizeTab .sz-grid > div { max-height: 62vh; overflow: auto; }
 }
+
+/* ===== ตาราง Pivot รายเดือน: คอลัมน์ Grade ต้องอยู่เหนือช่องข้อมูลตอนเลื่อนซ้าย-ขวา (เดิมซ้อนกัน) ===== */
+#pivotBody table tbody td:first-child { position: sticky; left: 0; z-index: 3; }
+#pivotBody table thead th:first-child { position: sticky; left: 0; z-index: 12; }
