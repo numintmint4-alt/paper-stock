@@ -1226,3 +1226,7 @@ html body #pivotBody table tbody td:first-child { padding-left: 10px !important;
 html body #res-table td, html body #res-table th { height: 26px !important; padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.15 !important; }
 html body #res-table .res-reset-btn { height: 20px; padding-top: 0; padding-bottom: 0; font-size: 11.5px; }
 html body #res-table td input { height: 22px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+
+/* ===== Price Master: แถวเตี้ยลง (40 → 28px) ===== */
+html body #pmBody .set-table td { height: 28px !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.2; }
+html body #pmBody .set-table td .sb-btn, html body #pmBody .set-table td button { padding-top: 1px !important; padding-bottom: 1px !important; height: 22px; min-height: 0; font-size: 11.5px; }
