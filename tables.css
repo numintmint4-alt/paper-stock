@@ -2105,3 +2105,34 @@ html body .dl-ov .dl-en b, html body .dl-ov .dl-en small { white-space: nowrap; 
 :root[data-theme="dark"] body #tab-weekly .th .nm { color: #cfe0ff !important; }
 :root[data-theme="dark"] body #tab-weekly .th.on .nm { color: #ffb066 !important; }
 :root[data-theme="dark"] body #tab-weekly .th .eye { background: rgba(11,23,54,.85) !important; color: #e8efff !important; }
+
+/* ===== รอบ 41: ปุ่มซ่อน/แสดงกลุ่มแถว (+/−) + ลูกค้าที่แยกเลือกเองอิสระ ===== */
+html body .fc-table tr.fc-foldrow { display:none; }
+html body .fc-table.fold-A tr[data-grp="A"] { display:none; }
+html body .fc-table.fold-A tr.fc-foldrow[data-fold="A"] { display:table-row; }
+html body .fc-table.fold-B tr[data-grp="B"] { display:none; }
+html body .fc-table.fold-B tr.fc-foldrow[data-fold="B"] { display:table-row; }
+html body .fc-table.fold-C tr[data-grp="C"] { display:none; }
+html body .fc-table.fold-C tr.fc-foldrow[data-fold="C"] { display:table-row; }
+html body .fc-table.fold-D tr[data-grp="D"] { display:none; }
+html body .fc-table.fold-D tr.fc-foldrow[data-fold="D"] { display:table-row; }
+html body .fc-table.fold-E tr[data-grp="E"] { display:none; }
+html body .fc-table.fold-E tr.fc-foldrow[data-fold="E"] { display:table-row; }
+html body .fc-table.fold-F tr[data-grp="F"] { display:none; }
+html body .fc-table.fold-F tr.fc-foldrow[data-fold="F"] { display:table-row; }
+html body .fc-table.fold-R tr[data-grp="R"] { display:none; }
+html body .fc-table.fold-R tr.fc-foldrow[data-fold="R"] { display:table-row; }
+html body #fcTables.fc-cref-off tr.fc-foldrow[data-fold="R"] { display:none; }
+html body .fc-table .fc-fold { display:block; margin:4px auto 5px; width:18px; height:18px; padding:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.8); background:rgba(255,255,255,.14); color:#fff; font:700 14px/14px 'Sarabun',sans-serif; cursor:pointer; box-shadow:none; }
+html body .fc-table .fc-fold:hover { background:rgba(255,255,255,.35); }
+html body .fc-table td.fc-v.fc-vE .fc-fold, html body .fc-table td.fc-v.fc-vF .fc-fold { border-color:#0b2a6b; color:#0b2a6b; background:rgba(11,42,107,.08); }
+html body .fc-table tr.fc-foldrow td { text-align:left; height:28px; padding:2px 10px; background:#eaf3ff; color:#0b3f95; font-weight:700; border-bottom:1px solid #b9d3ff; }
+html body .fc-table tr.fc-foldrow td .fc-fold { display:inline-block; vertical-align:middle; margin:0 10px 0 0; border-color:#1677ff; color:#1677ff; background:#fff; }
+html body .fc-table tr.fc-foldrow td i { font-style:normal; font-weight:500; color:#5b7bd5; margin-left:10px; font-size:12px; }
+html body .fc-table tr.fc-cref-add td { background:transparent; }
+html body .fc-table tr.fc-cref td.fc-cref-n .fc-cust { width:100%; }
+:root[data-theme="dark"] body .fc-table tr.fc-foldrow td { background:#12224a !important; color:#cfe0ff !important; border-bottom-color:#25407e !important; }
+:root[data-theme="dark"] body .fc-table tr.fc-foldrow td i { color:#9fb3d9; }
+:root[data-theme="dark"] body .fc-table tr.fc-foldrow td .fc-fold { background:#0b1736 !important; border-color:#3d86e0 !important; color:#8fb8ff !important; }
+:root[data-theme="dark"] body .fc-table tr.fc-cref-add td { background:#0d1a3a !important; }
+@media print { .fc-table tr.fc-foldrow, .fc-table .fc-fold { display:none !important; } .fc-table tr[data-grp]:not(.fc-cref) { display:table-row !important; } }
