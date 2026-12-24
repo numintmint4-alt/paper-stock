@@ -348,6 +348,11 @@
   .set-scroll { max-height: 62vh; overflow: auto; border-radius: 12px; }
   .set-table { width: 100% !important; }
   .set-table td { height: 40px; padding: 0 12px !important; }
+  #masterBody .set-table td { height: 30px; padding: 0 12px !important; line-height: 1.2; }
+  #masterBody .set-table th.n { text-align: right; }
+  #masterBody .set-table td.mm { font-weight: 600; color: #0b4fc4; }
+  #masterBody .set-table td.mm .alt { font-weight: 400; color: #94a3b8; font-size: 11.5px; }
+  #masterBody .set-table .sb-btn { padding-top: 2px; padding-bottom: 2px; }
   .set-table td.n { text-align: right; }
   .set-key { color: var(--tbl-head-tx); }
   .set-act { text-align: center; white-space: nowrap; }
