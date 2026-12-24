@@ -245,11 +245,7 @@ function renderPMList(resetScroll) {
   };
 
   // ปุ่ม "เพิ่มราคาใหม่" ด้านบน
-  const topBar = `<div style="margin-bottom:12px;display:flex;justify-content:flex-end;gap:8px">
-    <button class="primary" onclick="openPMAddForm()" style="padding:8px 16px">
-      ➕ เพิ่มราคาใหม่
-    </button>
-  </div>`;
+  const topBar = '';  // ปุ่มเพิ่มราคาใหม่ย้ายไปอยู่แถบเครื่องมือด้านบน (index.html)
 
   if (!pmCache.length) {
     body.innerHTML = topBar + '<p style="text-align:center;color:#94a3b8;padding:20px">ยังไม่มีราคาในเดือนนี้<br><small>ระบบจะ copy จากเดือนก่อนหน้าอัตโนมัติ</small></p>';
