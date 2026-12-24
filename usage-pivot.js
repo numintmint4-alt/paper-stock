@@ -1122,6 +1122,7 @@ async function handleUsageImport(event) {
 
             // Size (นิ้ว) ให้เว็บคำนวณจาก www (ความกว้างงาน มม.) ตามตาราง JOB_MM_TABLE (app.js)
             // ถ้าไฟล์ไม่มีคอลัมน์ www จะใช้คอลัมน์ Size ในไฟล์เหมือนเดิม
+            if (typeof ensureSizeMap === 'function') { try { await ensureSizeMap(); } catch (e) { /* ใช้ค่าในโค้ด */ } }
             const wwwUnknown = new Map(), sizeMismatch = [];
             let wwwUsed = 0;
             rows.forEach(row => {
