@@ -169,7 +169,7 @@
     if (!ed) h += '<div class="sc-ro">ดูได้อย่างเดียว (เฉพาะ admin แก้ไขได้)</div>';
     h += '<div class="scm-grid">';
     // ซ้าย: เลือกกลุ่ม
-    const GL = groups(), nextG = Math.min(99, (GL.length ? Math.max(...GL) : 0) + 1);
+    const GL = groups(); let nextG = 1; while (GL.includes(nextG) && nextG < 99) nextG++;   // เลขว่างที่น้อยสุด (ลบกลุ่ม 1 แล้วเพิ่มกลุ่มจะได้กลุ่ม 1 กลับมา)
     if (S.grp !== 'n' && !GL.includes(S.grp)) S.grp = GL[0] || 'n';
     h += '<div class="scm-card scm-rail"><h3>เลือกกลุ่ม</h3>' + GL.map(g =>
       `<div class="scm-gl ${g === S.grp ? 'sel' : ''}" data-scact="grp" data-g="${g}" style="${gstyle(g)};--gc:${COL[g]}">กลุ่ม ${g}<small>${num(stt.per[g])} ม้วน</small></div>`).join('') +
@@ -626,6 +626,8 @@
       const x = await supabase.from('sc_alerts').insert(row).select();
       if (x.error) { toast('บันทึกไม่สำเร็จ: ' + x.error.message, true); return; }
       R.alerts.push((x.data && x.data[0]) || row); toast('บันทึกแล้ว: ' + q + ' (พบแต่ไม่มีใน Stock)');
+      if (typeof pushNotification === 'function') pushNotification({ kind: 'count', severity: 'action', audience: 'all', title: 'ตรวจนับ Stock: พบม้วนที่ไม่มีใน Stock',
+        detail: 'ม้วน ' + q + ' (รวมรอบนี้ ' + R.alerts.length + ' ม้วน)', link_tab: 'sc', link_label: 'ไปที่ตรวจนับ Stock', dedupe_key: 'sc_alert:' + r.id + ':' + q });
       R.f.q = ''; filtersDraw(); document.getElementById('rfQ').focus(); tableDraw();
       const b = [...document.querySelectorAll('[data-ract="alerts"]')][0]; if (b) b.textContent = 'ม้วนที่พบแต่ไม่มีใน Stock (' + R.alerts.length + ')';
     }
