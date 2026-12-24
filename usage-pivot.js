@@ -370,7 +370,7 @@ function renderUsagePivotTable() {
             bodyHtml += `<tr><td><strong>${usageEscHtml(grade)}</strong></td>`;
             widths.forEach(w => {
                 const val = row[w] || 0;
-                const tipAttr = val > 0 ? `class="clickable" data-tip="Gradegrams ${usageEscAttr(grade)} · Size ${usageEscAttr(w)}"` : '';
+                const tipAttr = val > 0 ? `onclick="openMonthlyDrillDown('${usageEscAttr(grade)}', '${usageEscAttr(w)}')" class="clickable" data-tip="Gradegrams ${usageEscAttr(grade)} · Size ${usageEscAttr(w)}"` : '';
                 bodyHtml += `<td ${tipAttr}>${val > 0 ? val.toFixed(2) : ''}</td>`;
             });
             bodyHtml += `<td style="background:#e6f2ff;font-weight:bold;">${row.total > 0 ? row.total.toFixed(2) : '0.00'}</td></tr>`;
@@ -1650,8 +1650,22 @@ function filterYearlyPivot(gradeGroup, btnElement) {
 // ==========================================
 // 7. Drill-down ลูกค้า (Customer Ranking & Detail)
 // ==========================================
-async function openCustomerDrillDown(grade, size, monthNum) {
-    const year = document.getElementById('yearly-pivot-year')?.value;
+// เรียกจากตารางรายเดือน: ใช้เดือน/ปีและตัวกรองลูกค้าของหน้ารายเดือน
+function openMonthlyDrillDown(grade, size) {
+    const ym = document.getElementById('pivot-month')?.value || usagePivotState.pivotMonth;
+    if (!ym) return;
+    const [y, m] = ym.split('-').map(Number);
+    let codes = null;
+    const pc = usagePivotState.pivotCustomer;
+    if (pc && pc !== 'ALL') {
+        codes = pc.split(',').map(c => { const mt = c.match(/^([^\(]+)/); return (mt ? mt[1] : c).trim(); }).filter(Boolean);
+        if (!codes.length) codes = null;
+    }
+    return openCustomerDrillDown(grade, Number(size), m, y, codes);
+}
+
+async function openCustomerDrillDown(grade, size, monthNum, yearOverride, custCodes) {
+    const year = yearOverride || document.getElementById('yearly-pivot-year')?.value;
     if (!year) return;
 
     const modal = document.getElementById('modalSnapshot');
@@ -1672,7 +1686,7 @@ async function openCustomerDrillDown(grade, size, monthNum) {
     modal.classList.add('show');
 
     try {
-        const { data, error } = await supabase
+        let _q = supabase
             .from('usage_records_raw')
             .select('grade, width, used_kgs, item_code, usage_date, customer_code, customer_name')
             .eq('is_valid', true)
@@ -1680,6 +1694,8 @@ async function openCustomerDrillDown(grade, size, monthNum) {
             .gte('usage_date', startDate)
             .lte('usage_date', endDate)
             .eq('width', size);
+        if (custCodes && custCodes.length) _q = _q.in('customer_code', custCodes);
+        const { data, error } = await _q;
 
         if (error) throw error;
 
