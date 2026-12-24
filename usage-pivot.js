@@ -1120,9 +1120,36 @@ async function handleUsageImport(event) {
             const importData = [];
             const monthsToDelete = new Set();
 
+            // Size (นิ้ว) ให้เว็บคำนวณจาก www (ความกว้างงาน มม.) ตามตาราง JOB_MM_TABLE (app.js)
+            // ถ้าไฟล์ไม่มีคอลัมน์ www จะใช้คอลัมน์ Size ในไฟล์เหมือนเดิม
+            const wwwUnknown = new Map(), sizeMismatch = [];
+            let wwwUsed = 0;
+            rows.forEach(row => {
+                const www = parseFloat(row['www'] || row['WWW'] || row['Www'] || 0) || 0;
+                const fileSize = parseFloat(row['Size'] || row['size'] || row['Width'] || row['width'] || 0) || 0;
+                if (!www) return;
+                const inch = (typeof jobMmToInch === 'function') ? jobMmToInch(www) : 0;
+                if (inch) {
+                    wwwUsed++;
+                    if (fileSize && fileSize !== inch && sizeMismatch.length < 2000) sizeMismatch.push({ job: String(row['sbjob_no'] || '').trim(), www, fileSize, inch });
+                    row.__sizeFromWww = inch;
+                } else if (!fileSize) {
+                    wwwUnknown.set(www, (wwwUnknown.get(www) || 0) + 1);
+                }
+            });
+            if (wwwUnknown.size) {
+                const list = [...wwwUnknown.entries()].slice(0, 8).map(([w, n]) => `${w} (${n} แถว)`).join(', ');
+                return showToast(`❌ บล็อกการ Import: พบความกว้างงาน (www) ที่ไม่อยู่ในตารางขนาด และไม่มีค่า Size ในไฟล์: ${list}${wwwUnknown.size > 8 ? ' และอื่นๆ' : ''} — แจ้งผู้ดูแลเพื่อเพิ่มในตารางขนาด`, 'err', 9000);
+            }
+            if (sizeMismatch.length) {
+                const ex = sizeMismatch.slice(0, 5).map(m => `${m.job || '-'}: www ${m.www} → ${m.inch}" (ไฟล์ใส่ ${m.fileSize}")`).join('\n');
+                if (!confirm(`พบ ${sizeMismatch.length} แถวที่ Size ในไฟล์ไม่ตรงกับ www\nระบบจะใช้ค่าที่คำนวณจาก www\n\nตัวอย่าง:\n${ex}\n\nกด OK เพื่อ Import ต่อ / Cancel เพื่อยกเลิก`)) return showToast('ยกเลิกการ Import', 'warn');
+            }
+            if (wwwUsed) showToast(`คำนวณ Size จาก www แล้ว ${wwwUsed} แถว`, 'info', 3000);
+
             rows.forEach(row => {
                 const rawDate  = row['prod_date'] || row['doc_date'] || row['Date'] || row['usage_date'];
-                const rawWidth = row['Size'] || row['size'] || row['Width'] || row['width'];
+                const rawWidth = row.__sizeFromWww || row['Size'] || row['size'] || row['Width'] || row['width'];
                 const rawKgs   = row['used_kgs'] || row['kgs'] || row['Kgs'];
                 const rawGrade = row['grade'] || row['Grade'];
                 const customerCode = row['customer_code'] || row['Customer'] || '';
