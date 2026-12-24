@@ -1230,3 +1230,8 @@ html body #res-table td input { height: 22px !important; padding-top: 0 !importa
 /* ===== Price Master: แถวเตี้ยลง (40 → 28px) ===== */
 html body #pmBody .set-table td { height: 28px !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.2; }
 html body #pmBody .set-table td .sb-btn, html body #pmBody .set-table td button { padding-top: 1px !important; padding-bottom: 1px !important; height: 22px; min-height: 0; font-size: 11.5px; }
+
+/* ===== Data Master: คอลัมน์พอดีข้อมูล · หัวตารางเตี้ยลง ===== */
+html body #masterBody .set-table { width: auto !important; min-width: 0 !important; table-layout: auto !important; }
+html body #masterBody .set-table th, html body #masterBody .set-table td { padding-left: 18px !important; padding-right: 18px !important; white-space: nowrap; }
+html body #masterBody .set-table thead th { height: 30px !important; padding-top: 4px !important; padding-bottom: 4px !important; line-height: 1.2; }
