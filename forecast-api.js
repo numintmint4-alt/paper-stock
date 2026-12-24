@@ -124,7 +124,7 @@
     if (!snap || !snap.tot) return { map, has: [false, false, false] };
     W.names.forEach(n => {
       const t = W.tables[n];
-      const cs = (t.cfg.customers || []).filter(Boolean).map(c => findCust(snap, c)).filter(Boolean);
+      const cs = (Array.isArray(t.cfg.split) ? t.cfg.split : (t.cfg.customers || [])).filter(Boolean).map(c => findCust(snap, c)).filter(Boolean);
       t.sizes.forEach(sz => {
         const key = t.key + '|' + sz, base = snap.tot[key]; if (!base) return;
         const a = base.slice();
