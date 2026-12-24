@@ -211,6 +211,33 @@ async function fetchAllRows(buildQuery, pageSize = 1000, onProgress = null) {
   return all;
 }
 
+// ================= ตารางขนาด (มม. ↔ นิ้ว) =================
+// ขนาดของงาน (เดินงาน): ค่า www ในไฟล์ผลผลิต (มม.) → Size (นิ้ว)
+const JOB_MM_TABLE = {
+  1016:40, 1067:42, 1118:44, 1168:46, 1219:48, 1270:50, 1321:52, 1372:54, 1422:56, 1473:58, 1524:60, 1575:62, 1626:64, 1676:66, 1728:68, 1778:70, 1829:72,
+  1880:74, 1930:76, 1981:78, 2032:80, 2100:82, 2150:84, 2200:86, 2250:88, 2300:90, 2350:92, 2400:94, 2450:96, 2500:98,
+  2083:82, 2184:86, 2438:96, 2286:90, 2235:88, 2489:98, 2388:94, 2336:92, 2134:84, 1727:68,
+  914:36, 965:38, 864:34, 813:32   // 813 ในตารางต้นฉบับเขียน 36 แต่ 813 มม. = 32 นิ้ว (แก้ตามการคำนวณ)
+};
+// ขนาดของม้วน: Size (นิ้ว) → ความกว้างม้วน (มม.)
+const ROLL_MM_BY_INCH = {
+  32:830, 34:880, 36:930, 38:980, 40:1030, 42:1080, 44:1130, 46:1180, 48:1230, 50:1282, 52:1332, 54:1390, 56:1440, 58:1490, 60:1540, 62:1592, 64:1642,
+  66:1692, 68:1742, 70:1800, 72:1850, 74:1900, 76:1950, 78:2000, 80:2050, 82:2100, 84:2155, 86:2205, 88:2255, 90:2305, 92:2360, 94:2410, 96:2460, 98:2510
+};
+// www (มม.) → นิ้ว : ตรงเป๊ะก่อน ถ้าไม่เจอยอมให้คลาดเคลื่อนไม่เกิน 2 มม. ถ้าไม่เจอเลยคืน 0
+function jobMmToInch(mm) {
+  mm = Math.round(Number(mm) || 0); if (!mm) return 0;
+  if (JOB_MM_TABLE[mm]) return JOB_MM_TABLE[mm];
+  for (let d = 1; d <= 2; d++) { if (JOB_MM_TABLE[mm - d]) return JOB_MM_TABLE[mm - d]; if (JOB_MM_TABLE[mm + d]) return JOB_MM_TABLE[mm + d]; }
+  return 0;
+}
+// นิ้ว → ขนาดงาน (มม.) ทั้งหมดที่มีในตาราง: ค่าที่ตรงกับ นิ้ว×25.4 มาก่อน ที่เหลือเป็นค่าสำรอง
+function jobMmsOfInch(inch) {
+  inch = Number(inch); const own = Object.keys(JOB_MM_TABLE).map(Number).filter(m => JOB_MM_TABLE[m] === inch);
+  const exact = Math.round(inch * 25.4);
+  return own.sort((x, y) => Math.abs(x - exact) - Math.abs(y - exact));
+}
+
 // ================= COLUMN ALIASES =================
 const MASTER_COLS = {
   grade:         ['grade', 'เกรด'],
@@ -653,10 +680,11 @@ function toggleDate(d) { $('rec-'+d).classList.toggle('hidden'); }
 function renderMaster() {
   const q = ($('masterSearch').value || '').toLowerCase();
   const rows = masterCache.filter(r => !q || (r.grade + r.gram + r.size + r.item_code).toLowerCase().includes(q));
-  let html = '<div class="set-scroll"><table class="data-table set-table"><thead><tr><th style="width:56px">#</th><th>Gradegrams</th><th>Gram</th><th>Size</th><th>Item Code</th><th>Std Weight</th><th style="width:190px;text-align:center">จัดการ</th></tr></thead><tbody>';
-  if (!rows.length) html += '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:20px">ไม่มีข้อมูล</td></tr>';
+  let html = '<div class="set-scroll"><table class="data-table set-table"><thead><tr><th style="width:56px">#</th><th>Gradegrams</th><th>Gram</th><th>Size (นิ้ว)</th><th class="n">Size มม. (ม้วน)</th><th class="n">Size มม. (เดินงาน)</th><th>Item Code</th><th>Std Weight</th><th style="width:190px;text-align:center">จัดการ</th></tr></thead><tbody>';
+  if (!rows.length) html += '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:20px">ไม่มีข้อมูล</td></tr>';
   rows.forEach((r, i) => {
     html += `<tr><td>${i+1}</td><td><b class="set-key">${r.grade}</b></td><td>${r.gram}</td><td>${r.size}</td>
+      <td class="n mm">${ROLL_MM_BY_INCH[Number(r.size)] || '-'}</td><td class="n mm">${(() => { const j = jobMmsOfInch(r.size); return j.length ? j[0] + j.slice(1).map(x => ` <small class="alt" title="ขนาดงานอีกค่าที่ใช้กับนิ้วนี้">/ ${x}</small>`).join('') : '-'; })()}</td>
       <td>${r.item_code}</td><td class="n">${Number(r.std_weight_kg).toFixed(2)}</td>
       <td class="admin-only set-act">${isAdmin() ? `<button type="button" class="sb-btn" onclick="editMaster(${r.id})">✏️ แก้ไข</button><button type="button" class="sb-btn danger" onclick="delMaster(${r.id})">ลบ</button>` : '-'}</td></tr>`;
   });
@@ -720,7 +748,8 @@ function exportMaster() {
   if (!masterCache.length) return alert('ไม่มีข้อมูล');
   const data = masterCache.map(r => ({
     grade: r.grade, gram: r.gram, size: r.size,
-    item_code: r.item_code, std_weight_kg: r.std_weight_kg
+    item_code: r.item_code, std_weight_kg: r.std_weight_kg,
+    size_mm_roll: ROLL_MM_BY_INCH[Number(r.size)] || '', size_mm_job: jobMmsOfInch(r.size).join(' / ')   // ข้อมูลอ้างอิง (ตอน Import ไม่ใช้)
   }));
   const ws = XLSX.utils.json_to_sheet(data);
   const wb = XLSX.utils.book_new();
