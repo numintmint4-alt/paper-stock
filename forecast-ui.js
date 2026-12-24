@@ -332,6 +332,7 @@
   function ddClose() { const el = document.getElementById('fcCustDd'); if (el) el.classList.add('hidden'); DD.input = null; DD.idx = -1; }
   function ddRender(filterText) {
     const el = ddEl(), inp = DD.input; if (!inp) return;
+    if (!inp.isConnected) { ddClose(); return; }   // ช่องถูกวาดตารางใหม่ไปแล้ว → ไม่เปิดรายการลอยที่มุมซ้ายบน
     const q = String(filterText || '').trim().toLowerCase();
     const used = new Set(((S.W && S.W.tables[inp.dataset.g]) ? S.W.tables[inp.dataset.g].cfg.customers : []).filter((x, k) => k !== Number(inp.dataset.i)));
     DD.items = S.customers.filter(c => !q || c.toLowerCase().includes(q));
@@ -343,6 +344,7 @@
         : `<div class="fc-dd-it${used.has(c) ? ' used' : ''}${i === DD.idx ? ' on' : ''}" data-v="${esc(c)}">${esc(c)}${used.has(c) ? ' <small>(เลือกแล้ว)</small>' : ''}</div>`).join('')
       + (real > 200 ? `<div class="fc-dd-empty">แสดง 200 จาก ${real} รายการ — พิมพ์เพิ่มเพื่อกรอง</div>` : '');
     const r = inp.getBoundingClientRect();
+    if (!r.width && !r.height) { ddClose(); return; }
     el.style.left = Math.max(4, r.left) + 'px'; el.style.minWidth = Math.max(220, r.width) + 'px';
     const below = window.innerHeight - r.bottom, h = 260;
     if (below < h && r.top > below) { el.style.top = 'auto'; el.style.bottom = (window.innerHeight - r.top + 4) + 'px'; }
