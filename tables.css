@@ -1182,3 +1182,35 @@
 /* ===== ตาราง Pivot รายเดือน: คอลัมน์ Grade ต้องอยู่เหนือช่องข้อมูลตอนเลื่อนซ้าย-ขวา (เดิมซ้อนกัน) ===== */
 #pivotBody table tbody td:first-child { position: sticky; left: 0; z-index: 3; }
 #pivotBody table thead th:first-child { position: sticky; left: 0; z-index: 12; }
+
+/* ===== ประมาณการสั่งซื้อ: แถบอัปเดตข้อมูลการใช้ม้วน + แถวลูกค้าที่แยก (โทนน้ำเงิน-ฟ้า ไล่สี) ===== */
+html body .fc-ubar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:8px 0 6px; padding:8px 14px; background:#f3f8ff; border-radius:10px; font-size:13px; color:#0b2a6b; }
+html body .fc-ubar .fc-ub-l { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; }
+html body .fc-ubar .fc-ub-r { color:#1677ff; font-weight:700; }
+html body .fc-ubar .fc-ub-i { color:#4a5f86; }
+html body .fc-ubar .fc-ub-chip { background:#1677ff; color:#fff; font-size:11.5px; font-weight:700; padding:2px 10px; border-radius:999px; }
+html body .fc-ubar .fc-ub-rr { display:flex; align-items:center; gap:8px; }
+html body .fc-ubar button { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border-radius:8px; border:1.5px solid #1677ff; background:#fff; color:#0b3f95; font-weight:700; cursor:pointer; box-shadow:none; }
+html body .fc-ubar button.fc-ub-btn { background:#1677ff; color:#fff; }
+html body .fc-ubar button:disabled { opacity:.6; cursor:default; }
+html body .fc-ubar button.fc-ub-tg { border-color:#bcd4f6; font-weight:600; }
+html body .fc-table td.fc-v.fc-vR { background: linear-gradient(180deg,#1e5fd6,#6fb1ff) !important; }
+html body .fc-table tr.fc-cref td.fc-cref-v { color:#33507f; background:#f7fbff; }
+html body .fc-table tr.fc-cref td.fc-cref-m { color:#4a5f86; font-size:12px; }
+html body .fc-table tr.fc-cref td.fc-cref-n { font-weight:600; color:#0b3f95; vertical-align:middle; }
+html body .fc-table tr.fc-cref.fc-cref-avg td:not(.fc-v):not(.fc-cref-n) { background:#e4f0ff; font-weight:700; color:#0b3f95; }
+html body #fcTables.fc-cref-off tr.fc-cref { display:none; }
+:root[data-theme="dark"] html body .fc-ubar, :root[data-theme="dark"] .fc-ubar { background:#10223f; color:#cfe0ff; }
+:root[data-theme="dark"] .fc-ubar button { background:#0d1b33; color:#cfe0ff; }
+:root[data-theme="dark"] .fc-ubar button.fc-ub-btn { background:#1677ff; color:#fff; }
+:root[data-theme="dark"] .fc-table tr.fc-cref td.fc-cref-v { background:#10223f; color:#cfe0ff; }
+@media print { .fc-ubar { display:none !important; } .fc-table tr.fc-cref { display:none !important; } }
+/* แท็บหัวข้อด้านซ้ายของตาราง: น้ำเงินเข้ม (บน) → ฟ้าอ่อน (ล่าง) */
+html body .fc-table td.fc-v.fc-vA { background: linear-gradient(180deg,#0b2a8a,#0f368f) !important; }
+html body .fc-table td.fc-v.fc-vR { background: linear-gradient(180deg,#143f9e,#1a4eb4) !important; }
+html body .fc-table td.fc-v.fc-vB { background: linear-gradient(180deg,#1f5bc8,#2a68d6) !important; }
+html body .fc-table td.fc-v.fc-vC { background: linear-gradient(180deg,#3377e0,#4585e8) !important; }
+html body .fc-table td.fc-v.fc-vD { background: linear-gradient(180deg,#5593ee,#69a2f2) !important; }
+html body .fc-table td.fc-v.fc-vE { background: linear-gradient(180deg,#7fb0f6,#93bffa) !important; color:#0b2a6b !important; }
+html body .fc-table td.fc-v.fc-vF { background: linear-gradient(180deg,#a8cdfb,#c4defd) !important; color:#0b2a6b !important; }
+html body .fc-table td.fc-v.fc-vE > span, html body .fc-table td.fc-v.fc-vF > span { color:#0b2a6b !important; text-shadow:none; }
