@@ -2067,3 +2067,17 @@ html body .dl-ov .dl-en b, html body .dl-ov .dl-en small { white-space: nowrap; 
 :root[data-theme="dark"] body .sz-sc,
 :root[data-theme="dark"] body .mg-tw { background: transparent !important; box-shadow: none !important; }
 :root[data-theme="dark"] body .data-table, :root[data-theme="dark"] body table.set-table { background: transparent; }
+
+/* Data Master: การ์ดสรุปด้านขวาของตาราง */
+#masterBody .mst-lay { display: flex; gap: 18px; align-items: flex-start; }
+#masterBody .mst-tbl { min-width: 0; }
+#masterBody .mst-side { flex: 0 0 250px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 76px; }
+#masterBody .mst-k { position: relative; background: #fff; border: 1px solid #dbe7f8; border-radius: 14px; padding: 14px 16px 12px 22px; overflow: hidden; }
+#masterBody .mst-k:before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+#masterBody .mst-k b { display: block; font-size: 28px; line-height: 1.1; font-weight: 800; color: var(--c); }
+#masterBody .mst-k b small { font-size: 13px; font-weight: 700; color: #64748b; margin-left: 5px; }
+#masterBody .mst-k span { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: #475569; }
+:root[data-theme="dark"] body #masterBody .mst-k { background: #0f1d42; border-color: #25407e; }
+:root[data-theme="dark"] body #masterBody .mst-k b small { color: #9fb3d9; }
+:root[data-theme="dark"] body #masterBody .mst-k span { color: #b7c6e6; }
+@media (max-width: 1300px) { #masterBody .mst-lay { flex-direction: column; } #masterBody .mst-side { flex-direction: row; flex-wrap: wrap; flex: none; position: static; width: 100%; } #masterBody .mst-k { flex: 1 1 200px; } }
