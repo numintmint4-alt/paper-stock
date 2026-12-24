@@ -1830,7 +1830,7 @@ async function openCustomerDrillDown(grade, size, monthNum) {
 
         html += `<div class="drill-section">
             <div class="drill-title"><span>📅</span> ไทม์ไลน์การใช้งานรายวัน</div>
-            <div style="display:flex; gap:8px; align-items:flex-end; height:120px; padding-top:10px; overflow-x:auto;">
+            <div style="display:flex; gap:8px; align-items:flex-end; height:150px; padding-top:10px; overflow-x:auto; overflow-y:hidden;">
                 ${allDays.map(d => {
                     const stat = timelineStats[d] || { rolls: 0, kgs: 0 };
                     const heightPercent = (stat.rolls / maxDailyRolls) * 100;
@@ -1838,7 +1838,7 @@ async function openCustomerDrillDown(grade, size, monthNum) {
                     return `
                         <div style="display:flex; flex-direction:column; align-items:center; min-width:30px;" title="วันที่ ${day}: ${stat.rolls.toFixed(2)} ม้วน">
                             <div style="font-size:10px; color:#64748b; margin-bottom:4px;">${stat.rolls > 0 ? stat.rolls.toFixed(1) : ''}</div>
-                            <div style="width:20px; background:${stat.rolls > 0 ? '#3b82f6' : '#e2e8f0'}; height:${stat.rolls > 0 ? heightPercent : 2}px; border-radius:4px 4px 0 0; transition:height 0.3s;"></div>
+                            <div style="width:20px; background:${stat.rolls > 0 ? '#3b82f6' : '#e2e8f0'}; height:${stat.rolls > 0 ? Math.max(4, heightPercent * 0.9) : 2}px; border-radius:4px 4px 0 0; transition:height 0.3s;"></div>
                             <div style="font-size:11px; font-weight:700; color:#475569; margin-top:6px;">${day}</div>
                         </div>`;
                 }).join('')}
