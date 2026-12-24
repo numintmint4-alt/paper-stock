@@ -858,3 +858,33 @@ html body .rc .g1>.c .dsw{right:auto!important}
 .rcc .rdf{position:absolute;top:100%;margin-top:19px;font-style:normal;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;white-space:nowrap;line-height:1}
 .rcc .rdf.up{color:#5dff9a}.rcc .rdf.dn{color:#ff7a7a}
 .kdf+.dlt{position:absolute;left:14px;right:14px;bottom:5px;white-space:nowrap;margin:0;font-size:11px}
+
+/* รอบ 40: เส้นสมูท % ผลต่าง (แทนตัวเลขผลต่างใต้แท่ง) */
+.rcc .rdf{display:none!important}
+.dpl{position:absolute;left:14px;right:14px;bottom:26px;pointer-events:none}
+.dpl svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.dpl .pdt{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#0a1f55;border:2px solid #6ee7a0;box-sizing:border-box}
+.dpl .pdt.ng{border-color:#ff8b8b}
+.dpl .pdt.no{background:#ff7a7a;border-color:#ff7a7a;width:6px;height:6px;margin:-3px 0 0 -3px}
+.dpl .plb{position:absolute;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:#d6fbe5;white-space:nowrap;line-height:1;font-style:normal}
+.dpl .plb.ng{color:#ffb4b4}
+.kdf{bottom:98px!important}
+
+/* หน้าต่างแถบข้าง (Drawer) — โหมดมืด */
+:root[data-theme="dark"] #d1Dr{background:#0b1d4d;color:#e8efff}
+:root[data-theme="dark"] #d1Dr .dbar{border-bottom-color:#25407e}
+:root[data-theme="dark"] #d1Dr .dp span{background:#16336a;color:#b7c6e6}
+:root[data-theme="dark"] #d1Dr .dp span.on{background:#1d6bea;color:#fff}
+:root[data-theme="dark"] #d1Dr .dr{border-bottom-color:#1d3266}
+:root[data-theme="dark"] #d1Dr .dk b{color:#e8efff}
+:root[data-theme="dark"] #d1Dr .dk small{color:#9fb3d9}
+:root[data-theme="dark"] #d1Dr .db{background:#1d3266}
+:root[data-theme="dark"] #d1Dr .dv{color:#e8efff}
+:root[data-theme="dark"] #d1Dr .dv small{color:#9fb3d9}
+:root[data-theme="dark"] #d1Dr .dtot{color:#e8efff}
+:root[data-theme="dark"] #d1Dr .dempty{color:#9fb3d9}
+:root[data-theme="dark"] #d1Dr .dfoot{color:#9fb3d9;border-top-color:#25407e}
+:root[data-theme="dark"] #d1Dr .dtb th{background:#16336a;color:#cfe0ff}
+:root[data-theme="dark"] #d1Dr .dtb td{color:#e8efff;border-bottom-color:#1d3266}
+:root[data-theme="dark"] #d1Dr .dtb b.up{color:#86efac}
+:root[data-theme="dark"] #d1Dr .dtb b.dn{color:#fca5a5}
