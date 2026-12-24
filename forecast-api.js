@@ -76,10 +76,11 @@
     const [y3, m3] = months[2].split('-').map(Number);
     const from = months[0] + '-01', to = `${months[2]}-${pad2(new Date(y3, m3, 0).getDate())}`;
     let rows;
-    const r = await supabase.rpc('get_usage_agg', { p_from: from, p_to: to, p_customer_codes: null });
-    if (!r.error) rows = r.data || [];
+    let aggErr = null;
+    try { rows = await window.usageAggPaged(from, to, null); } catch (e) { aggErr = e; }
+    if (!aggErr) { /* ok */ }
     else {
-      console.warn('get_usage_agg ใช้ไม่ได้ ใช้วิธีดึงข้อมูลดิบแทน:', r.error.message);
+      console.warn('get_usage_agg ใช้ไม่ได้ ใช้วิธีดึงข้อมูลดิบแทน:', aggErr.message);
       const raw = await fetchAllRows(() => supabase.from('usage_records_raw')
         .select('grade, width, used_kgs, item_code, usage_date, customer_code, customer_name')
         .eq('is_valid', true).not('sbjob_no', 'is', null).neq('sbjob_no', '').gte('usage_date', from).lte('usage_date', to).order('id'));
