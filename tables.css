@@ -2053,3 +2053,17 @@ html body .dl-ov .dl-en b, html body .dl-ov .dl-en small { white-space: nowrap; 
 :root[data-theme="dark"] body #accMaster table td[style*="#1d4ed8"], :root[data-theme="dark"] body #accMaster table td.num { color:#8fb8ff !important; }
 :root[data-theme="dark"] body #accMaster table td button[onclick*="elete"], :root[data-theme="dark"] body #accMaster table td button[onclick*="del"] { color:#fca5a5 !important; }
 :root[data-theme="dark"] body #accMaster input::placeholder { color:#8aa0cc !important; opacity:1; }
+
+/* ตารางขนาด: หัวหัวข้อ+หัวคอลัมน์อยู่กับที่ เลื่อนเฉพาะแถวข้อมูล */
+#sizeTab .sz-grid > div { max-height: none !important; overflow: visible !important; }
+#sizeTab .sz-sc { max-height: calc(100vh - 330px); min-height: 240px; overflow: auto; }
+#sizeTab .sz-sc .sz-t th { top: 0 !important; z-index: 2; }
+
+/* ขอบมุมขาวของตาราง: ให้ตัวห่อตารางโปร่งใสในโหมดมืด */
+:root[data-theme="dark"] body .table-responsive,
+:root[data-theme="dark"] body .set-scroll,
+:root[data-theme="dark"] body .report-wrap,
+:root[data-theme="dark"] body .idle-scroll,
+:root[data-theme="dark"] body .sz-sc,
+:root[data-theme="dark"] body .mg-tw { background: transparent !important; box-shadow: none !important; }
+:root[data-theme="dark"] body .data-table, :root[data-theme="dark"] body table.set-table { background: transparent; }
