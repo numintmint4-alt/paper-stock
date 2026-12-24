@@ -99,6 +99,15 @@ async function renderUsageIssue() {
   add(issued, 'iKg', 'iRoll');
   add(produced, 'pKg', 'pRoll');
 
+  // เบิกใช้ (ในระบบ): ข้อมูลไทม์ไลน์จากระบบ — ให้ IT กำหนดฟังก์ชัน window.uiSystemIssueProvider
+  //   (from, to, group, {grade, size}) => Promise<{ [คีย์กลุ่ม]: { kg, roll } }>   คีย์เดียวกับแถวของรายงาน (วันที่ YYYY-MM-DD | เกรด | ไซส์)
+  let sysMap = null;
+  if (typeof window.uiSystemIssueProvider === 'function') {
+    try { sysMap = await window.uiSystemIssueProvider(from, to, group, { grade: fGrade, size: fSize }) || {}; }
+    catch (e) { console.warn('uiSystemIssueProvider error:', e); sysMap = null; }
+  }
+  if (sysMap) Object.keys(sysMap).forEach(k => { if (!groups[k]) groups[k] = { iKg: 0, iRoll: 0, pKg: 0, pRoll: 0, hasP: false }; });
+
   let keys = Object.keys(groups);
   if (group === 'size') keys.sort((a, b) => (Number(a) || 1e9) - (Number(b) || 1e9));
   else keys.sort();
@@ -108,18 +117,35 @@ async function renderUsageIssue() {
     return;
   }
 
-  const tot = { iKg: 0, iRoll: 0, pKg: 0, pRoll: 0, hasP: false };
+  const tot = { iKg: 0, iRoll: 0, pKg: 0, pRoll: 0, hasP: false, sKg: 0, sRoll: 0 };
   const label = group === 'day' ? 'วันที่' : group === 'grade' ? 'เกรด' : 'ไซส์';
-  const rowsHtml = (name, g, isTotal) => {
+  let mismatch = 0;
+  const sgn = (n, d) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtUiNum(Math.abs(n), d);
+  const rowsHtml = (name, g, isTotal, sys) => {
     const dKg = g.iKg - g.pKg, dRoll = g.iRoll - g.pRoll;
     const pct = g.iKg ? (dKg / g.iKg * 100) : 0;
     const cls = isTotal ? ' class="ui-total"' : '';
-    if (!g.hasP) return `
-      <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้ (Import)</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
+    const hasSys = !!sys;
+    const sRoll = hasSys ? sys.roll : 0, sKg = hasSys ? sys.kg : 0;
+    let chk;
+    if (!hasSys) {
+      chk = `<tr class="ui-chk na${isTotal ? ' ui-total' : ''}"><td>ตรวจสอบ Import ↔ ระบบ</td><td class="num" colspan="2">รอเชื่อมข้อมูลจากระบบ</td></tr>`;
+    } else {
+      const xKg = sKg - g.iKg, xRoll = sRoll - g.iRoll;
+      if (Math.abs(xKg) < 1) {
+        chk = `<tr class="ui-chk ok${isTotal ? ' ui-total' : ''}"><td>ตรวจสอบ Import ↔ ระบบ <span class="ui-pct">ตรงกัน</span></td><td class="num">${fmtUiNum(0, 1)}</td><td class="num">${fmtUiNum(0, 0)}</td></tr>`;
+      } else {
+        if (!isTotal) mismatch++;
+        const word = xKg > 0 ? 'ระบบมากกว่า Import' : 'ระบบน้อยกว่า Import';
+        chk = `<tr class="ui-chk warn${isTotal ? ' ui-total' : ''}"><td>⚠ ตรวจสอบ: ${word}</td><td class="num">${sgn(xRoll, 1)}</td><td class="num">${sgn(xKg, 0)}</td></tr>`;
+      }
+    }
+    const sysRow = `<tr${cls}><td>เบิกใช้ (ในระบบ)</td><td class="num">${hasSys ? fmtUiNum(sRoll, 1) : '–'}</td><td class="num">${hasSys ? fmtUiNum(sKg, 0) : '–'}</td></tr>`;
+    const impRow = `<tr${cls}><td rowspan="5" class="ui-grp">${name}</td><td>เบิกใช้ (Import)</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>`;
+    if (!g.hasP) return `${impRow}${sysRow}${chk}
       <tr${cls}><td>ใช้ตามผลผลิต</td><td class="num">–</td><td class="num">–</td></tr>
       <tr${cls} class="ui-diff${isTotal ? ' ui-total' : ''}"><td>ส่วนต่าง (ของเสีย)</td><td class="num">–</td><td class="num">–</td></tr>`;
-    return `
-      <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้ (Import)</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
+    return `${impRow}${sysRow}${chk}
       <tr${cls}><td>ใช้ตามผลผลิต</td><td class="num">${fmtUiNum(g.pRoll, 1)}</td><td class="num">${fmtUiNum(g.pKg, 0)}</td></tr>
       <tr${cls} class="ui-diff${isTotal ? ' ui-total' : ''}"><td>ส่วนต่าง (ของเสีย) <span class="ui-pct">${fmtUiNum(pct, 1)}%</span></td><td class="num ${dKg < 0 ? 'ui-neg' : ''}">${fmtUiNum(dRoll, 1)}</td><td class="num ${dKg < 0 ? 'ui-neg' : ''}">${fmtUiNum(dKg, 0)}</td></tr>`;
   };
@@ -130,13 +156,18 @@ async function renderUsageIssue() {
     const g = groups[k];
     ['iKg', 'iRoll', 'pKg', 'pRoll'].forEach(f => tot[f] += g[f]);
     if (g.hasP) tot.hasP = true;
-    html += rowsHtml(group === 'day' ? fmtUiDay(k) : k, g, false);
+    const sv = sysMap ? (sysMap[k] || { kg: 0, roll: 0 }) : null;
+    if (sv) { tot.sKg += Number(sv.kg) || 0; tot.sRoll += Number(sv.roll) || 0; }
+    html += rowsHtml(group === 'day' ? fmtUiDay(k) : k, g, false, sv && { kg: Number(sv.kg) || 0, roll: Number(sv.roll) || 0 });
   });
-  html += rowsHtml('รวมทั้งหมด', tot, true);
+  html += rowsHtml('รวมทั้งหมด', tot, true, sysMap ? { kg: tot.sKg, roll: tot.sRoll } : null);
   html += '</tbody></table></div>';
+  if (sysMap && mismatch > 0) html = `<div class="ui-alert">⚠ พบ ${mismatch} รายการที่ยอดเบิกใช้ในระบบไม่ตรงกับที่ Import — ดูแถวสีเหลือง</div>` + html;
+  else if (sysMap) html = '<div class="ui-alert ok">ยอดเบิกใช้ในระบบตรงกับที่ Import ทุกรายการ</div>' + html;
 
   const notes = [];
   if (unknownKg > 0) notes.push(`⚠️ มีรายการเบิกใช้ ${fmtUiNum(unknownKg, 0)} กก. ที่ไม่พบใน Data Master (หรือไม่มีน้ำหนักมาตรฐาน) — นับเฉพาะกิโลกรัม ไม่นับเป็นม้วน`);
+  if (!sysMap) notes.push('แถว "เบิกใช้ (ในระบบ)" รอเชื่อมข้อมูลจากระบบ (IT) — เมื่อเชื่อมแล้วระบบจะเทียบกับยอด Import ให้อัตโนมัติ');
   notes.push('ส่วนต่าง = เบิกใช้ − ใช้ตามผลผลิต (ของเสียจากการผลิต) · จำนวนม้วนคำนวณจาก กก. ÷ น้ำหนักมาตรฐาน จึงมีทศนิยมได้');
   html += notes.map(n => `<p class="hint">${n}</p>`).join('');
   body.innerHTML = html;
