@@ -202,4 +202,4 @@ html:has(#tab-weekly:not(.hidden)), body:has(#tab-weekly:not(.hidden)) { overflo
 .wk-sl.wk-ot .wk-t.wk-t td:not(.lab) { font-size: 16px; }
 
 /* แก้สระล่าง (ู ุ) ถูกตัดครึ่งในคำที่ใช้สีไล่ระดับ (background-clip:text) — ขยายกรอบพื้นหลังลงล่างให้ครอบสระ */
-.wk-cover h1 b { display: inline-block; padding-bottom: .3em; margin-bottom: -.3em; }
+.wk-cover h1 b { display: inline-block; padding: 0 .15em .3em .05em; margin: 0 -.15em -.3em -.05em; }
