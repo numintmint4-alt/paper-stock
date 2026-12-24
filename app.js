@@ -565,6 +565,7 @@ function showApp(restore) {
   document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin()));
   if (!HAS_EDGE_FUNCTION) $('accUsersWrap').classList.add('hidden');
   refreshAll();
+  if (typeof notifInit === 'function') notifInit();
   // เข้าสู่ระบบใหม่ → เริ่มที่หน้าหลัก · รีเฟรชหน้า (restore) → กลับหน้าที่เปิดค้างไว้
   let target = null;
   if (restore) {
@@ -1610,3 +1611,145 @@ async function delUser(id, username) {
 
   initSession();
 })();
+
+// =====================================================================
+// 🔔 การแจ้งเตือน (กระดิ่งด้านบน) — ตาราง app_notifications / app_notification_state (notifications.sql)
+//   window.pushNotification({kind,severity,audience,title,detail,link_tab,link_sec,link_label,dedupe_key})
+//   severity: 'action' = ต้องดำเนินการ | 'info' = ทั่วไป · audience: 'all' | 'admin'
+// =====================================================================
+var NF = { rows: [], st: {}, tab: 'all', open: false, timer: null, err: '', built: false };
+var NF_BELL = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></svg>';
+var NF_ICON = {
+  order:  '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.7l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.5 8H6.2"/>',
+  count:  '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
+  import: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  system: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.1"/>'
+};
+function nfVisible() { return NF.rows.filter(r => (r.audience !== 'admin' || isAdmin()) && !(NF.st[r.id] && NF.st[r.id].dismissed_at)); }
+function nfUnread(r) { return !(NF.st[r.id] && NF.st[r.id].read_at); }
+function nfWhen(iso) {
+  const d = new Date(iso), n = new Date();
+  const t = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day0(n) - day0(d)) / 864e5);
+  if (diff <= 0) return 'วันนี้ ' + t;
+  if (diff === 1) return 'เมื่อวาน ' + t;
+  return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ' ' + t;
+}
+function nfIsToday(iso) { const d = new Date(iso), n = new Date(); return d.toDateString() === n.toDateString(); }
+
+async function notifLoad() {
+  if (!currentUser) return;
+  try {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const [a, b] = await Promise.all([
+      supabase.from('app_notifications').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(100),
+      supabase.from('app_notification_state').select('notification_id,read_at,dismissed_at').eq('user_id', currentUser.id)
+    ]);
+    if (a.error || b.error) {
+      const e = a.error || b.error;
+      NF.err = /does not exist|PGRST205|42P01/i.test((e.code || '') + (e.message || '')) ? 'missing' : (e.message || 'error');
+      console.warn('notifLoad:', e); NF.rows = []; NF.st = {};
+    } else {
+      NF.err = ''; NF.rows = a.data || [];
+      NF.st = {}; (b.data || []).forEach(s => { NF.st[s.notification_id] = s; });
+    }
+  } catch (e) { console.warn('notifLoad:', e); }
+  notifRender();
+}
+async function notifMark(ids, patch) {
+  ids = (ids || []).filter(Boolean); if (!ids.length) return;
+  const now = new Date().toISOString();
+  ids.forEach(id => { NF.st[id] = Object.assign({ notification_id: id }, NF.st[id] || {}, patch.read ? { read_at: now } : {}, patch.dismiss ? { dismissed_at: now, read_at: (NF.st[id] && NF.st[id].read_at) || now } : {}); });
+  notifRender();
+  const rows = ids.map(id => ({ user_id: currentUser.id, notification_id: id, read_at: NF.st[id].read_at || null, dismissed_at: NF.st[id].dismissed_at || null }));
+  const { error } = await supabase.from('app_notification_state').upsert(rows, { onConflict: 'user_id,notification_id' });
+  if (error) console.warn('notifMark:', error);
+}
+window.pushNotification = async function (n) {
+  try {
+    if (!currentUser || !n || !n.title) return;
+    const row = { kind: n.kind || 'system', severity: n.severity || 'info', audience: n.audience || 'all', title: n.title, detail: n.detail || '',
+      link_tab: n.link_tab || null, link_sec: n.link_sec || null, link_label: n.link_label || null, dedupe_key: n.dedupe_key || null, created_by: currentUser.id };
+    const { error } = row.dedupe_key
+      ? await supabase.from('app_notifications').upsert(row, { onConflict: 'dedupe_key', ignoreDuplicates: true })
+      : await supabase.from('app_notifications').insert(row);
+    if (error) console.warn('pushNotification:', error.message); else notifLoad();
+  } catch (e) { console.warn('pushNotification:', e); }
+};
+
+function notifRender() {
+  const vis = nfVisible(), unread = vis.filter(nfUnread), act = vis.filter(r => r.severity === 'action');
+  const bd = $('notifBadge');
+  if (bd) { bd.textContent = unread.length > 99 ? '99+' : String(unread.length); bd.classList.toggle('hidden', unread.length === 0); }
+  const p = $('nfPanel'); if (!p || !NF.open) return;
+  const list = NF.tab === 'action' ? act : NF.tab === 'unread' ? unread : vis;
+  const item = r => {
+    const ic = NF_ICON[r.kind] || NF_ICON.system, un = nfUnread(r);
+    return '<div class="nf-it ' + (r.severity === 'action' ? 'act' : '') + '" data-id="' + r.id + '">' +
+      '<div class="nf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ic + '</svg></div>' +
+      '<div class="nf-bd"><div class="nf-t">' + esc(r.title) + (un ? '<i class="nf-dot"></i>' : '') + '</div>' +
+      (r.detail ? '<div class="nf-d">' + esc(r.detail) + '</div>' : '') +
+      (r.link_tab && r.link_label ? '<a class="nf-go" data-go="' + r.id + '">' + esc(r.link_label) + ' →</a>' : '') +
+      '<div class="nf-m">' + nfWhen(r.created_at) + '</div></div>' +
+      '<button type="button" class="nf-x" data-x="' + r.id + '" title="ซ่อนรายการนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
+  };
+  const today = list.filter(r => nfIsToday(r.created_at)), older = list.filter(r => !nfIsToday(r.created_at));
+  let body = '';
+  if (NF.err === 'missing') body = '<div class="nf-empty">ยังไม่ได้ติดตั้งตารางแจ้งเตือน<br>ให้รันไฟล์ notifications.sql ใน Supabase</div>';
+  else if (NF.err) body = '<div class="nf-empty">โหลดการแจ้งเตือนไม่สำเร็จ</div>';
+  else if (!list.length) body = '<div class="nf-empty">ไม่มีการแจ้งเตือน</div>';
+  else {
+    if (today.length) body += '<div class="nf-grp">วันนี้</div>' + today.map(item).join('');
+    if (older.length) body += '<div class="nf-grp">เมื่อวานและก่อนหน้า</div>' + older.map(item).join('');
+  }
+  p.innerHTML = '<div class="nf-h"><h3>การแจ้งเตือน</h3><a class="nf-all" id="nfAll">อ่านทั้งหมดแล้ว</a></div>' +
+    '<div class="nf-tabs"><button data-nt="all" class="' + (NF.tab === 'all' ? 'a' : '') + '">ทั้งหมด</button>' +
+    '<button data-nt="action" class="' + (NF.tab === 'action' ? 'a' : '') + '">ต้องดำเนินการ' + (act.length ? '<span class="o">' + act.length + '</span>' : '') + '</button>' +
+    '<button data-nt="unread" class="' + (NF.tab === 'unread' ? 'a' : '') + '">ยังไม่อ่าน' + (unread.length ? '<span>' + unread.length + '</span>' : '') + '</button></div>' +
+    '<div class="nf-list">' + body + '</div>';
+}
+function notifPlace() {
+  const p = $('nfPanel'), b = $('notifBtn'); if (!p || !b) return;
+  const r = b.getBoundingClientRect();
+  p.style.top = (r.bottom + 8) + 'px';
+  p.style.right = Math.max(10, window.innerWidth - r.right - 24) + 'px';
+}
+function notifToggle(force) {
+  NF.open = force === undefined ? !NF.open : force;
+  const p = $('nfPanel'); if (!p) return;
+  p.classList.toggle('hidden', !NF.open);
+  const b = $('notifBtn'); if (b) b.classList.toggle('on', NF.open);
+  if (NF.open) { notifPlace(); notifRender(); notifLoad(); }
+}
+function notifInit() {
+  if (!NF.built) {
+    NF.built = true;
+    const b = $('notifBtn'); if (!b) return;
+    $('notifIcon').innerHTML = NF_BELL;
+    const p = document.createElement('div'); p.id = 'nfPanel'; p.className = 'nf-panel hidden'; document.body.appendChild(p);
+    b.addEventListener('click', e => { e.stopPropagation(); notifToggle(); });
+    p.addEventListener('click', e => {
+      e.stopPropagation();
+      const t = e.target.closest('[data-nt]'); if (t) { NF.tab = t.dataset.nt; notifRender(); return; }
+      if (e.target.closest('#nfAll')) { notifMark(nfVisible().filter(nfUnread).map(r => r.id), { read: true }); return; }
+      const x = e.target.closest('[data-x]'); if (x) { notifMark([Number(x.dataset.x)], { dismiss: true }); return; }
+      const g = e.target.closest('[data-go]');
+      const it = e.target.closest('.nf-it');
+      if (it) {
+        const id = Number(it.dataset.id), r = NF.rows.find(z => z.id === id);
+        if (nfUnread(r)) notifMark([id], { read: true });
+        if (g && r && r.link_tab) {
+          const sel = '.sb-item[data-tab="' + r.link_tab + '"]' + (r.link_sec ? '[data-sec="' + r.link_sec + '"]' : '');
+          const nav = document.querySelector(sel) || document.querySelector('.sb-item[data-tab="' + r.link_tab + '"]');
+          notifToggle(false); if (nav) nav.click();
+        }
+      }
+    });
+    document.addEventListener('click', () => { if (NF.open) notifToggle(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && NF.open) notifToggle(false); });
+    window.addEventListener('resize', () => { if (NF.open) notifPlace(); });
+  }
+  notifLoad();
+  if (!NF.timer) NF.timer = setInterval(() => { if (currentUser && !document.hidden) notifLoad(); else if (!currentUser) { clearInterval(NF.timer); NF.timer = null; } }, 60000);
+}
