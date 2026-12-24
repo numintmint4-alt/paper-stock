@@ -1837,3 +1837,37 @@ html body #tab-daily .dl-mt tbody td.dl-tt { font-size: 12.5px !important; }
 /* หน้าบันทึกข้อมูลประจำวัน: หัวข้อ/คำอธิบายใต้ตารางให้อ่านออก */
 :root[data-theme="dark"] body #tab-daily .dl-h4 { color: #cfe0ff !important; }
 :root[data-theme="dark"] body #tab-daily .dl-hint, :root[data-theme="dark"] body #tab-daily .dl-add span { color: #9fb3d9 !important; }
+
+/* หน้าบันทึกข้อมูลประจำวัน: คอลัมน์ "รายการ" บรรทัดเดียว ไม่ตัดขึ้นบรรทัดใหม่ */
+html body #tab-daily .dl-mt tr > .dl-s { white-space: nowrap !important; }
+html body #tab-daily .dl-mt.dl-grp tr > .dl-s:nth-child(1), html body #tab-daily .dl-mt:not(.dl-grp) tr > .dl-s:nth-child(1) { min-width: 150px !important; max-width: 150px !important; width: 150px !important; }
+html body #tab-daily .dl-mt.dl-grp tr > .dl-s:nth-child(2), html body #tab-daily .dl-mt:not(.dl-grp) tr > .dl-s:nth-child(2) { left: 150px !important; }
+html body #tab-daily .dl-mt tbody td.dl-it { overflow: hidden; text-overflow: ellipsis; }
+html body #tab-daily .dl-mt tbody tr > td:not(.dl-s):not(.dl-band) { white-space: nowrap; }
+html body .dl-ov .dl-en b, html body .dl-ov .dl-en small { white-space: nowrap; }
+
+/* ===== โหมดมืด: หน้ารายงานประจำสัปดาห์ ===== */
+:root[data-theme="dark"] body #tab-weekly .wk-bar { background: #12224a !important; border-color: #25407e !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-bar label, :root[data-theme="dark"] body #tab-weekly .wk-bar span { color: #cfe0ff; }
+:root[data-theme="dark"] body #tab-weekly .wk-f input { background: #0b1736 !important; border-color: #2a4682 !important; color: #e8efff !important; color-scheme: dark; }
+:root[data-theme="dark"] body #tab-weekly .wk-b:not(.o) { background: #12224a !important; border-color: #2a4682 !important; color: #8fb8ff !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-b:not(.o):hover { background: #1b3566 !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-fs { background: #0d1a3a !important; border-color: #25407e !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-fs .fh { border-bottom-color: #25407e !important; }
+:root[data-theme="dark"] body #tab-weekly .fh button { background: #12224a !important; border-color: #2a4682 !important; color: #8fb8ff !important; }
+:root[data-theme="dark"] body #tab-weekly .th.on { background: rgba(255,138,0,.16) !important; }
+:root[data-theme="dark"] body #tab-weekly .th { color: #cfe0ff; }
+:root[data-theme="dark"] body #tab-weekly .wk-ed.col .th .no { background: #25407e !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-ed.col .th.on .no { background: #ff8a00 !important; color: #fff !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-main { background: linear-gradient(180deg,#0f1d42,#0b1736) !important; border-color: #25407e !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-dr { background: #12224a !important; border-color: #25407e !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #tab-weekly .dt button:not(.on) { background: #12224a !important; border-color: #2a4682 !important; color: #8fb8ff !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-dt th, :root[data-theme="dark"] body #tab-weekly .wk-dt td { color: #e8efff !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-dt td { border-bottom-color: #1d3266 !important; }
+:root[data-theme="dark"] body #tab-weekly .wk-hint, :root[data-theme="dark"] body #tab-weekly .wk-note { color: #9fb3d9 !important; }
+/* หน้าต่างกรอกข้อมูลที่ไม่มีในระบบ */
+:root[data-theme="dark"] body .wk-mo .box { background: #0d1a3a !important; color: #e8efff !important; border-color: #25407e !important; }
+:root[data-theme="dark"] body .wk-mo .hd, :root[data-theme="dark"] body .wk-mo .hd b, :root[data-theme="dark"] body .wk-mo .hd button, :root[data-theme="dark"] body .wk-mo h3, :root[data-theme="dark"] body .wk-mo h4, :root[data-theme="dark"] body .wk-mo label, :root[data-theme="dark"] body .wk-mo legend { color: #e8efff !important; }
+:root[data-theme="dark"] body .wk-mo input, :root[data-theme="dark"] body .wk-mo select, :root[data-theme="dark"] body .wk-mo textarea { background: #0b1736 !important; border-color: #2a4682 !important; color: #e8efff !important; }
+:root[data-theme="dark"] body .wk-mo fieldset { border-color: #25407e !important; background: transparent; }
+:root[data-theme="dark"] body .wk-mo .wk-hint, :root[data-theme="dark"] body .wk-mo small, :root[data-theme="dark"] body .wk-mo p { color: #9fb3d9 !important; }
