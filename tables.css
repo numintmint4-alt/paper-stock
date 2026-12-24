@@ -1591,3 +1591,71 @@ html body.sb-collapsed .sb-foot img { width: 40px; }
 
 /* โหมดมืด: ป้าย "ตะกร้าว่าง" แบบใสขาวบาง (แบบ A) */
 :root[data-theme="dark"] html body .ac-empty, html:root[data-theme="dark"] body .ac-empty { background: rgba(255,255,255,.06) !important; border: 1.5px solid rgba(255,255,255,.28) !important; color: #d8e4ff !important; }
+
+/* ===== โหมดมืด: หน้าต่างสร้าง PO / แก้ไข PO (#modalPOForm) ===== */
+:root[data-theme="dark"] body #modalPOForm .modal { background: #0d1a3a !important; }
+:root[data-theme="dark"] body #poFormBody { background: transparent !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar { background: #12224a !important; border: 1px solid #25407e !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-row { border-bottom-color: #25407e !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-row b { color: #cfe0ff !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-badge { background: rgba(251,191,36,.18) !important; color: #fcd34d !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-field label, :root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-meta { color: #b7c6e6 !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-meta b { background: #0f1d42 !important; border-color: #2a4682 !important; color: #8fb8ff !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-input { background-color: #0b1736 !important; border-color: #2a4682 !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-input:disabled, :root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-input[readonly] { color: #9fb3d9 !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-input::placeholder { color: #6f86b8 !important; }
+:root[data-theme="dark"] body #poFormBody .po-info-bar .po-info-input option { background: #0b1736; color: #e8efff; }
+:root[data-theme="dark"] body #poFormBody .report-wrap { border-color: #25407e !important; background: #0f1d42 !important; }
+:root[data-theme="dark"] body #poFormBody .add-items-table tbody td { background: #0f1d42 !important; color: #e8efff !important; border-bottom-color: #1d3266 !important; }
+:root[data-theme="dark"] body #poFormBody .add-items-table tbody tr:nth-child(even) td { background: #13234d !important; }
+:root[data-theme="dark"] body #poFormBody .add-items-table tbody tr:hover td { background: #1b3566 !important; }
+:root[data-theme="dark"] body #poFormBody .add-items-table :is(select, input[type="number"], input[type="text"]), :root[data-theme="dark"] body #poFormBody .dd-btn { background-color: #0b1736 !important; border-color: #2a4682 !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #poFormBody .add-items-table :is(select, input)::placeholder { color: #6f86b8 !important; }
+:root[data-theme="dark"] body #poFormBody .add-items-table :is(select, input):disabled { color: #7f93bd !important; opacity: .8; }
+:root[data-theme="dark"] body #poFormBody .add-items-table select option { background: #0b1736; color: #e8efff; }
+:root[data-theme="dark"] body #poFormBody .add-items-table td:nth-child(6) input { background: rgba(248,113,113,.14) !important; border-color: rgba(248,113,113,.45) !important; color: #fca5a5 !important; }
+:root[data-theme="dark"] body #poFormBody .add-items-table button.danger { background: rgba(248,113,113,.16) !important; color: #fca5a5 !important; }
+:root[data-theme="dark"] body #poFormBody button[onclick="addEditRow()"] { background: rgba(59,130,246,.12) !important; color: #8fb8ff !important; border-color: #3d86e0 !important; }
+:root[data-theme="dark"] body #poFormBody .form-actions { background: #0d1a3a !important; border-top: 1px solid #25407e !important; }
+:root[data-theme="dark"] body #poFormBody .form-actions button:not(.primary) { background: #12224a !important; border-color: #2a4682 !important; color: #cfe0ff !important; }
+:root[data-theme="dark"] body #poFormBody .form-actions button[onclick="repricePO()"] { background: rgba(251,191,36,.14) !important; border-color: rgba(251,191,36,.5) !important; color: #fcd34d !important; }
+:root[data-theme="dark"] body #poFormBody .po-form-group { border-color: #25407e !important; }
+:root[data-theme="dark"] body #poFormBody .po-input-po-no { background: #0b1736 !important; border-color: #2a4682 !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #poFormBody .dd-btn .dd-lb, :root[data-theme="dark"] body #poFormBody .dd-btn span { color: #e8efff !important; }
+:root[data-theme="dark"] body #poFormBody .dd-btn .dd-ph, :root[data-theme="dark"] body #poFormBody .dd-btn .dd-lb.ph { color: #6f86b8 !important; }
+
+/* ===== โหมดมืด: หน้าจัดทำประมาณการสั่งซื้อ (โทนน้ำเงินกรมท่า) ===== */
+:root[data-theme="dark"] body .fc-tbl-wrap { background:#0d1a3a !important;box-shadow:0 14px 40px rgba(0,0,0,.4),0 0 0 1px #25407e !important }
+:root[data-theme="dark"] body .fc-table td, :root[data-theme="dark"] body .fc-table th:not(.fc-title) { border-bottom-color:#1d3266 !important }
+:root[data-theme="dark"] body .fc-table td:not(.fc-v):not(.fc-v0):not(.fc-g):not(.fc-s):not(.fc-tot):not(.fc-neg) { background-color:#0d1a3a;color:#e8efff }
+:root[data-theme="dark"] body .fc-table td.fc-g, :root[data-theme="dark"] body .fc-table td.fc-s { background:#12224a !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-table td.fc-tot { background:#16295a !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-table tr.fc-hl1 td, :root[data-theme="dark"] body .fc-table tr.fc-hl2 td { background:#16336a !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-table td.fc-neg { background:rgba(248,113,113,.16) !important;color:#fca5a5 !important }
+:root[data-theme="dark"] body .fc-table tr.fc-final td { background:transparent !important;color:#fff !important }
+:root[data-theme="dark"] body .fc-table tr.fc-final td.fc-v0 { background:#0b2a8a !important }
+:root[data-theme="dark"] body .fc-table td.fc-in input, :root[data-theme="dark"] body .fc-pct { background:#0b1736 !important;color:#cfe0ff !important;border-color:#2a4682 !important }
+:root[data-theme="dark"] body .fc-table td.fc-in input:placeholder-shown { background:#0b1736 !important }
+:root[data-theme="dark"] body .fc-table td.fc-in input:hover, :root[data-theme="dark"] body .fc-table td.fc-in input:focus { background:#122a5c !important;color:#fff !important }
+:root[data-theme="dark"] body .fc-table .fc-gray, :root[data-theme="dark"] body .fc-table .fc-pick, :root[data-theme="dark"] body .fc-table .fc-snap, :root[data-theme="dark"] body .fc-table .fc-cust { background:#0b1736 !important;border-color:#2a4682 !important;color:#cfe0ff !important;box-shadow:none !important }
+:root[data-theme="dark"] body .fc-table .fc-mini { background:transparent !important;color:#8fb8ff !important;border-color:#3d86e0 !important }
+:root[data-theme="dark"] body .fc-table .fc-note { background:rgba(59,130,246,.2) !important;color:#8fb8ff !important }
+:root[data-theme="dark"] body .fc-table .fc-note.has { background:#1677ff !important;color:#fff !important }
+:root[data-theme="dark"] body .fc-rail .it { background:#12224a !important;color:#cfe0ff !important;border-color:#25407e !important;box-shadow:none !important }
+:root[data-theme="dark"] body .fc-rail .it:hover:not(.on) { background:#1b3566 !important }
+:root[data-theme="dark"] body .fc-rail .it.on { background:linear-gradient(90deg,#1677ff,#0b3f95) !important;color:#fff !important }
+:root[data-theme="dark"] body .fc-rail .it.warn:not(.on) { background:rgba(251,191,36,.14) !important }
+:root[data-theme="dark"] body .fc-rail .fc-rail-mode { color:#8fb8ff !important;border-color:#3d86e0 !important }
+:root[data-theme="dark"] body .fc-grp-sel { background-color:#0b1736 !important;border-color:#2a4682 !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-gd-btn { background:#0b1736 !important;border-color:#2a4682 !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-gd-btn em { color:#8fb8ff !important }
+:root[data-theme="dark"] body .fc-gd-menu { background:#0d1a3a !important;border-color:#2a4682 !important;box-shadow:0 14px 34px rgba(0,0,0,.5) !important }
+:root[data-theme="dark"] body .fc-gd-it { color:#e8efff !important }
+:root[data-theme="dark"] body .fc-gd-it small { color:#9fb3d9 !important }
+:root[data-theme="dark"] body .fc-gd-it:hover:not(.on) { background:#1b3566 !important }
+:root[data-theme="dark"] body .fc-gd-it.on { background:linear-gradient(90deg,#1677ff,#0b3f95) !important;color:#fff !important }
+:root[data-theme="dark"] body .fc-rev-inline .fc-rev-tab:not(.active):not(.fc-rev-add) { background:#12224a !important;border-color:#2a4682 !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-rev-inline .fc-rev-tab:hover:not(:disabled):not(.active) { background:#1b3566 !important;border-color:#3d86e0 !important }
+:root[data-theme="dark"] body .fc-toolbar .fc-tb-right > button:not(.primary) { background:#12224a !important;border-color:#2a4682 !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-toolbar .fc-chip { background:#12224a !important;border-color:#2a4682 !important;color:#cfe0ff !important }
+:root[data-theme="dark"] body .fc-warn-bar { background:rgba(251,191,36,.14) !important;border-color:rgba(251,191,36,.5) !important;color:#fcd34d !important }
