@@ -2081,3 +2081,16 @@ html body .dl-ov .dl-en b, html body .dl-ov .dl-en small { white-space: nowrap; 
 :root[data-theme="dark"] body #masterBody .mst-k b small { color: #9fb3d9; }
 :root[data-theme="dark"] body #masterBody .mst-k span { color: #b7c6e6; }
 @media (max-width: 1300px) { #masterBody .mst-lay { flex-direction: column; } #masterBody .mst-side { flex-direction: row; flex-wrap: wrap; flex: none; position: static; width: 100%; } #masterBody .mst-k { flex: 1 1 200px; } }
+
+/* รายงานการเบิกใช้: แถวตรวจสอบ Import ↔ ระบบ */
+.ui-table tr.ui-chk td { font-weight: 600; }
+.ui-table tr.ui-chk.ok td:not(.ui-grp) { background: rgba(34,197,94,.14) !important; color: #15803d !important; }
+.ui-table tr.ui-chk.warn td:not(.ui-grp) { background: rgba(250,204,21,.28) !important; color: #854d0e !important; font-weight: 800; }
+.ui-table tr.ui-chk.na td:not(.ui-grp) { color: #94a3b8 !important; font-weight: 500; }
+.ui-alert { margin: 0 0 10px; padding: 9px 14px; border-radius: 10px; background: rgba(250,204,21,.25); color: #854d0e; font-weight: 700; border: 1px solid #eab308; }
+.ui-alert.ok { background: rgba(34,197,94,.14); color: #15803d; border-color: #22c55e; }
+:root[data-theme="dark"] body .ui-table tr.ui-chk.ok td:not(.ui-grp) { background: rgba(34,197,94,.16) !important; color: #86efac !important; }
+:root[data-theme="dark"] body .ui-table tr.ui-chk.warn td:not(.ui-grp) { background: rgba(251,191,36,.2) !important; color: #fcd34d !important; }
+:root[data-theme="dark"] body .ui-table tr.ui-chk.na td:not(.ui-grp) { color: #8aa0cc !important; }
+:root[data-theme="dark"] body .ui-alert { background: rgba(251,191,36,.16); color: #fcd34d; border-color: #a8741a; }
+:root[data-theme="dark"] body .ui-alert.ok { background: rgba(34,197,94,.16); color: #86efac; border-color: #1f9d5a; }
