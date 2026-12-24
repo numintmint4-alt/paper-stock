@@ -248,13 +248,24 @@
     const sgn = x => (x >= 0 ? '+' : '\u2212') + fmt(Math.abs(Math.round(x)));
     for (let d = 1; d <= n; d++) {
       const i = I[d] || 0, p = P[d] || 0, df = i - p;
-      const dfx = (i > 0 || p > 0) ? `<em class="rdf ${df >= 0 ? 'up' : 'dn'}">${sgn(df)}</em>` : '';
-      cols += `<div class="rcc">${bar(i, 'kbi')}${bar(p, 'kbp')}<span class="rd2${d === selD ? ' sel' : ''}">${d}</span>${dfx}</div>`;
+      cols += `<div class="rcc">${bar(i, 'kbi')}${bar(p, 'kbp')}<span class="rd2${d === selD ? ' sel' : ''}">${d}</span></div>`;
     }
+    // เส้นสมูท % ผลต่างรายวัน = (เบิกใช้ − ผลผลิต) ÷ เบิกใช้  (วันที่ไม่มียอดเบิกใช้คิด % ไม่ได้ → จุดแดง)
+    const pts = []; for (let d = 1; d <= n; d++) { const i = I[d] || 0, p = P[d] || 0; if (i > 0) pts.push({ d, v: (i - p) / i * 100 }); else if (p > 0) pts.push({ d, v: null }); }
+    const LH = 54, PT = 16, PB = 8, vals = pts.filter(x => x.v != null).map(x => x.v);
+    const hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), rg = (hi - lo) || 1;
+    const yv = v => PT + (hi - v) / rg * (LH - PT - PB), cx = d => ((d - 0.5) / n * 100);
+    const ln = pts.filter(x => x.v != null), smooth = A => { let t = `M${A[0][0]},${A[0][1]}`; for (let k = 0; k < A.length - 1; k++) { const p0 = A[k - 1] || A[k], p1 = A[k], p2 = A[k + 1], p3 = A[k + 2] || p2; t += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`; } return t; };
+    const segs = []; let cur = []; ln.forEach((q, k) => { if (k && q.d - ln[k - 1].d > 3) { segs.push(cur); cur = []; } cur.push(q); }); if (cur.length) segs.push(cur);
+    const XU = 10, paths = segs.filter(g => g.length > 1).map(g => `<path d="${smooth(g.map(q => [(q.d - 0.5) / n * n * XU, yv(q.v)]))}" fill="none" stroke="#6ee7a0" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`).join('');
+    const dots = pts.map(q => q.v == null
+      ? `<i class="pdt no" style="left:${cx(q.d)}%;top:${yv(0) + 8}px" title="วันที่ ${q.d}: ไม่มียอดเบิกใช้ (คิด % ไม่ได้)"></i>`
+      : `<i class="pdt${q.v < 0 ? ' ng' : ''}" style="left:${cx(q.d)}%;top:${yv(q.v)}px"></i><b class="plb${q.v < 0 ? ' ng' : ''}" style="left:${cx(q.d)}%;top:${yv(q.v) - 13}px">${fmt(q.v, 1)}%</b>`).join('');
+    const lane = `<div class="dpl" style="height:${LH}px"><svg viewBox="0 0 ${n * XU} ${LH}" preserveAspectRatio="none">${hi > 0 || lo < 0 ? `<line x1="0" x2="${n * XU}" y1="${yv(0)}" y2="${yv(0)}" stroke="#6f9bff55" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>` : ''}${paths}</svg>${dots}</div>`;
     const dd = si - sp, pc = si > 0 ? dd / si * 100 : null, up = dd >= 0, col = up ? '#7dff9a' : '#ff9a9a', bc = up ? '#27d86a88' : '#ff7a7a88', bg = up ? '#27d86a14' : '#ff7a7a14';
     const sum = `<div class="dsw"><div class="dsum" style="color:#7dff9a;border-color:#27d86a88;background:#27d86a14">รวมเดือน เบิกใช้ <b>${fmt(Math.round(si))}</b> · ผลผลิต <b>${fmt(Math.round(sp))}</b> Kg.</div><div class="dsum" style="color:${col};border-color:${bc};background:${bg}">ผลต่าง <b>${sgn(dd)}</b> Kg.${pc == null ? '' : ` (${up ? '+' : '\u2212'}${fmt(Math.abs(pc), 1)}%)`}</div></div>`;
     return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ เทียบ ผลผลิต (Kg.) ${TH_FULL[S.month - 1]} ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต</span></div>
-      <div class="rch kch kdf" id="ch">${cols}</div><div class="dlt"><b>ผลต่าง</b> = เบิกใช้ \u2212 ผลผลิต · <span class="up">+ เขียว</span> เบิกใช้มากกว่า = ส่วนที่ไม่ได้ใช้ตามผลผลิต (เศษ/ของเสีย) · <span class="dn">\u2212 แดง</span> ผลผลิตมากกว่า = เบิกใช้ยังไม่ครบ/ยังไม่นำเข้า</div></div>`;
+      <div class="rch kch kdf" id="ch">${cols}</div>${lane}<div class="dlt"><b>% ผลต่าง</b> = (เบิกใช้ \u2212 ผลผลิต) \u00f7 เบิกใช้ · เหนือเส้นประ = เบิกใช้มากกว่าผลผลิต (เศษ/ของเสีย) · <span class="dn">จุดแดง</span> = วันที่ไม่มียอดเบิกใช้ · กดที่กราฟเพื่อดูผลต่าง (Kg.) รายวัน</div></div>`;
   }
   function downCard(sm) {
     const rows = ['C1', 'C2', 'C3'].map(c => {
@@ -381,7 +392,11 @@
       return { title: 'ยอดรับกระดาษเข้าคลัง · แยกผู้ขาย', sub: dayLbl(), tabs: T2(f(sm.rc.day), f(sm.rc.mon)), foot: 'ที่มา: รายการรับม้วนเข้าคลัง (receive_rolls) · นับ 1 แถว = 1 ม้วน' }; },
     chart: sm => { const n = lastDay(S.year, S.month), rows = []; for (let d = 1; d <= n; d++) { const a = sm.perDay[d] || 0, b = sm.prevPerDay[d] || 0; if (!a && !b) continue; const df = a ? a - b : null;
         rows.push([d, a ? fmt(a) : '-', b ? fmt(b) : '-', df == null ? '-' : `<b class="${df >= 0 ? 'up' : 'dn'}">${(df > 0 ? '+' : '') + fmt(df)}</b>`]); }
-      return { title: 'จำนวนเบิกผลิต · รายวัน', sub: `${monLbl()} เทียบ ปี ${S.year + 542}`, tabs: [{ n: 'รายวัน (Kg.)', html: tblHtml(['วันที่', 'ปี ' + (S.year + 543), 'ปี ' + (S.year + 542), 'ผลต่าง'], rows) }], foot: SRC_USE }; },
+      const I = sm.rl.iKg, Pp = sm.rl.pKg, drows = []; let ti = 0, tp = 0;
+      for (let d = 1; d <= n; d++) { const i = I[d] || 0, p = Pp[d] || 0; if (!i && !p) continue; ti += i; tp += p; const df = i - p;
+        drows.push([d, fmt(Math.round(i)), fmt(Math.round(p)), `<b class="${df >= 0 ? 'up' : 'dn'}">${(df > 0 ? '+' : df < 0 ? '\u2212' : '') + fmt(Math.abs(Math.round(df)))}</b>`, i > 0 ? `${df < 0 ? '\u2212' : ''}${fmt(Math.abs(df / i * 100), 1)}%` : '\u2014']); }
+      drows.push(['รวม', fmt(Math.round(ti)), fmt(Math.round(tp)), `<b class="${ti - tp >= 0 ? 'up' : 'dn'}">${(ti - tp > 0 ? '+' : ti - tp < 0 ? '\u2212' : '') + fmt(Math.abs(Math.round(ti - tp)))}</b>`, ti > 0 ? `${ti - tp < 0 ? '\u2212' : ''}${fmt(Math.abs((ti - tp) / ti * 100), 1)}%` : '\u2014']);
+      return { title: 'จำนวนเบิกผลิต · รายวัน', sub: `${monLbl()} เทียบ ปี ${S.year + 542}`, tabs: [{ n: 'ผลต่าง เบิกใช้ − ผลผลิต (Kg.)', html: tblHtml(['วันที่', 'เบิกใช้', 'ผลผลิต', 'ผลต่าง (Kg.)', '%'], drows) }, { n: 'รายวัน (Kg.)', html: tblHtml(['วันที่', 'ปี ' + (S.year + 543), 'ปี ' + (S.year + 542), 'ผลต่าง'], rows) }], foot: SRC_USE + ' · % = ผลต่าง ÷ เบิกใช้' }; },
     down: sm => { const days = {}; ['C1', 'C2', 'C3'].forEach(c => sm.down[c].forEach(x => { (days[x.d] = days[x.d] || {})[c] = x.m; }));
       const rows = Object.keys(days).sort().map(d => [Number(d.slice(8, 10)), ...['C1', 'C2', 'C3'].map(c => days[d][c] != null ? clk(days[d][c]) + ' น.' : '-')]);
       return { title: 'เวลาเลิกเครื่องลูกฟูก · รายวัน', sub: monLbl(), tabs: [{ n: 'รายวัน', html: tblHtml(['วันที่', 'C1', 'C2', 'C3'], rows) }], foot: 'ที่มา: บันทึกข้อมูลประจำวัน › เวลาเลิกเครื่อง (daily_log)' }; },
