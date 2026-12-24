@@ -115,11 +115,11 @@ async function renderUsageIssue() {
     const pct = g.iKg ? (dKg / g.iKg * 100) : 0;
     const cls = isTotal ? ' class="ui-total"' : '';
     if (!g.hasP) return `
-      <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
+      <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้ (Import)</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
       <tr${cls}><td>ใช้ตามผลผลิต</td><td class="num">–</td><td class="num">–</td></tr>
       <tr${cls} class="ui-diff${isTotal ? ' ui-total' : ''}"><td>ส่วนต่าง (ของเสีย)</td><td class="num">–</td><td class="num">–</td></tr>`;
     return `
-      <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
+      <tr${cls}><td rowspan="3" class="ui-grp">${name}</td><td>เบิกใช้ (Import)</td><td class="num">${fmtUiNum(g.iRoll, 1)}</td><td class="num">${fmtUiNum(g.iKg, 0)}</td></tr>
       <tr${cls}><td>ใช้ตามผลผลิต</td><td class="num">${fmtUiNum(g.pRoll, 1)}</td><td class="num">${fmtUiNum(g.pKg, 0)}</td></tr>
       <tr${cls} class="ui-diff${isTotal ? ' ui-total' : ''}"><td>ส่วนต่าง (ของเสีย) <span class="ui-pct">${fmtUiNum(pct, 1)}%</span></td><td class="num ${dKg < 0 ? 'ui-neg' : ''}">${fmtUiNum(dRoll, 1)}</td><td class="num ${dKg < 0 ? 'ui-neg' : ''}">${fmtUiNum(dKg, 0)}</td></tr>`;
   };
