@@ -1280,3 +1280,37 @@ html body #modalSnapshot .report-foot { font-size: 12px; padding: 8px 12px !impo
 
 /* ===== โหมดมืด: แถว "รวม" ในหน้าต่างรายละเอียดการสั่งซื้อ (รายงานสั่งซื้อประจำวัน) เดิมเป็นพื้นฟ้าอ่อนจนตัวอักษรกลืน ===== */
 :root[data-theme="dark"] body .pop-table tr.pop-total td { background: #16336a !important; color: #cfe3ff !important; box-shadow: inset 0 1.2px 0 #3d86e0; }
+
+/* ===== โหมดมืด: หน้าต่างใส่ตะกร้า (Alert) แบบ G + รายการจองแบบ K · ปุ่มซ่อน Size ฟ้าสด ===== */
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row { border: 1px solid #223a6b !important; border-top-width: 3px !important; background: #101d40 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(1) { border-top-color: #3b82f6 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(2) { border-top-color: #22d3ee !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(3) { border-top-color: #34d399 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(4) { border-top-color: #fbbf24 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row .label { color: #c9d8f5 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(1) .value { color: #6fb1ff !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(2) .value { color: #67e8f9 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(3) .value { color: #6ee7b7 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row:nth-child(4) .value { color: #fcd34d !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-alert-big.green  { background: rgba(34,197,94,.16) !important; border: 0 !important; box-shadow: inset 0 0 0 1px rgba(34,197,94,.5) !important; color: #86efac !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-alert-big.yellow { background: rgba(250,204,21,.16) !important; border: 0 !important; box-shadow: inset 0 0 0 1px rgba(250,204,21,.5) !important; color: #fde047 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-alert-big.red    { background: rgba(248,113,113,.16) !important; border: 0 !important; box-shadow: inset 0 0 0 1px rgba(248,113,113,.5) !important; color: #fca5a5 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .res-box .alert-status-badge { background: rgba(251,191,36,.18) !important; color: #fcd34d !important; }
+/* รายการจอง: แบบ K — ไม่มีการ์ด เส้นประคั่นแถว */
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-row { background: transparent !important; border: 0 !important; border-bottom: 1px dashed #2a4682 !important; border-radius: 0 !important; box-shadow: none !important; padding: 8px 2px !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-row > div:first-child > div:first-child { color: #e8efff !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-row > div:first-child > div:last-child { color: #9fb3d9 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-sp { display: inline-block; border-radius: 99px; padding: 0 9px; font-size: 11px; font-weight: 700; background: rgba(148,163,184,.2); color: #cbd5e1; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-sp-EKP { background: rgba(249,115,22,.22); color: #ffb87a; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-sp-MKP { background: rgba(34,197,94,.2); color: #86efac; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-sp-SCGP { background: rgba(120,130,255,.22); color: #b6bbff; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-q-A { background: rgba(34,197,94,.18) !important; color: #86efac !important; border-radius: 99px !important; padding: 0 8px !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-q-B { background: rgba(248,113,113,.18) !important; color: #fca5a5 !important; border-radius: 99px !important; padding: 0 8px !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-n { color: #fdba74 !important; font-size: 18px !important; font-weight: 800 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .rsv-btn { background: linear-gradient(90deg,#1d56c8,#2a7bff) !important; color: #fff !important; border: 0 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-order-prompt { background: transparent !important; border: 1.5px dashed #3d6bc0 !important; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-order-prompt p { color: #8fb8ff !important; }
+/* ปุ่มซ่อน Size (ปุ่มกรอบขาวมีตัวเลข) */
+:root[data-theme="dark"] body .sz-hide-btn.szh-on { background: linear-gradient(90deg,#1d56c8,#2a7bff) !important; border-color: transparent !important; color: #fff !important; }
+:root[data-theme="dark"] body .sz-hide-btn.szh-on .szh-n { background: #fff; color: #0b3f95; }
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-summary:not(.res-box) .alert-status-badge { background: rgba(255,255,255,.1) !important; color: #e8efff !important; border: 0 !important; }
