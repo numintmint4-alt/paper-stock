@@ -184,6 +184,7 @@ async function initUsagePivotTab() {
     }
 
     await loadUsageMasterData();
+    pivotLiveInit();
 
     // ✅ โหลดตารางทันที (ไม่รอรายชื่อลูกค้าที่ดึงทั้งตารางจึงช้า) — รายชื่อลูกค้าโหลดคู่ขนานด้านล่าง
     renderSnapshotHistory();
@@ -422,7 +423,7 @@ async function _loadUsagePivotImpl() {
 
     if (!tbody || !thead) return;
 
-    if (typeof softLoad === 'function' && tbody.rows.length) softLoad(tbody.closest('table') || tbody, ''); else tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">กำลังโหลด...</td></tr>';
+    if (!usagePivotState._silent) { if (typeof softLoad === 'function' && tbody.rows.length) softLoad(tbody.closest('table') || tbody, ''); else tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">กำลังโหลด...</td></tr>'; }
 
     const [y, mo] = month.split('-').map(Number);
     const firstDay = `${month}-01`;
@@ -438,25 +439,29 @@ async function _loadUsagePivotImpl() {
             return showToast('ไม่พบ Master Data', 'err');
         }
 
-        const data = await fetchAllRows(() => {
-            let q = supabase
-                .from('usage_records_raw')
-                .select('grade, width, used_kgs, item_code, usage_date, customer_code, customer_name')
-                .eq('is_valid', true)
-                .not('sbjob_no', 'is', null).neq('sbjob_no', '')
-                .gte('usage_date', firstDay)
-                .lte('usage_date', lastDay);
-
-            if (selectedCustomers.length > 0) {
-                // ดึงแค่ Code ออกมา เช่น "01ABB (บริษัท...)" -> "01ABB"
-                const codes = selectedCustomers.map(c => {
-                    const match = c.match(/^([^\(]+)/);
-                    return match ? match[1].trim() : c;
-                });
-                q = q.in('customer_code', codes);
-            }
-            return q;
-        });
+        // ให้ฐานข้อมูลรวมยอดให้ (get_usage_agg) — เร็วกว่าดึงข้อมูลดิบทั้งเดือน · ถ้ายังไม่ได้รัน usage_live.sql จะใช้วิธีเดิม
+        const custCodes = selectedCustomers.length > 0
+            ? selectedCustomers.map(c => { const match = c.match(/^([^\(]+)/); return match ? match[1].trim() : c; })
+            : null;
+        let data = null;
+        try {
+            const r = await supabase.rpc('get_usage_agg', { p_from: firstDay, p_to: lastDay, p_customer_codes: custCodes });
+            if (r.error) throw r.error;
+            data = r.data || [];
+        } catch (aggErr) {
+            console.warn('get_usage_agg ใช้ไม่ได้ ใช้วิธีดึงข้อมูลดิบแทน:', aggErr && aggErr.message);
+            data = await fetchAllRows(() => {
+                let q = supabase
+                    .from('usage_records_raw')
+                    .select('grade, width, used_kgs, item_code, usage_date, customer_code, customer_name')
+                    .eq('is_valid', true)
+                    .not('sbjob_no', 'is', null).neq('sbjob_no', '')
+                    .gte('usage_date', firstDay)
+                    .lte('usage_date', lastDay);
+                if (custCodes) q = q.in('customer_code', custCodes);
+                return q;
+            });
+        }
 
         const pivotData = {};
         const allWidths = new Set();
@@ -518,6 +523,7 @@ async function _loadUsagePivotImpl() {
         }
 
         usagePivotState.pivotData     = pivotData;
+        PIVOT_LIVE.lastOk = new Date(); PIVOT_LIVE.failed = false; pivotLiveRender();
         usagePivotState.pivotWidths   = Array.from(allWidths).sort((a, b) => a - b);
         usagePivotState.pivotMonth    = month;
         usagePivotState.pivotCustomer = selectedCustomers.length === 0 ? 'ALL' : selectedCustomers.join(',');
@@ -533,7 +539,8 @@ async function _loadUsagePivotImpl() {
             monthLabel.innerHTML = `ตารางแสดงผลการใช้งานม้วนกระดาษเดือน : <span style="color: var(--primary);">${thaiMonths[Number(mm) - 1]} ${thaiYear}</span>`;
         }
 
-        if (missingMasterSet.size === 0) {
+        if (usagePivotState._silent) { /* อัปเดตอัตโนมัติ: ไม่เด้งข้อความ */ }
+        else if (missingMasterSet.size === 0) {
             showToast(`โหลด Pivot สำเร็จ (${Object.keys(pivotData).length} grade)`, 'ok');
         } else {
             showToast(`โหลด Pivot แล้ว แต่มี ${missingMasterSet.size} รายการที่ไม่มีใน Master`, 'warn');
@@ -541,6 +548,8 @@ async function _loadUsagePivotImpl() {
 
     } catch (err) {
         console.error(err);
+        PIVOT_LIVE.failed = true; pivotLiveRender();
+        if (usagePivotState._silent) return;   // อัปเดตอัตโนมัติล้มเหลว: คงตารางเดิมไว้ แจ้งที่ป้ายสถานะเท่านั้น
         tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:red;">Error: ${usageEscHtml(err.message)}</td></tr>`;
         showToast('Error loading pivot', 'err');
     }
@@ -1816,4 +1825,50 @@ async function openCustomerDrillDown(grade, size, monthNum) {
         console.error('openCustomerDrillDown error:', err);
         modalBody.innerHTML = `<div style="text-align:center; padding: 40px; color:#ef4444;">เกิดข้อผิดพลาด: ${usageEscHtml(err.message)}</div>`;
     }
+}
+
+
+// ==========================================
+// 🔄 อัปเดตอัตโนมัติ (หน้ารายงานการใช้ม้วนตามผลผลิต รายเดือน) ทุก 5 นาที
+// ==========================================
+var PIVOT_LIVE = { timer: null, lastOk: null, failed: false };
+function pivotLiveChip() {
+    let el = document.getElementById('pivotLiveChip');
+    if (!el) {
+        const btn = document.querySelector('button[onclick="loadUsagePivot()"]') || document.getElementById('btnLoadPivot');
+        if (!btn || !btn.parentNode) return null;
+        el = document.createElement('span');
+        el.id = 'pivotLiveChip';
+        el.style.cssText = 'display:inline-flex;align-items:center;gap:8px;margin-left:auto;padding:7px 14px;border-radius:18px;font-size:12.5px;font-weight:600;background:#e0ecff;color:#0f55d6;white-space:nowrap';
+        btn.parentNode.appendChild(el);
+    }
+    return el;
+}
+function pivotLiveRender() {
+    const el = pivotLiveChip(); if (!el) return;
+    const t = PIVOT_LIVE.lastOk ? PIVOT_LIVE.lastOk.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '-';
+    const dot = '<i style="width:8px;height:8px;border-radius:50%;background:#1d6fff;display:inline-block"></i>';
+    el.innerHTML = PIVOT_LIVE.failed
+        ? dot + 'ดึงข้อมูลไม่สำเร็จ · แสดงข้อมูลเมื่อ ' + t + ' น.'
+        : dot + 'อัปเดตอัตโนมัติทุก 5 นาที · ข้อมูลล่าสุด ' + t + ' น.';
+}
+function pivotLiveVisible() {
+    const tab = document.getElementById('tab-usage-pivot');
+    const mon = document.getElementById('pivot-monthly-container');
+    return !document.hidden && tab && !tab.classList.contains('hidden') && mon && !mon.classList.contains('hidden');
+}
+async function pivotLiveTick() {
+    if (!pivotLiveVisible() || usagePivotState._loadingPivot) return;
+    usagePivotState._silent = true;
+    try { await loadUsagePivot(); } catch (e) { PIVOT_LIVE.failed = true; pivotLiveRender(); }
+    finally { usagePivotState._silent = false; }
+}
+function pivotLiveInit() {
+    if (PIVOT_LIVE.timer) return;
+    PIVOT_LIVE.timer = setInterval(pivotLiveTick, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+        // กลับมาเปิดหน้าหลังพักนานกว่า 5 นาที → อัปเดตทันที
+        if (!document.hidden && PIVOT_LIVE.lastOk && Date.now() - PIVOT_LIVE.lastOk.getTime() > 5 * 60 * 1000) pivotLiveTick();
+    });
+    pivotLiveRender();
 }
