@@ -1277,3 +1277,6 @@ html body #modalSnapshot .report-foot { font-size: 12px; padding: 8px 12px !impo
 :root[data-theme="dark"] body #modalSnapshot .report-foot { background: #0f1b38 !important; border-color: #223a6b !important; color: #b9cdf5 !important; }
 :root[data-theme="dark"] body #modalSnapshot .report-foot b { color: #8fb4ee; }
 :root[data-theme="dark"] body #modalSnapshot .report-foot span[style*="color"] { color: #6fb1ff !important; }
+
+/* ===== โหมดมืด: แถว "รวม" ในหน้าต่างรายละเอียดการสั่งซื้อ (รายงานสั่งซื้อประจำวัน) เดิมเป็นพื้นฟ้าอ่อนจนตัวอักษรกลืน ===== */
+:root[data-theme="dark"] body .pop-table tr.pop-total td { background: #16336a !important; color: #cfe3ff !important; box-shadow: inset 0 1.2px 0 #3d86e0; }
