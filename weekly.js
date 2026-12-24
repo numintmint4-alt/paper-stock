@@ -543,7 +543,7 @@
           if (logo && s.kind === 'cover') sd.addImage({ data: logo, x: 0.6, y: 0.5, w: 1.9, h: 0.62, sizing: { type: 'contain', w: 1.9, h: 0.62 } });
           if (s.kind === 'cover') {
             sd.addText(`รายงานประจำสัปดาห์ · ครั้งที่ ${S.no || '-'}`, { x: 0.8, y: 2.3, w: 11, h: 0.5, fontFace: F, fontSize: 22, bold: true, color: 'FFA933' });
-            sd.addText([{ text: 'แผนก คลัง', options: { color: 'FFFFFF' } }, { text: 'ลูกกระดาษ', options: { color: 'FFA21A' } }], { x: 0.8, y: 2.7, w: 11.5, h: 1.6, fontFace: 'Leelawadee UI', fontSize: 58, bold: true, valign: 'middle', lineSpacingMultiple: 1.2, margin: 0 });
+            sd.addText([{ text: 'แผนก คลัง', options: { color: 'FFFFFF' } }, { text: 'ลูกกระดาษ', options: { color: 'FFA21A' } }], { x: 0.8, y: 2.8, w: 11.5, h: 1.4, fontFace: F, fontSize: 60, bold: true });
             sd.addText(S.L2, { x: 0.8, y: 4.4, w: 6, h: 0.5, fontFace: F, fontSize: 20, bold: true, color: 'FFFFFF', fill: { color: 'FF8A00' }, align: 'center' });
             sd.addText('S&D Industries Co., Ltd.', { x: 8.5, y: 6.7, w: 4.3, h: 0.4, fontFace: F, fontSize: 14, color: 'FFFFFF', align: 'right' });
           } else {
