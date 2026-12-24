@@ -265,7 +265,7 @@
     const dd = si - sp, pc = si > 0 ? dd / si * 100 : null, up = dd >= 0, col = up ? '#7dff9a' : '#ff9a9a', bc = up ? '#27d86a88' : '#ff7a7a88', bg = up ? '#27d86a14' : '#ff7a7a14';
     const sum = `<div class="dsw"><div class="dsum" style="color:#7dff9a;border-color:#27d86a88;background:#27d86a14">รวมเดือน เบิกใช้ <b>${fmt(Math.round(si))}</b> · ผลผลิต <b>${fmt(Math.round(sp))}</b> Kg.</div><div class="dsum" style="color:${col};border-color:${bc};background:${bg}">ผลต่าง <b>${sgn(dd)}</b> Kg.${pc == null ? '' : ` (${up ? '+' : '\u2212'}${fmt(Math.abs(pc), 1)}%)`}</div></div>`;
     return `<div class="c" style="grid-column:auto"><h3>เบิกใช้ เทียบ ผลผลิต (Kg.) ${TH_FULL[S.month - 1]} ${S.year + 543}</h3>${sum}<div class="lg"><span><i style="background:#19d3ff"></i>เบิกใช้</span><span><i style="background:#ff6a0f"></i>ใช้ตามผลผลิต</span></div>
-      <div class="rch kch kdf" id="ch">${cols}</div>${lane}<div class="dlt"><b>% ผลต่าง</b> = (เบิกใช้ \u2212 ผลผลิต) \u00f7 เบิกใช้ · เหนือเส้นประ = เบิกใช้มากกว่าผลผลิต (เศษ/ของเสีย) · <span class="dn">จุดแดง</span> = วันที่ไม่มียอดเบิกใช้ · กดที่กราฟเพื่อดูผลต่าง (Kg.) รายวัน</div></div>`;
+      ${lane}<div class="rch kch kdf" id="ch">${cols}</div><div class="dlt"><b>% ผลต่าง</b> = (เบิกใช้ \u2212 ผลผลิต) \u00f7 เบิกใช้ · เหนือเส้นประ = เบิกใช้มากกว่าผลผลิต (เศษ/ของเสีย) · <span class="dn">จุดแดง</span> = วันที่ไม่มียอดเบิกใช้ · กดที่กราฟเพื่อดูผลต่าง (Kg.) รายวัน</div></div>`;
   }
   function downCard(sm) {
     const rows = ['C1', 'C2', 'C3'].map(c => {
