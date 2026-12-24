@@ -876,7 +876,7 @@ async function buildStockPDF(types) {
       :root:root:root[data-theme="dark"] body.spdf-printing { background: #fff !important; }
       body.spdf-printing::before, body.spdf-printing::after, html::before, html::after { display: none !important; content: none !important; }
       #stockPdfRoot { display: block !important; color: #000; font-family: Tahoma, Arial, 'Sarabun', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      #stockPdfRoot .spdf-head { position: relative; height: 24mm; margin-bottom: 2mm; }
+      #stockPdfRoot .spdf-head { position: relative; height: 18mm; margin-bottom: 1mm; }
       #stockPdfRoot .spdf-logo { position: absolute; left: 6mm; top: 0; height: 17mm; }
       #stockPdfRoot .spdf-doc { position: absolute; right: 0; top: 0; font-size: 8pt; font-weight: 700; text-align: right; }
       #stockPdfRoot .spdf-date { position: fixed; right: 0; bottom: 0; font-size: 8pt; text-align: right; }
@@ -908,7 +908,7 @@ async function buildStockPDF(types) {
         <b class="e">MILL ROLL STOCK ONHAND</b>
       </div>
       <div class="spdf-doc">${esc(docNo)}</div>
-    </div>${h}<div class="spdf-date">ข้อมูล ณ วันที่ ${esc(stockLastMeta.dateThai)}${(fullOnly && !stockLastMeta.sub) ? '' : ' (' + esc(typeLabel + (stockLastMeta.sub ? ' · ' + stockLastMeta.sub : '')) + ')'}</div>`;
+    </div>${h}<div class="spdf-date">ข้อมูล ณ วันที่ ${esc(stockLastMeta.dateThai)}${' (' + esc(typeLabel + (stockLastMeta.sub ? ' · ' + stockLastMeta.sub : '')) + ')'}</div>`;
   document.body.appendChild(root);
 
   const img = root.querySelector('.spdf-logo');
