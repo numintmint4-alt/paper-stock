@@ -2079,25 +2079,25 @@ function buildReservationHtml(list) {
       .filter(x => x.net > 0);
 
     html += `
-      <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
+      <div class="rsv-row" style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
         <div style="display:flex; flex-direction:column; gap:4px;">
           <div style="font-size:13px; font-weight:600; color:#1e293b;">
-            🏢 ${esc(g.supplier)} ${usedTag}
+            🏢 <span class="rsv-sp rsv-sp-${esc(String(g.supplier || "").toUpperCase())}">${esc(g.supplier)}</span> ${usedTag}
           </div>
           <div style="font-size:12px; color:#64748b; display:flex; align-items:center; gap:6px;">
             <span>ลูกค้า: ${esc(g.customer_mark)}</span>
-            <span style="background:${qualityBg}; color:${qualityColor}; padding:2px 6px; border-radius:4px; font-weight:700; font-size:11px;">คุณภาพ ${qualityTxt}</span>
+            <span class="rsv-q rsv-q-${qualityTxt}" style="background:${qualityBg}; color:${qualityColor}; padding:2px 6px; border-radius:4px; font-weight:700; font-size:11px;">คุณภาพ ${qualityTxt}</span>
           </div>
         </div>
 
         <div style="display:flex; align-items:center; gap:12px;">
           <div style="text-align:right;">
-            <div style="font-size:16px; font-weight:700; color:${remainingQty <= 0 ? '#94a3b8' : '#b45309'};">${remainingQty}</div>
+            <div class="rsv-n" style="font-size:16px; font-weight:700; color:${remainingQty <= 0 ? '#94a3b8' : '#b45309'};">${remainingQty}</div>
             <div style="font-size:10px; color:#94a3b8;">ม้วน</div>
           </div>
 
           ${remainingQty > 0
-            ? `<button type="button"
+            ? `<button type="button" class="rsv-btn"
                       onclick="onReservationCartClick('${safeId}', '${escAttr(firstItem.grade)}', ${Number(firstItem.size) || 0}, ${remainingQty}, '${escAttr(g.supplier)}', '${escAttr(g.quality)}')"
                       style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:700; font-size:12px; display:flex; align-items:center; gap:6px; transition:all 0.2s;"
                       onmouseover="this.style.background='#bae6fd'"
