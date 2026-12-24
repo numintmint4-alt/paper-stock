@@ -1256,3 +1256,13 @@ html:root[data-theme="dark"] body #tab-dashboard table tbody tr:hover > td:last-
 html:root[data-theme="dark"] body #tab-mgmt table tbody tr:hover > td:last-child {
   box-shadow: inset -1.2px 0 0 #3d86e0, inset 0 1.2px 0 #3d86e0, inset 0 -1.2px 0 #3d86e0 !important;
 }
+
+/* ===== หน้าต่างตรวจสอบรายการ PO: ป้าย Sup. สีอ่อน (พื้นอ่อน + ตัวอักษรเข้ม) ===== */
+html body #modalAlertPODetail .pv-sp { padding: 1px 10px; font-weight: 700; box-shadow: none; }
+html body #modalAlertPODetail .pv-EKP { background: #fff0e0; color: #c2570c; }
+html body #modalAlertPODetail .pv-MKP { background: #e2f6ea; color: #17803d; }
+html body #modalAlertPODetail .pv-SCGP { background: #e6e8fb; color: #26277f; }
+html body #modalAlertPODetail table.pv-tbl td { padding-left: 6px !important; padding-right: 6px !important; }
+:root[data-theme="dark"] body #modalAlertPODetail .pv-EKP { background: rgba(249,115,22,.18); color: #ffb87a; }
+:root[data-theme="dark"] body #modalAlertPODetail .pv-MKP { background: rgba(34,197,94,.16); color: #7fe3a8; }
+:root[data-theme="dark"] body #modalAlertPODetail .pv-SCGP { background: rgba(120,130,255,.2); color: #b6bbff; }
