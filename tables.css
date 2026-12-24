@@ -1149,3 +1149,32 @@
 /* หน้า Stock คงเหลือ: มุมขวาบนของหัวตาราง (Total) เรียบร้อย ไม่ให้หัวคอลัมน์ด้านหลังโผล่ตามมุมโค้ง */
 #stockBody .report-table thead th, #stockBody .report-table thead th.total-col { border-radius: 0 !important; }
 #stockBody .report-table thead th.total-col { background: linear-gradient(90deg,#0b3f95,#1677ff) !important; box-shadow: -6px 0 8px -6px rgba(0,0,0,.35); }
+
+/* ---- ตารางขนาด (Data Master › ตารางขนาด) ---- */
+@media screen {
+  .sz-sw { display: inline-flex; border: 1px solid #c5d3ea; border-radius: 99px; overflow: hidden; margin: 4px 0 12px; }
+  .sz-sw span { padding: 6px 20px; cursor: pointer; color: #4a638f; font-size: 14px; }
+  .sz-sw span.on { background: #1668d9; color: #fff; font-weight: 700; }
+  #sizeTab .sz-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  #sizeTab .sz-sp { flex: 1; }
+  #sizeTab .sz-st { font-size: 13px; color: #7a8cab; display: flex; align-items: center; gap: 6px; }
+  #sizeTab .sz-st.on { color: #d45f00; font-weight: 600; }
+  #sizeTab .sz-st i { width: 8px; height: 8px; border-radius: 50%; background: #ff7a1a; display: inline-block; }
+  #sizeTab .sz-bar button:disabled { opacity: .4; cursor: not-allowed; }
+  #sizeTab .sz-warn { background: #fff3e6; border-left: 3px solid #ff7a1a; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; color: #8a4a10; border-radius: 3px; }
+  #sizeTab .sz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  #sizeTab h4 { margin: 0 0 2px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  #sizeTab .sz-sub { color: #6b7e9e; font-size: 12.5px; margin-bottom: 8px; }
+  #sizeTab .sz-add { background: #1668d9; color: #fff; border: 0; border-radius: 99px; padding: 3px 14px; font-size: 12.5px; cursor: pointer; }
+  #sizeTab .sz-t { width: 100%; border-collapse: collapse; }
+  #sizeTab .sz-t th { background: #1668d9; color: #fff; padding: 6px 10px; text-align: left; font-size: 12.5px; position: sticky; top: 0; }
+  #sizeTab .sz-t td { padding: 2px 6px; border-bottom: 1px solid #e8eef8; height: 28px; }
+  #sizeTab .sz-t input { width: 100%; box-sizing: border-box; border: 1px solid transparent; background: transparent; padding: 3px 6px; font: inherit; border-radius: 4px; }
+  #sizeTab .sz-t input:hover { border-color: #c5d3ea; }
+  #sizeTab .sz-t input:focus { border-color: #1668d9; background: #fff; outline: none; }
+  #sizeTab .sz-t input.e { color: #0b4fc4; font-weight: 600; }
+  #sizeTab .sz-t td.a { text-align: right; width: 50px; }
+  #sizeTab .sz-t .d { color: #c0392b; font-size: 12.5px; cursor: pointer; padding: 2px 6px; }
+  #sizeTab .sz-t .d:hover { background: #fdecea; border-radius: 4px; }
+  #sizeTab .sz-grid > div { max-height: 62vh; overflow: auto; }
+}
