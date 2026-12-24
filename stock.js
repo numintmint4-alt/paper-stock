@@ -870,6 +870,8 @@ async function buildStockPDF(types) {
       @page { size: A4 landscape; margin: 8mm; }
       body.spdf-printing > *:not(#stockPdfRoot) { display: none !important; }
       html, body { background: #fff !important; background-image: none !important; height: auto !important; overflow: visible !important; }
+      html:root[data-theme], html:root[data-theme] body, html:root[data-theme] body.spdf-printing { background: #fff !important; background-color: #fff !important; background-image: none !important; color: #000 !important; }
+      body.spdf-printing { --bg: #fff; }
       body.spdf-printing::before, body.spdf-printing::after, html::before, html::after { display: none !important; content: none !important; }
       #stockPdfRoot { display: block !important; color: #000; font-family: Tahoma, Arial, 'Sarabun', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       #stockPdfRoot .spdf-head { position: relative; height: 24mm; margin-bottom: 2mm; }
@@ -902,10 +904,9 @@ async function buildStockPDF(types) {
         <b class="c">${esc(company)}</b>
         <b class="r">รายงานสต๊อกลูกกระดาษ</b>
         <b class="e">MILL ROLL STOCK ONHAND</b>
-        ${(fullOnly && !stockLastMeta.sub) ? '' : `<span class="s">(${esc(typeLabel + (stockLastMeta.sub ? ' · ' + stockLastMeta.sub : ''))})</span>`}
       </div>
       <div class="spdf-doc">${esc(docNo)}</div>
-    </div>${h}<div class="spdf-date">ข้อมูล ณ วันที่ ${esc(stockLastMeta.dateThai)}</div>`;
+    </div>${h}<div class="spdf-date">ข้อมูล ณ วันที่ ${esc(stockLastMeta.dateThai)}${(fullOnly && !stockLastMeta.sub) ? '' : ' (' + esc(typeLabel + (stockLastMeta.sub ? ' · ' + stockLastMeta.sub : '')) + ')'}</div>`;
   document.body.appendChild(root);
 
   const img = root.querySelector('.spdf-logo');
