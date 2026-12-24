@@ -1221,3 +1221,8 @@ html body #pivotBody table th, html body #pivotBody table td { padding-left: 5px
 html body #pivotBody table thead th { padding-top: 6px !important; padding-bottom: 6px !important; }
 html body #pivotBody table tbody td { height: 24px !important; padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.2; }
 html body #pivotBody table tbody td:first-child { padding-left: 10px !important; }
+
+/* ===== ตารางรายการจองม้วนกระดาษ: แถวเตี้ยลง (34 → 26px) ===== */
+html body #res-table td, html body #res-table th { height: 26px !important; padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.15 !important; }
+html body #res-table .res-reset-btn { height: 20px; padding-top: 0; padding-bottom: 0; font-size: 11.5px; }
+html body #res-table td input { height: 22px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
