@@ -371,7 +371,7 @@ function szRender() {
     <span class="sz-sp"></span><span id="szStat" class="sz-st"></span>${ed ? `<button type="button" id="szCancelBtn" onclick="szCancel()">ยกเลิกการแก้ไข</button><button type="button" class="primary" id="szSaveBtn" onclick="szSave()">บันทึก</button>` : ''}</div>
     <div class="sz-grid"><div><h4>ขนาดม้วน ${ed ? '<button type="button" class="sz-add" onclick="szAdd(\'roll\')">+ เพิ่ม</button>' : ''}</h4><div class="sz-sub">Size (นิ้ว) → ความกว้างม้วน (มม.) · 1 นิ้วมีได้ค่าเดียว</div>
       <table class="sz-t"><thead><tr><th>Size (นิ้ว)</th><th>มม. (ม้วน)</th><th></th></tr></thead><tbody>${szRows('roll')}</tbody></table></div>
-    <div><h4>ขนาดงาน (เดินงาน) ${ed ? '<button type="button" class="sz-add" onclick="szAdd(\'job\')">+ เพิ่ม</button>' : ''}</h4><div class="sz-sub">www ในไฟล์ผลผลิต (มม.) → Size (นิ้ว) · 1 นิ้วมีได้หลายค่า</div>
+    <div><h4>ขนาดงาน ${ed ? '<button type="button" class="sz-add" onclick="szAdd(\'job\')">+ เพิ่ม</button>' : ''}</h4><div class="sz-sub">www ในไฟล์ผลผลิต (มม.) → Size (นิ้ว) · 1 นิ้วมีได้หลายค่า</div>
       <table class="sz-t"><thead><tr><th>www (มม.)</th><th>Size (นิ้ว)</th><th></th></tr></thead><tbody>${szRows('job')}</tbody></table></div></div>`;
   szStatus();
 }
@@ -844,7 +844,7 @@ function renderMaster() {
   if (!SZ.loaded && !SZ.loading) ensureSizeMap().then(() => renderMaster());
   const q = ($('masterSearch').value || '').toLowerCase();
   const rows = masterCache.filter(r => !q || (r.grade + r.gram + r.size + r.item_code).toLowerCase().includes(q));
-  let html = '<div class="set-scroll"><table class="data-table set-table"><thead><tr><th style="width:56px">#</th><th>Gradegrams</th><th>Gram</th><th>Size (นิ้ว)</th><th class="n">Size มม. (ม้วน)</th><th class="n">Size มม. (เดินงาน)</th><th>Item Code</th><th>Std Weight</th><th style="width:190px;text-align:center">จัดการ</th></tr></thead><tbody>';
+  let html = '<div class="set-scroll"><table class="data-table set-table"><thead><tr><th style="width:56px">#</th><th>Gradegrams</th><th>Gram</th><th>Size (นิ้ว)</th><th class="n">Size มม. (ม้วน)</th><th class="n">Size มม. (งาน)</th><th>Item Code</th><th>Std Weight</th><th style="width:190px;text-align:center">จัดการ</th></tr></thead><tbody>';
   if (!rows.length) html += '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:20px">ไม่มีข้อมูล</td></tr>';
   rows.forEach((r, i) => {
     html += `<tr><td>${i+1}</td><td><b class="set-key">${r.grade}</b></td><td>${r.gram}</td><td>${r.size}</td>
