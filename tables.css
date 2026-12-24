@@ -1830,3 +1830,10 @@ html body #tab-daily .dl-mt tbody td.dl-tt { font-size: 12.5px !important; }
 :root[data-theme="dark"] body .dl-df.neg { color: #fca5a5 !important; }
 :root[data-theme="dark"] body .dl-df.zer { color: #fcd34d !important; }
 :root[data-theme="dark"] body .dl-df.none { color: #6f86b8 !important; }
+
+/* โหมดมืด: เมาส์ชี้ Tab ทุกหน้า ไม่เป็นสีขาว */
+:root[data-theme="dark"] body .sub-tabs .sub-tab:hover:not(.active), :root[data-theme="dark"] body #fcGradeTabs .sub-tab:not(.active):hover { background: #1b3566 !important; border-color: #3d86e0 !important; color: #cfe3ff !important; }
+:root[data-theme="dark"] body .sub-tabs .sub-tab.active:hover { filter: brightness(1.08); }
+/* หน้าบันทึกข้อมูลประจำวัน: หัวข้อ/คำอธิบายใต้ตารางให้อ่านออก */
+:root[data-theme="dark"] body #tab-daily .dl-h4 { color: #cfe0ff !important; }
+:root[data-theme="dark"] body #tab-daily .dl-hint, :root[data-theme="dark"] body #tab-daily .dl-add span { color: #9fb3d9 !important; }
