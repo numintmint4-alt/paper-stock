@@ -831,8 +831,8 @@ function renderAlertPODetail(items) {
       return `<tr>
         <td class="pv-c pv-n">${idx + 1}</td>
         <td><b class="pv-g">${esc(it.gradegram_size)}</b></td>
-        <td>${supCell}</td>
         <td class="pv-q"><span>${it.quantity}</span></td>
+        <td>${supCell}</td>
         <td>${tags.join(' ')}</td>
       </tr>`;
     };
