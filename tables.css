@@ -1681,3 +1681,26 @@ html body #stockBody .report-wrap { max-height: calc(100vh - 310px) !important; 
 :root[data-theme="dark"] body #spdfSelRoot .tile.on .ck { background: #ff7a1a !important; border-color: #ff7a1a !important; }
 :root[data-theme="dark"] body #spdfSelRoot .btn:not(.go) { border-color: #2a4682 !important; color: #cfe0ff !important; background: #12224a !important; }
 :root[data-theme="dark"] body #spdfSelRoot .btn:not(.go):hover { background: #1b3566 !important; }
+
+/* ===== รับม้วนกระดาษเข้าคลัง: ตารางเตี้ยลง เลื่อนเฉพาะในกรอบ + ช่องค้นหากระชับ ===== */
+html body #tab-rollin .rdet .report-wrap { max-height: calc(100vh - 400px) !important; min-height: 260px; overflow: auto !important; }
+html body #tab-rollin .report-table { font-size: 12.5px !important; }
+html body #tab-rollin .report-table thead th { height: 32px !important; padding: 0 8px !important; font-size: 13px !important; position: sticky; top: 0; z-index: 6; }
+html body #tab-rollin .report-table thead th.grade-col { left: 0; z-index: 8; }
+html body #tab-rollin .report-table thead th.total-col { right: 0; z-index: 8; }
+html body #tab-rollin .report-table td { height: 28px !important; padding: 1px 8px !important; font-size: 12.5px !important; line-height: 1.2; }
+html body #tab-rollin .report-table td .rdf { padding: 0 9px; font-size: 12px; }
+html body #tab-rollin .rsearch { padding: 3px 12px !important; border-width: 1.5px !important; border-radius: 12px !important; box-shadow: 0 0 0 3px rgba(29,108,240,.14) !important; margin-bottom: 6px !important; }
+html body #tab-rollin .rsearch input { font-size: 14px !important; font-weight: 600; height: 26px; padding: 0 !important; }
+html body #tab-rollin .rsearch small { font-size: 12px; }
+html body #tab-rollin .rsearch button { padding: 2px 12px !important; font-size: 12.5px; height: 26px; }
+html body #tab-rollin .rsearch svg { width: 16px; height: 16px; }
+html body #tab-rollin .rinfo { margin: 4px 0 6px !important; }
+
+/* รับม้วนกระดาษเข้าคลัง ฝั่งซ้าย: การ์ดวันที่รับแบบกระชับ (แบบ A) */
+html body #tab-rollin .rlist { gap: 6px !important; max-height: calc(100vh - 235px) !important; }
+html body #tab-rollin .rday { display: flex; flex-direction: column; padding: 7px 12px !important; border-radius: 12px !important; }
+html body #tab-rollin .rday .rdt { order: 1; align-items: baseline; font-size: 14.5px; }
+html body #tab-rollin .rday .rdt span { font-size: 12.5px; }
+html body #tab-rollin .rday .rkg { order: 2; margin-top: 1px; font-size: 12.5px; opacity: .92; }
+html body #tab-rollin .rday .rbar { order: 3; height: 4px !important; margin: 5px 0 0 !important; }
