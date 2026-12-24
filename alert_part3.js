@@ -784,6 +784,7 @@ function renderAlertPODetail(items) {
     return ['EKP', 'MKP', 'SCGP'].includes(k) ? k : 'OT';
   };
   const supPill = (sup, extra) => `<span class="pv-sp pv-${supCls(sup)}">${esc(sup || '-')}${extra || ''}</span>`;
+  const PV_W1 = 524, PV_W2 = 444;   // ความกว้างตาราง = ผลรวมความกว้างคอลัมน์ (1 ตาราง / หลายตารางเคียงกัน)
 
   let html = `
     <div class="pv-stats">
@@ -840,13 +841,13 @@ function renderAlertPODetail(items) {
     for (let c = 0; c < nCols; c++) {
       const part = dayItems.slice(c * per, (c + 1) * per);
       if (!part.length) continue;
-      tables += `<table class="pv-tbl" style="width:${nCols > 1 ? 514 : 660}px">
-          <colgroup><col style="width:40px"><col style="width:${nCols > 1 ? 128 : 160}px"><col style="width:${nCols > 1 ? 170 : 220}px"><col style="width:60px"><col style="width:${nCols > 1 ? 116 : 180}px"></colgroup>
+      tables += `<table class="pv-tbl" style="width:${nCols > 1 ? PV_W2 : PV_W1}px">
+          <colgroup><col style="width:34px"><col style="width:${nCols > 1 ? 118 : 138}px"><col style="width:52px"><col style="width:${nCols > 1 ? 136 : 150}px"><col style="width:${nCols > 1 ? 104 : 150}px"></colgroup>
           <thead><tr>
             <th class="pv-c">#</th>
             <th>Gradegram-Size</th>
-            <th>แยกตาม Sup.</th>
             <th class="pv-c">รวม</th>
+            <th>แยกตาม Sup.</th>
             <th>หมายเหตุ</th>
           </tr></thead>
           <tbody>${part.map((it, i) => rowHtml(it, c * per + i)).join('')}</tbody></table>`;
@@ -855,7 +856,7 @@ function renderAlertPODetail(items) {
     html += `
       <div class="pv-day">
         <div class="pv-dh"><span>📅 วันที่รับ <b>${fmtDate(dateKey)}</b> · ${dayItems.length} รายการ</span><em>${supList}</em></div>
-        <div class="pv-grid" style="grid-template-columns:repeat(${nCols},${nCols > 1 ? 514 : 660}px)">${tables}</div>
+        <div class="pv-grid" style="grid-template-columns:repeat(${nCols},${nCols > 1 ? PV_W2 : PV_W1}px)">${tables}</div>
         <div class="pv-tot2"><span class="pv-tot-l">รวมวันนี้ <small>${dayItems.length} รายการ</small></span><span class="pv-tot-q"><b>${dayTotal}</b> ม้วน</span></div>
       </div>`;
   });
@@ -863,7 +864,7 @@ function renderAlertPODetail(items) {
   const pvModal = document.querySelector('#modalAlertPODetail .modal');
   if (pvModal) {
     pvModal.classList.remove('pv-w2', 'pv-w3');
-    const tw = maxCols > 1 ? 514 : 660;
+    const tw = maxCols > 1 ? PV_W2 : PV_W1;
     pvModal.style.setProperty('max-width', `min(${maxCols * tw + (maxCols - 1) * 12 + 42}px, 96vw)`, 'important');
   }
   const tq = $('alertPOTotalQty'); if (tq) tq.textContent = totalQty;
