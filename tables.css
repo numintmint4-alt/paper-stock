@@ -1314,3 +1314,9 @@ html body #modalSnapshot .report-foot { font-size: 12px; padding: 8px 12px !impo
 :root[data-theme="dark"] body .sz-hide-btn.szh-on { background: linear-gradient(90deg,#1d56c8,#2a7bff) !important; border-color: transparent !important; color: #fff !important; }
 :root[data-theme="dark"] body .sz-hide-btn.szh-on .szh-n { background: #fff; color: #0b3f95; }
 :root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-summary:not(.res-box) .alert-status-badge { background: rgba(255,255,255,.1) !important; color: #e8efff !important; border: 0 !important; }
+
+/* ===== โหมดมืด: ป้าย tooltip ตอนชี้เซล (เดิมเป็นฟ้าอ่อนจาก --primary-dark) → น้ำเงินเข้ม ===== */
+:root[data-theme="dark"] body [data-tip]:hover::after { background: #0b2a66 !important; color: #fff !important; box-shadow: inset 0 0 0 1px #3d86e0, 0 4px 14px rgba(0,0,0,.45) !important; }
+:root[data-theme="dark"] body [data-tip]:hover::before { border-top-color: #0b2a66 !important; }
+/* โหมดมืด: ช่องข้อมูลสรุปในหน้าต่างใส่ตะกร้า จัดข้อความกึ่งกลางกรอบ */
+:root[data-theme="dark"] body #alertMatrixCellBody .matrix-cell-row { align-items: center !important; text-align: center !important; justify-content: center !important; }
