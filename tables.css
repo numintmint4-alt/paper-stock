@@ -1809,3 +1809,24 @@ html body #tab-daily .dl-mt tbody td.dl-tt { font-size: 12.5px !important; }
 :root[data-theme="dark"] body .dl-dpd { background: #12224a !important; color: #cfe0ff !important; }
 :root[data-theme="dark"] body .dl-dpd:hover:not(.dis) { background: #1b3566 !important; }
 :root[data-theme="dark"] body .dl-dpd.has { background: rgba(34,197,94,.18) !important; color: #86efac !important; }
+
+/* ===== โหมดมืด: ตารางสุ่มชั่งน้ำหนักรับม้วน (แบบ B: ตารางโปร่ง เส้นประ แถบสรุปบาง) ===== */
+:root[data-theme="dark"] body #tab-daily .dl-wsh { height: 32px; padding: 0 14px !important; border-radius: 12px !important; font-size: 15px !important; margin-bottom: 4px; color: #fff; }
+:root[data-theme="dark"] body #tab-daily .dl-wsh.m { background: linear-gradient(90deg, rgba(34,197,94,.26), rgba(34,197,94,.04)) !important; border: 1px solid rgba(34,197,94,.45); }
+:root[data-theme="dark"] body #tab-daily .dl-wsh.e { background: linear-gradient(90deg, rgba(245,158,11,.28), rgba(245,158,11,.04)) !important; border: 1px solid rgba(245,158,11,.5); }
+:root[data-theme="dark"] body #tab-daily .dl-wsh.o { background: linear-gradient(90deg, rgba(148,163,184,.25), rgba(148,163,184,.04)) !important; border: 1px solid rgba(148,163,184,.4); }
+:root[data-theme="dark"] body #tab-daily .dl-wsh em { color: #cfe0ff !important; font-size: 12px !important; opacity: 1 !important; }
+:root[data-theme="dark"] body #tab-daily .dl-wblk .dl-wrap2 { background: transparent !important; border-radius: 0 !important; }
+:root[data-theme="dark"] body #tab-daily .dl-wt thead th { background: transparent !important; color: #9fb3d9 !important; text-align: left !important; font-size: 12px !important; border: 0 !important; border-bottom: 1.5px solid #2a4682 !important; height: 28px !important; }
+:root[data-theme="dark"] body #tab-daily .dl-wt thead th:nth-child(n+4) { text-align: right !important; padding-right: 14px !important; }
+:root[data-theme="dark"] body #tab-daily .dl-wt tbody td { background: transparent !important; color: #e8efff !important; border: 0 !important; border-bottom: 1px dashed #1d3266 !important; text-align: left !important; height: 26px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+:root[data-theme="dark"] body #tab-daily .dl-wt tbody td.r, :root[data-theme="dark"] body #tab-daily .dl-wt tbody td:last-child { text-align: right !important; padding-right: 14px !important; }
+:root[data-theme="dark"] body #tab-daily .dl-wt td.dl-wsn2 { font-weight: 700; }
+:root[data-theme="dark"] body #tab-daily .dl-wt tr.dl-bandr td.dl-band { background: transparent !important; color: #8fb8ff !important; border-bottom: 1px solid #2a4682 !important; height: 28px !important; padding-top: 6px !important; }
+:root[data-theme="dark"] body #tab-daily .dl-wt .dl-bn, :root[data-theme="dark"] body #tab-daily .dl-wt .dl-bn em { color: #8fb8ff !important; font-weight: 700; }
+:root[data-theme="dark"] body #tab-daily .dl-wt .dl-bn em { opacity: .8; }
+:root[data-theme="dark"] body .dl-df { background: none !important; padding: 0 !important; min-width: 0 !important; border-radius: 0 !important; }
+:root[data-theme="dark"] body .dl-df.pos { color: #86efac !important; }
+:root[data-theme="dark"] body .dl-df.neg { color: #fca5a5 !important; }
+:root[data-theme="dark"] body .dl-df.zer { color: #fcd34d !important; }
+:root[data-theme="dark"] body .dl-df.none { color: #6f86b8 !important; }
