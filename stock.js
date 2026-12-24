@@ -889,6 +889,9 @@ async function buildStockPDF(types) {
       #stockPdfRoot .spdf-t td.g { text-align: left; border-left: .25pt solid #a3b3c6; padding-left: 2mm; }
       #stockPdfRoot .spdf-t th:first-child { border-left: .25pt solid #a3b3c6; }
       #stockPdfRoot * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      html body #stockPdfRoot .spdf-t th, html body #stockPdfRoot .spdf-t td { color: #000 !important; background-color: transparent !important; background-image: none !important; text-shadow: none !important; box-shadow: none !important; opacity: 1 !important; }
+      html body #stockPdfRoot .spdf-t th, html body #stockPdfRoot .spdf-t tfoot td { background-color: #dbe8f6 !important; }
+      html body #stockPdfRoot .spdf-t td.zero, html body #stockPdfRoot .spdf-t td:empty { color: #888 !important; }
       #stockPdfRoot .spdf-t td.t, #stockPdfRoot .spdf-t th.t { font-weight: 700; }
       #stockPdfRoot .spdf-t tfoot td { background: #dbe8f6; font-weight: 700; border-top: .5pt solid #9fb4cc; border-bottom: .5pt solid #9fb4cc; }
       #stockPdfRoot .spdf-t tfoot td.g { text-align: left; }
