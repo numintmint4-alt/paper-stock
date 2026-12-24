@@ -1158,6 +1158,7 @@ async function handleUsageImport(event) {
                 const jobNo    = String(row['sbjob_no'] || row['SBJOB_NO'] || row['job_no'] || '').trim();
 
                 const width = parseFloat(rawWidth) || 0;
+                const www   = parseFloat(row['www'] || row['WWW'] || row['Www'] || 0) || 0;
                 const kgs   = parseFloat(rawKgs) || 0;
                 const grade = typeof normalizeGrade === 'function' ? normalizeGrade(rawGrade || '') : String(rawGrade || '').toUpperCase();
                 const dateISO = typeof toISODate === 'function' ? toISODate(rawDate) : rawDate;
@@ -1174,6 +1175,7 @@ async function handleUsageImport(event) {
                     sbjob_no:   jobNo,
                     grade:      grade,
                     width:      width,
+                    www:        www || null,
                     used_kgs:   kgs,
                     kgs:        kgs,
                     roll_for_customer: customerCode || customerName, // เก็บไว้เพื่อ backward compat
@@ -1189,62 +1191,31 @@ async function handleUsageImport(event) {
             const validData = importData.filter(d => d.usage_date && d.grade && d.width > 0);
             if (validData.length === 0) return showToast('ไม่พบข้อมูลที่ถูกต้อง', 'warn');
 
-            // V.Pivot FIX: insert ข้อมูลใหม่ให้สำเร็จก่อน แล้วค่อยลบข้อมูลเก่า
-            // (เดิมลบก่อน ถ้า insert พังกลางทาง ข้อมูลทั้งเดือนหาย)
+            // Import ผ่านฟังก์ชันฐานข้อมูล import_usage_production (ธุรกรรมเดียว)
+            // ลบผลผลิตเก่าของเดือนในไฟล์ + ใส่ใหม่ ถ้าพังกลางทางระบบย้อนกลับทั้งหมด ข้อมูลเดิมยังอยู่ครบ
+            // (ต้องรัน import_usage_production.sql ใน Supabase ก่อน)
             showToast(`กำลังบันทึก ${validData.length} รายการ...`, 'info');
 
-            const CHUNK = 500;
-            let ok = 0, fail = 0;
-            let insertErrorMsg = '';
-
-            for (let i = 0; i < validData.length; i += CHUNK) {
-                const chunk = validData.slice(i, i + CHUNK);
-                const { error } = await supabase.from('usage_records_raw').insert(chunk);
-                if (error) {
-                    fail += chunk.length;
-                    insertErrorMsg = error.message;
-                    console.error('Insert error:', error);
-                    break;
-                } else {
-                    ok += chunk.length;
-                }
-            }
-
-            if (fail > 0) {
-                // ย้อนกลับ: ลบเฉพาะข้อมูลที่เพิ่งใส่ในรอบนี้ — ข้อมูลเก่ายังอยู่ครบ
-                const { error: rbErr } = await supabase.from('usage_records_raw').delete().eq('import_batch_id', batchId);
+            const payload = validData.map(d => ({
+                usage_date: d.usage_date, sbjob_no: d.sbjob_no, grade: d.grade,
+                www: d.www, width: d.width, kgs: d.kgs,
+                customer_code: d.customer_code, customer_name: d.customer_name, item_code: d.item_code
+            }));
+            const { data: res, error: rpcErr } = await supabase.rpc('import_usage_production', {
+                p_rows: payload,
+                p_created_by: (typeof currentUser !== 'undefined' && currentUser?.id) || null
+            });
+            if (rpcErr) {
+                console.error('import_usage_production:', rpcErr);
+                const notFound = rpcErr.code === 'PGRST202' || /Could not find the function|does not exist/i.test(rpcErr.message || '');
                 showToast('❌ Import ไม่สำเร็จ — ข้อมูลเดิมยังอยู่ครบ', 'err', 8000);
-                alert(`Import ไม่สำเร็จ ระบบไม่ได้เปลี่ยนแปลงข้อมูลเดิม\n\nสาเหตุ: ${insertErrorMsg}` +
-                      (rbErr ? `\n\n⚠️ ย้อนกลับข้อมูลที่ใส่ไปบางส่วนไม่สำเร็จ (${rbErr.message}) กรุณาแจ้งผู้ดูแลระบบ` : '\n\nกรุณาลอง Import ไฟล์เดิมอีกครั้ง'));
+                alert(notFound
+                    ? 'ยังไม่ได้ติดตั้งฟังก์ชัน import_usage_production ในฐานข้อมูล\n\nให้รันไฟล์ import_usage_production.sql ใน Supabase (SQL Editor) ก่อน แล้วลอง Import ใหม่'
+                    : `Import ไม่สำเร็จ ระบบไม่ได้เปลี่ยนแปลงข้อมูลเดิม\n\nสาเหตุ: ${rpcErr.message}`);
                 return;
             }
-
-            // insert สำเร็จทั้งหมด → ลบข้อมูลเก่าของเดือนเหล่านี้ (ยกเว้นชุดที่เพิ่งใส่)
-            if (monthsToDelete.size > 0) {
-                showToast('กำลังล้างข้อมูลเก่าของเดือนในไฟล์นี้...', 'info');
-                let delFail = '';
-                for (const m of monthsToDelete) {
-                    const [yy, mo2] = m.split('-').map(Number);
-                    const firstDay = `${m}-01`;
-                    const lastDay  = usageLastDayOfMonth(yy, mo2);
-
-                    const { error: delError } = await supabase
-                        .from('usage_records_raw')
-                        .delete()
-                        .not('sbjob_no', 'is', null).neq('sbjob_no', '')   // ล้างเฉพาะข้อมูลผลผลิตเก่า — ไม่แตะแถวที่มาจากการ Import เบิกใช้
-                        .gte('usage_date', firstDay)
-                        .lte('usage_date', lastDay)
-                        .or(`import_batch_id.is.null,import_batch_id.neq.${batchId}`);
-
-                    if (delError) {
-                        console.error(`ลบข้อมูลเก่าเดือน ${m} ไม่สำเร็จ:`, delError);
-                        delFail = delError.message;
-                    }
-                }
-                if (delFail) {
-                    alert(`นำเข้าข้อมูลใหม่สำเร็จ ${ok} รายการ แต่ลบข้อมูลเก่าไม่สำเร็จ (${delFail})\nข้อมูลเก่าอาจซ้ำกับข้อมูลใหม่ กรุณาแจ้งผู้ดูแลระบบ`);
-                }
-            }
+            const ok = (res && res.inserted) || 0;
+            if (res && res.months) { res.months.split(',').forEach(m => monthsToDelete.add(m)); }
 
             showToast(`Import สำเร็จ ${ok} รายการ`, 'ok');
             showSnapshotStaleNotice([...monthsToDelete].sort());
