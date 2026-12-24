@@ -1425,7 +1425,13 @@ async function loadYearlyPivot() {
         btn.innerHTML = '⏳ กำลังโหลด...';
     }
     const container = document.getElementById('yearly-pivot-result');
-    container.innerHTML = '<div style="text-align:center; padding: 20px; color: var(--primary);">กำลังประมวลผลข้อมูล...</div>';
+    const setPct = (pct, label) => {
+        pct = Math.max(0, Math.min(100, Math.round(pct)));
+        container.innerHTML = `<div style="max-width:420px;margin:28px auto;text-align:center;color:var(--primary)">
+            <div style="font-weight:700;font-size:15px;margin-bottom:10px">${label || 'กำลังโหลดข้อมูล'} ${pct}%</div>
+            <div style="height:8px;border-radius:999px;background:#dbe9ff;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#0b3f95,#4da3ff);transition:width .2s"></div></div></div>`;
+    };
+    setPct(0, 'กำลังเตรียมข้อมูล');
 
     try {
         const firstMonth = `${year}-01`;
@@ -1436,7 +1442,17 @@ async function loadYearlyPivot() {
         const custCodes = selectedCustomers.length > 0
             ? selectedCustomers.map(c => { const mt = c.match(/^([^\(]+)/); return mt ? mt[1].trim() : c; })
             : null;
-        const agg = await usageAggPaged(`${year}-01-01`, `${year}-12-31`, custCodes);
+        // ดึงทีละเดือน เพื่อแสดง % ความคืบหน้าจริง (เดือนในอนาคตข้าม)
+        const now = new Date(), lastM = Number(year) < now.getFullYear() ? 12 : (Number(year) > now.getFullYear() ? 0 : now.getMonth() + 1);
+        const agg = [];
+        setPct(5, 'กำลังโหลดข้อมูล');
+        for (let mo = 1; mo <= lastM; mo++) {
+            const mm = String(mo).padStart(2, '0'), ld = new Date(Number(year), mo, 0).getDate();
+            const part = await usageAggPaged(`${year}-${mm}-01`, `${year}-${mm}-${String(ld).padStart(2, '0')}`, custCodes);
+            part.forEach(r => agg.push(r));
+            setPct(5 + (mo / Math.max(lastM, 1)) * 85, 'กำลังโหลดข้อมูล');
+        }
+        setPct(92, 'กำลังคำนวณ');
         const data = [], missY = new Set();
         agg.forEach(r => {
             const g = String(r.grade || '').trim().toUpperCase(), sz = Number(r.width), ic = String(r.item_code || '').trim().toUpperCase();
