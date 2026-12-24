@@ -1777,3 +1777,9 @@ html body #tab-daily .dl-mt tr.dl-bandr td.dl-band { height: 26px !important; }
 /* ตารางบันทึกข้อมูลประจำวัน: ยืดเต็มกรอบพอดี (คอลัมน์วันไม่แคบกว่า 46px) */
 html body #tab-daily .dl-wrap .dl-mt { width: 100% !important; min-width: max-content !important; }
 html body #tab-daily .dl-mt thead th:not(.dl-s), html body #tab-daily .dl-mt tbody td:not(.dl-s) { width: auto; }
+
+/* โหมดมืด: ชื่อพนักงาน/ข้อความในหน้าต่างกรอกข้อมูลให้ชัด */
+:root[data-theme="dark"] body .dl-ov .dl-en, :root[data-theme="dark"] body .dl-ov .dl-en b { color: #e8efff !important; }
+:root[data-theme="dark"] body .dl-ov .dl-en small { color: #9fb3d9 !important; }
+:root[data-theme="dark"] body .dl-ov .dl-erh, :root[data-theme="dark"] body .dl-ov .dl-erh span, :root[data-theme="dark"] body .dl-ov .dl-add, :root[data-theme="dark"] body .dl-ov .dl-time b, :root[data-theme="dark"] body .dl-ov .dl-fl > span, :root[data-theme="dark"] body .dl-ov .dl-g2 label > span, :root[data-theme="dark"] body .dl-ov .dl-g3 label > span, :root[data-theme="dark"] body .dl-ov .dl-g4 label > span, :root[data-theme="dark"] body .dl-ov .dl-w > span, :root[data-theme="dark"] body .dl-ov .dl-por label > span, :root[data-theme="dark"] body .dl-ov .dl-rc .dl-lb { color: #b7c6e6 !important; }
+:root[data-theme="dark"] body .dl-ov .dl-ln, :root[data-theme="dark"] body .dl-ov .dl-wn, :root[data-theme="dark"] body .dl-ov .dl-tn, :root[data-theme="dark"] body .dl-ov .dl-sgn, :root[data-theme="dark"] body .dl-ov .dl-pot { color: #e8efff !important; }
