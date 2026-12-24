@@ -844,7 +844,7 @@ function renderMaster() {
   if (!SZ.loaded && !SZ.loading) ensureSizeMap().then(() => renderMaster());
   const q = ($('masterSearch').value || '').toLowerCase();
   const rows = masterCache.filter(r => !q || (r.grade + r.gram + r.size + r.item_code).toLowerCase().includes(q));
-  let html = '<div class="set-scroll"><table class="data-table set-table"><thead><tr><th style="width:56px">#</th><th>Gradegrams</th><th>Gram</th><th>Size (นิ้ว)</th><th class="n">Size มม. (ม้วน)</th><th class="n">Size มม. (งาน)</th><th>Item Code</th><th>Std Weight</th><th style="width:190px;text-align:center">จัดการ</th></tr></thead><tbody>';
+  let html = '<div class="mst-lay"><div class="mst-tbl"><div class="set-scroll"><table class="data-table set-table"><thead><tr><th style="width:56px">#</th><th>Gradegrams</th><th>Gram</th><th>Size (นิ้ว)</th><th class="n">Size มม. (ม้วน)</th><th class="n">Size มม. (งาน)</th><th>Item Code</th><th>Std Weight</th><th style="width:190px;text-align:center">จัดการ</th></tr></thead><tbody>';
   if (!rows.length) html += '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:20px">ไม่มีข้อมูล</td></tr>';
   rows.forEach((r, i) => {
     html += `<tr><td>${i+1}</td><td><b class="set-key">${r.grade}</b></td><td>${r.gram}</td><td>${r.size}</td>
@@ -853,7 +853,11 @@ function renderMaster() {
       <td class="admin-only set-act">${isAdmin() ? `<button type="button" class="sb-btn" onclick="editMaster(${r.id})">✏️ แก้ไข</button><button type="button" class="sb-btn danger" onclick="delMaster(${r.id})">ลบ</button>` : '-'}</td></tr>`;
   });
   html += '</tbody></table></div>';
-  html += `<div class="set-count">แสดง ${rows.length} / ${masterCache.length} แถว</div>`;
+  html += `<div class="set-count">แสดง ${rows.length} / ${masterCache.length} แถว</div></div>`;
+  const _gset = new Set(masterCache.map(r => r.grade)), _ggset = new Set(masterCache.map(r => r.grade + '|' + r.gram));
+  const _zero = masterCache.filter(r => !(Number(r.std_weight_kg) > 0)).length;
+  const _k = (n, u, l, c) => `<div class="mst-k" style="--c:${c}"><b>${n.toLocaleString('th-TH')}<small>${u}</small></b><span>${l}</span></div>`;
+  html += `<aside class="mst-side">${_k(masterCache.length, 'รายการ', 'รายการทั้งหมด', '#1677ff')}${_k(_gset.size, 'เกรด', 'จำนวนเกรด (CA, KA, KI ...)', '#0f9d58')}${_k(_ggset.size, 'Gradegram', 'เกรด + แกรม', '#7c5cfc')}${_k(_zero, 'รายการ', 'Std Weight ยังเป็น 0', _zero ? '#dc2626' : '#0f9d58')}</aside></div>`;
   $('masterBody').innerHTML = html;
 }
 let editingMasterId = null;
