@@ -1757,3 +1757,19 @@ html body .sb-nav::-webkit-scrollbar { width: 8px; }
 :root[data-theme="dark"] body .dl-pop .dl-po { color: #e8efff; }
 :root[data-theme="dark"] body .dl-pop .dl-po:hover { background: #1b3566 !important; }
 :root[data-theme="dark"] body .dl-pop .dl-po.on { color: #8fb8ff; }
+
+/* ===== โหมดมืด: ส่วนที่ยังขาวในหน้าบันทึกข้อมูลประจำวัน ===== */
+:root[data-theme="dark"] body #tab-daily .dl-mt tr.dl-bandr td.dl-band, :root[data-theme="dark"] body #tab-daily .dl-wt tr.dl-bandr td.dl-band { background: #16336a !important; color: #e8efff !important; border-bottom-color: #25407e !important; }
+:root[data-theme="dark"] body #tab-daily .dl-bn { color: #e8efff; }
+:root[data-theme="dark"] body #tab-daily .dl-wt .dl-bn em { color: #9fb3d9 !important; }
+:root[data-theme="dark"] body #tab-daily #dlWho, :root[data-theme="dark"] body #tab-daily #dlExcel, :root[data-theme="dark"] body #tab-daily #dlItems, :root[data-theme="dark"] body #tab-daily #dlDetail { background: #12224a !important; border-color: #2a4682 !important; color: #cfe0ff !important; }
+:root[data-theme="dark"] body #tab-daily #dlWho:hover, :root[data-theme="dark"] body #tab-daily #dlExcel:hover, :root[data-theme="dark"] body #tab-daily #dlItems:hover, :root[data-theme="dark"] body #tab-daily #dlDetail:hover { background: #1b3566 !important; }
+:root[data-theme="dark"] body #tab-daily #dlYear.dl-ysel, :root[data-theme="dark"] body #tab-daily .dl-ysel { background: #12224a !important; border-color: #2a4682 !important; color: #e8efff !important; }
+:root[data-theme="dark"] body #tab-daily .dl-kc:not(.hero) .dl-arc { background: color-mix(in srgb, var(--c) 18%, transparent) !important; opacity: 1; }
+:root[data-theme="dark"] body #tab-daily .dl-mch:hover:not(.on):not(.dis) { background: #1b3566 !important; }
+
+/* ตารางบันทึกข้อมูลประจำวัน: คอลัมน์วันแคบลงนิด แถวเตี้ยลงนิด */
+html body #tab-daily .dl-mt { width: max-content !important; min-width: 0 !important; }
+html body #tab-daily .dl-mt thead th:not(.dl-s), html body #tab-daily .dl-mt tbody td:not(.dl-s) { min-width: 46px !important; width: 46px; padding-left: 3px !important; padding-right: 3px !important; }
+html body #tab-daily .dl-mt tbody td { height: 26px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html body #tab-daily .dl-mt tr.dl-bandr td.dl-band { height: 26px !important; }
