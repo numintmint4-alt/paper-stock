@@ -53,7 +53,89 @@
   }
 
   // ═════════════ แหล่งข้อมูลของแต่ละแถว (ข้อ 1, 4, 7, 8, 9, 11) ═════════════
+  // ═════════════ การใช้ม้วนแบบ "อัปเดตข้อมูล" (ดึงสดจาก usage_records_raw แล้วเก็บไว้ในใบประมาณการ) ═════════════
+  //  params.usageSnap = { v, at, by, byName, months:[m1,m2,m3], has:[..], maxId,
+  //                       tot:{ 'CA97|56':[a,b,c] }, cust:{ 'รหัสลูกค้า':{ n:'ชื่อ', d:{ 'CA97|56':[a,b,c] } } } }
+  //  ทั่วไป = tot − (ลูกค้าที่แยกไว้ในแต่ละตาราง) · ใบที่ล็อก/แนบไฟล์แล้วใช้ข้อมูลที่เก็บไว้เสมอ ไม่ดึงใหม่
+  const r4 = x => Math.round(x * 1e4) / 1e4;
+  async function latestUsageId() {
+    const { data, error } = await supabase.from('usage_records_raw').select('id')
+      .not('sbjob_no', 'is', null).neq('sbjob_no', '').order('id', { ascending: false }).limit(1);
+    if (error) throw error;
+    return data && data[0] ? Number(data[0].id) : 0;
+  }
+  function prevMonths(month) {            // 3 เดือนก่อนเดือนที่ทำประมาณการ (เก่า → ใหม่)
+    const [y, m] = month.split('-').map(Number);
+    return [3, 2, 1].map(k => { const d = new Date(y, m - 1 - k, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; });
+  }
+  async function buildUsageSnap(W, months) {
+    if (typeof loadUsageMasterData !== 'function' || typeof findMasterForUsageRow !== 'function') throw new Error('ไม่พบ Master Data การใช้ม้วน (usage-pivot.js)');
+    if (!usagePivotState.masterData || !usagePivotState.masterData.length) await loadUsageMasterData();
+    if (!usagePivotState.masterData || !usagePivotState.masterData.length) throw new Error('ไม่พบ Master Data');
+    const maxId = await latestUsageId();
+    const [y3, m3] = months[2].split('-').map(Number);
+    const from = months[0] + '-01', to = `${months[2]}-${pad2(new Date(y3, m3, 0).getDate())}`;
+    let rows;
+    const r = await supabase.rpc('get_usage_agg', { p_from: from, p_to: to, p_customer_codes: null });
+    if (!r.error) rows = r.data || [];
+    else {
+      console.warn('get_usage_agg ใช้ไม่ได้ ใช้วิธีดึงข้อมูลดิบแทน:', r.error.message);
+      const raw = await fetchAllRows(() => supabase.from('usage_records_raw')
+        .select('grade, width, used_kgs, item_code, usage_date, customer_code, customer_name')
+        .eq('is_valid', true).not('sbjob_no', 'is', null).neq('sbjob_no', '').gte('usage_date', from).lte('usage_date', to).order('id'));
+      rows = raw.map(x => Object.assign({}, x, { usage_month: String(x.usage_date).slice(0, 7) }));
+    }
+    const keep = new Set();
+    W.names.forEach(n => { const t = W.tables[n]; t.sizes.forEach(sz => keep.add(t.key + '|' + sz)); });
+    const tot = {}, cust = {}, has = [false, false, false], missing = new Set();
+    rows.forEach(row => {
+      const mi = months.indexOf(row.usage_month); if (mi < 0) return;
+      const g = String(row.grade || '').trim().toUpperCase(), size = Number(row.width), ic = String(row.item_code || '').trim().toUpperCase();
+      const m = findMasterForUsageRow(g, size, ic);
+      if (!m || !m.std_weight_kg || Number(m.std_weight_kg) <= 0) { missing.add(ic || `${g}-${size}`); return; }
+      has[mi] = true;
+      const key = fcKey(m.gram ? `${m.grade}${m.gram}` : m.grade) + '|' + size;
+      if (!keep.has(key)) return;
+      const rolls = Number(row.used_kgs) / Number(m.std_weight_kg);
+      (tot[key] || (tot[key] = [0, 0, 0]))[mi] += rolls;
+      const code = String(row.customer_code || '').trim();
+      const c = cust[code] || (cust[code] = { n: String(row.customer_name || '').trim(), d: {} });
+      (c.d[key] || (c.d[key] = [0, 0, 0]))[mi] += rolls;
+    });
+    Object.values(tot).forEach(a => { for (let i = 0; i < 3; i++) a[i] = r4(a[i]); });
+    Object.values(cust).forEach(c => Object.values(c.d).forEach(a => { for (let i = 0; i < 3; i++) a[i] = r4(a[i]); }));
+    const cp = (typeof currentProfile !== 'undefined' && currentProfile) || {};
+    const cu = (typeof currentUser !== 'undefined' && currentUser) || {};
+    return { v: 1, at: new Date().toISOString(), by: cu.id || null, byName: cp.full_name || cu.email || '', months, has, maxId,
+             tot, cust, missing: [...missing].slice(0, 20) };
+  }
+  // หาข้อมูลลูกค้า (ตามข้อความที่เลือกในช่องลูกค้า เช่น "01ABB (บริษัท...)") ใน usageSnap
+  function findCust(snap, display) {
+    if (!snap || !snap.cust || !display) return null;
+    const code = (String(display).match(/^([^\(]+)/) || [, display])[1].trim();
+    if (snap.cust[code]) return snap.cust[code];
+    const hit = Object.values(snap.cust).find(c => c.n && (c.n === display || c.n === code));
+    return hit || null;
+  }
+  // การใช้ม้วน "ทั่วไป" = ทั้งหมด − ลูกค้าที่แยกไว้ในตารางนั้น
+  function deriveUsage(W) {
+    const snap = W.params && W.params.usageSnap, map = new Map();
+    if (!snap || !snap.tot) return { map, has: [false, false, false] };
+    W.names.forEach(n => {
+      const t = W.tables[n];
+      const cs = (t.cfg.customers || []).filter(Boolean).map(c => findCust(snap, c)).filter(Boolean);
+      t.sizes.forEach(sz => {
+        const key = t.key + '|' + sz, base = snap.tot[key]; if (!base) return;
+        const a = base.slice();
+        cs.forEach(c => { const d = c.d[key]; if (d) for (let i = 0; i < 3; i++) a[i] -= d[i]; });
+        map.set(key, a.map(x => Math.max(0, r4(x))));
+      });
+    });
+    return { map, has: (snap.has || [true, true, true]).slice() };
+  }
+
   async function srcUsage(W) {
+    if (W.params && W.params.usageSnap && W.params.usageSnap.tot) { W.src.usage = deriveUsage(W); return; }   // ใช้ข้อมูลที่อัปเดต/เก็บไว้ในใบนี้
     const P = W.params, months = [P.m1, P.m2, P.m3];
     const map = new Map(), has = [false, false, false], missing = [];
     await Promise.all(months.map(async (m, i) => {
@@ -195,6 +277,7 @@
 
   window.FC = Object.assign(window.FC || {}, { toast, api: {
     emptySrc, LOADERS, fetchSnaps, fetchSavedMonths, fetchCustomers,
+    latestUsageId, prevMonths, buildUsageSnap, deriveUsage, findCust,
     fetchOrders, fetchOrderDetail, createOrders, saveOrder, unlockOrder, addRev, attachDoc, docUrl,
     hasPassword, setPassword
   } });
