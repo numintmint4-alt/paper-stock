@@ -278,6 +278,20 @@ document.addEventListener('click', (e) => {
     }
 });
 
+// เรียก get_usage_agg ทีละ 1,000 แถวจนครบ (Supabase ตัดผลลัพธ์ที่ 1,000 แถวต่อครั้ง)
+async function usageAggPaged(from, to, codes) {
+    const out = [], PAGE = 1000;
+    for (let off = 0; off < 200000; off += PAGE) {
+        const r = await supabase.rpc('get_usage_agg', { p_from: from, p_to: to, p_customer_codes: codes }).range(off, off + PAGE - 1);
+        if (r.error) throw r.error;
+        const d = r.data || [];
+        out.push(...d);
+        if (d.length < PAGE) break;
+    }
+    return out;
+}
+window.usageAggPaged = usageAggPaged;
+
 function findMasterForUsageRow(rowGrade, rowSize, rowItemCode) {
     const master = usagePivotState.masterData;
     const clean = (v) => String(v ?? '').replace(/[\s\-_]/g, '').toUpperCase();
@@ -445,9 +459,7 @@ async function _loadUsagePivotImpl() {
             : null;
         let data = null;
         try {
-            const r = await supabase.rpc('get_usage_agg', { p_from: firstDay, p_to: lastDay, p_customer_codes: custCodes });
-            if (r.error) throw r.error;
-            data = r.data || [];
+            data = await usageAggPaged(firstDay, lastDay, custCodes);
         } catch (aggErr) {
             console.warn('get_usage_agg ใช้ไม่ได้ ใช้วิธีดึงข้อมูลดิบแทน:', aggErr && aggErr.message);
             data = await fetchAllRows(() => {
@@ -1060,10 +1072,9 @@ function showSnapshotStaleNotice(months) {
         if (old) old.remove();
 
         const monthText = (months || []).map(m => (typeof thaiMonthShort === 'function' ? thaiMonthShort(m) : m)).join(', ');
-        const html = `<div id="pivot-stale-notice" class="msg warn" style="margin:10px 0;border-left:4px solid #f59e0b;display:flex;gap:10px;align-items:flex-start;justify-content:space-between">
-            <div>⚠️ <b>Import เดือน ${usageEscHtml(monthText)} สำเร็จแล้ว</b><br>
-            ผลสรุปรายปีและ Forecast ยังเป็นค่าเดิม — กด <b>โหลดข้อมูล Pivot</b> แล้วกด <b>บันทึก</b> เพื่ออัปเดต
-            (ทำซ้ำทุกชุดลูกค้าที่เคยบันทึก เช่น ALL และ "ลูกค้าทั่วไป")</div>
+        const html = `<div id="pivot-stale-notice" class="msg ok" style="margin:10px 0;border-left:4px solid #1677ff;display:flex;gap:10px;align-items:flex-start;justify-content:space-between">
+            <div><b>Import เดือน ${usageEscHtml(monthText)} สำเร็จแล้ว</b><br>
+            ผลสรุปรายปีและหน้าประมาณการใช้ข้อมูลใหม่นี้ทันที (ไม่ต้องกดบันทึก) — ประมาณการที่ยังเป็นร่างให้กด "อัปเดตข้อมูล" อีกครั้ง</div>
             <button type="button" onclick="document.getElementById('pivot-stale-notice')?.remove()" style="flex:none">ปิด</button>
         </div>`;
 
@@ -1420,28 +1431,27 @@ async function loadYearlyPivot() {
         const firstMonth = `${year}-01`;
         const lastMonth = `${year}-12`;
 
-        const data = await fetchAllRows(() => {
-            let q = supabase
-                .from('usage_snapshots')
-                .select('snapshot_month, grade, width, total_rolls, customer_filter')
-                .gte('snapshot_month', firstMonth)
-                .lte('snapshot_month', lastMonth);
-
-            const isAllSelected = selectedCustomers.length === 0;
-            if (isAllSelected) {
-                q = q.eq('customer_filter', 'ALL');
-            } else {
-                q = q.in('customer_filter', selectedCustomers);
-            }
-            return q;
+        // รายปีคำนวณสดจากข้อมูลดิบ (ไม่ใช้ Snapshot แล้ว): ดึงยอดรวม → แปลงเป็นม้วนด้วย Master เหมือนรายเดือน
+        if (!usagePivotState.masterData || !usagePivotState.masterData.length) await loadUsageMasterData();
+        const custCodes = selectedCustomers.length > 0
+            ? selectedCustomers.map(c => { const mt = c.match(/^([^\(]+)/); return mt ? mt[1].trim() : c; })
+            : null;
+        const agg = await usageAggPaged(`${year}-01-01`, `${year}-12-31`, custCodes);
+        const data = [], missY = new Set();
+        agg.forEach(r => {
+            const g = String(r.grade || '').trim().toUpperCase(), sz = Number(r.width), ic = String(r.item_code || '').trim().toUpperCase();
+            const m = findMasterForUsageRow(g, sz, ic);
+            if (!m || !m.std_weight_kg || Number(m.std_weight_kg) <= 0) { missY.add(ic || `${g}-${sz}`); return; }
+            data.push({ snapshot_month: r.usage_month, grade: m.gram ? `${m.grade}${m.gram}` : m.grade, width: sz, total_rolls: Number(r.used_kgs) / Number(m.std_weight_kg) });
         });
+        if (missY.size) console.warn('รายปี: ไม่พบ Master ของ', [...missY]);
 
         if (!data || data.length === 0) {
             yearlyPivotDataCache = null;
             yearlyPivotSizesCache = [];
             const tabsContainer = document.getElementById('yearly-grade-tabs-container');
             if (tabsContainer) tabsContainer.classList.add('hidden');
-            container.innerHTML = '<div style="text-align:center; padding: 20px; color: var(--orange-dark);">ไม่พบข้อมูล Snapshot ในปีที่เลือก (กรุณา Import หรือกด Save Snapshot)</div>';
+            container.innerHTML = '<div style="text-align:center; padding: 20px; color: var(--orange-dark);">ไม่พบข้อมูลการใช้ม้วนในปีที่เลือก (กรุณา Import ข้อมูลก่อน)</div>';
             return;
         }
 
@@ -1505,7 +1515,7 @@ async function loadYearlyPivot() {
             yearTitle.innerHTML = `ตารางแสดงผลการใช้งานม้วนกระดาษปี : <span style="color: var(--primary);">${thaiYear}</span>`;
         }
 
-        showToast(`โหลด Pivot รายปีสำเร็จ (จาก Snapshot, ${data.length} แถว)`, 'ok');
+        showToast(`โหลด Pivot รายปีสำเร็จ (ข้อมูลสด)`, 'ok');
 
     } catch (err) {
         console.error(err);
