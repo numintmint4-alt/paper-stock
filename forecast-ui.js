@@ -285,37 +285,42 @@
   const usageMonLbl = (W, i) => { const m = usageMonths(W)[i]; return `<span class="fc-gray fc-static fc-umon">${m ? esc(thMonth(m)) : '-'}</span>`; };
   const CREF_KEY = 'fc_cref_hidden';
   const crefHidden = () => { try { return localStorage.getItem(CREF_KEY) === '1'; } catch (e) { return false; } };
-  // แถวอ้างอิง: การใช้ม้วนของลูกค้าที่แยกไว้ (รายเดือน + เฉลี่ย) — อ่านอย่างเดียว
+  // ลูกค้าที่แยก: เลือกเองอิสระ ไม่ผูกกับแถว Forecast (ใบเก่าที่ยังไม่มีรายการ → ใช้ลูกค้าเดิมเป็นค่าเริ่มต้นครั้งเดียว)
+  function splitOf(tbl) { if (!Array.isArray(tbl.cfg.split)) tbl.cfg.split = (tbl.cfg.customers || []).filter(Boolean); return tbl.cfg.split; }
+  const FOLD_KEY = 'fc_fold';
+  const FOLD_LBL = { A: 'ย้อนหลัง', B: 'Forecast', C: 'ระดับ Stock', D: 'Stock คงเหลือ', E: 'คำนวณ', F: 'ปรับเพิ่ม/ลด', R: 'ลูกค้าที่แยก' };
+  const foldAll = () => { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') || {}; } catch (e) { return {}; } };
   function crefRows(W, tbl) {
-    const sn = W.params.usageSnap; if (!sn || !sn.cust) return '';
-    const used = new Set(), blocks = [];
-    (tbl.cfg.customers || []).forEach(c => {
-      const cu = c && api.findCust(sn, c); if (!cu || used.has(cu)) return; used.add(cu);
-      blocks.push({ name: c, d: cu.d });
-    });
-    if (!blocks.length) return '';
-    const ms = sn.months, has = sn.has || [true, true, true];
-    const total = blocks.length * 4;
+    const L = W.locked, sn = W.params.usageSnap, sp = splitOf(tbl), g = esc(tbl.label), n = tbl.sizes.length;
+    if (L && !sp.some(Boolean)) return '';
+    const blocks = sp.map((name, i) => ({ name, i, cu: (name && sn && sn.cust) ? api.findCust(sn, name) : null }));
+    const total = blocks.reduce((a, b) => a + (b.cu ? 4 : 1), 0) + (L ? 0 : 1);
+    if (!total) return '';
+    const ms = (sn && sn.months) || [], has = (sn && sn.has) || [true, true, true];
+    const pick = b => L ? `<span class="fc-gray fc-static" title="${esc(b.name)}">${esc(b.name) || '-'}</span>`
+      : `<div class="fc-custwrap" style="display:flex;align-items:center;gap:4px;width:100%"><input type="text" style="flex:1 1 auto;min-width:0;width:auto" class="fc-gray fc-cust" data-act="splitname" data-g="${g}" data-i="${b.i}" value="${esc(b.name)}" placeholder="🔍 ค้นหาลูกค้าที่แยก" autocomplete="off" title="พิมพ์ส่วนหนึ่งของรหัสหรือชื่อลูกค้า แล้วเลือกจากรายการที่ขึ้นมา"><button type="button" class="fc-x" style="flex:0 0 auto;margin:0;padding:0 2px;line-height:1" title="เอาลูกค้านี้ออก" data-act="delsplit" data-g="${g}" data-i="${b.i}">✕</button></div>`;
+    const V = `<td class="fc-v fc-vR" rowspan="${total}"><button type="button" class="fc-fold" data-act="fold" data-k="R" title="ซ่อนแถวกลุ่มนี้">−</button><span>ลูกค้าที่แยก</span></td>`;
     let h = '', first = true;
     blocks.forEach(b => {
-      const vals = tbl.sizes.map(sz => b.d[tbl.key + '|' + sz] || [0, 0, 0]);
-      const sh = esc(b.name.length > 34 ? b.name.slice(0, 33) + '…' : b.name);
+      if (!b.cu) {
+        h += `<tr class="fc-row fc-cref">${first ? V : ''}<td class="fc-g fc-cref-n">${pick(b)}</td><td class="fc-s fc-cref-m">${b.name ? (sn ? 'ไม่พบข้อมูลการใช้' : 'กด "อัปเดตข้อมูล"') : 'เลือกลูกค้า'}</td>${tbl.sizes.map(() => '<td class="fc-c fc-cref-v fc-zero"></td>').join('')}<td class="fc-tot fc-zero"></td></tr>`;
+        first = false; return;
+      }
+      const vals = tbl.sizes.map(sz => b.cu.d[tbl.key + '|' + sz] || [0, 0, 0]);
       [0, 1, 2, 3].forEach(k => {
         const avg = k === 3, lbl = avg ? 'เฉลี่ย 3 เดือน' : thMonth(ms[k]);
+        const u = [0, 1, 2].filter(i => has[i]);
         const cells = vals.map(v => {
-          let x;
-          if (avg) { const u = [0, 1, 2].filter(i => has[i]); x = u.length ? u.reduce((a, i) => a + v[i], 0) / u.length : 0; }
-          else x = v[k];
+          const x = avg ? (u.length ? u.reduce((a, i) => a + v[i], 0) / u.length : 0) : v[k];
           return `<td class="fc-c fc-cref-v ${!x ? 'fc-zero' : ''}">${fmtCell('u1', x)}</td>`;
         }).join('');
-        const tot = tbl.sizes.reduce((a, _, j) => a + (avg ? 0 : vals[j][k]), 0);
-        let totTxt = '';
-        if (avg) { const u = [0, 1, 2].filter(i => has[i]); const t = u.length ? u.reduce((a, i) => a + vals.reduce((b, v) => b + v[i], 0), 0) / u.length : 0; totTxt = fmtCell('u1', t); }
-        else totTxt = fmtCell('u1', tot);
-        h += `<tr class="fc-row fc-cref ${avg ? 'fc-cref-avg' : ''}">${first ? `<td class="fc-v fc-vR" rowspan="${total}"><span>ลูกค้าที่แยก</span></td>` : ''}${k === 0 ? `<td class="fc-g fc-cref-n" rowspan="4" title="${esc(b.name)}">${sh}</td>` : ''}<td class="fc-s fc-cref-m">${esc(lbl)}</td>${cells}<td class="fc-tot ${totTxt ? '' : 'fc-zero'}">${totTxt}</td></tr>`;
+        const totTxt = avg ? fmtCell('u1', u.length ? u.reduce((a, i) => a + vals.reduce((c, v) => c + v[i], 0), 0) / u.length : 0)
+          : fmtCell('u1', vals.reduce((a, v) => a + v[k], 0));
+        h += `<tr class="fc-row fc-cref ${avg ? 'fc-cref-avg' : ''}">${first ? V : ''}${k === 0 ? `<td class="fc-g fc-cref-n" rowspan="4">${pick(b)}</td>` : ''}<td class="fc-s fc-cref-m">${esc(lbl)}</td>${cells}<td class="fc-tot ${totTxt ? '' : 'fc-zero'}">${totTxt}</td></tr>`;
         first = false;
       });
     });
+    if (!L) { h += `<tr class="fc-row fc-cref fc-cref-add">${first ? V : ''}<td colspan="${n + 3}" style="text-align:left;padding-left:12px"><button type="button" class="fc-mini" data-act="addsplit" data-g="${g}">＋ เพิ่มลูกค้าที่แยก</button></td></tr>`; }
     return h;
   }
   const dateIn = (p, val, L) =>
@@ -334,10 +339,11 @@
     const el = ddEl(), inp = DD.input; if (!inp) return;
     if (!inp.isConnected) { ddClose(); return; }   // ช่องถูกวาดตารางใหม่ไปแล้ว → ไม่เปิดรายการลอยที่มุมซ้ายบน
     const q = String(filterText || '').trim().toLowerCase();
-    const used = new Set(((S.W && S.W.tables[inp.dataset.g]) ? S.W.tables[inp.dataset.g].cfg.customers : []).filter((x, k) => k !== Number(inp.dataset.i)));
+    const isSplit = inp.dataset.act === 'splitname', tb0 = S.W && S.W.tables[inp.dataset.g];
+    const used = new Set((tb0 ? (isSplit ? splitOf(tb0) : tb0.cfg.customers) : []).filter((x, k) => k !== Number(inp.dataset.i)));
     DD.items = S.customers.filter(c => !q || c.toLowerCase().includes(q));
     const real = DD.items.length;
-    DD.items = DD.items.slice(0, 200); DD.items.push('__other__');   // ท้ายรายการ = "อื่นๆ (ระบุเอง)"
+    DD.items = DD.items.slice(0, 200); if (!isSplit) DD.items.push('__other__');   // ท้ายรายการ = "อื่นๆ (ระบุเอง)"
     el.innerHTML = (real ? '' : '<div class="fc-dd-empty">ไม่พบลูกค้าที่ตรงกับที่พิมพ์</div>')
       + DD.items.map((c, i) => c === '__other__'
         ? `<div class="fc-dd-it fc-dd-other${i === DD.idx ? ' on' : ''}" data-v="__other__">✎ อื่นๆ (พิมพ์ระบุเอง)</div>`
@@ -363,19 +369,19 @@
     setTimeout(() => inp.dispatchEvent(new Event('change', { bubbles: true })), 0);
   }
   document.addEventListener('focusin', e => {
-    const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"]')) return;
+    const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"],input[data-act="splitname"]')) return;
     DD.input = t; DD.idx = -1;
     if (/^อื่นๆ/.test(t.value)) { ddClose(); return; }   // แถว "อื่นๆ" แก้ข้อความได้เลย ไม่ต้องเปิดรายการ
     t.select(); ddRender('');
   });
   document.addEventListener('input', e => {
-    const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"]')) return;
+    const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"],input[data-act="splitname"]')) return;
     DD.input = t; DD.idx = -1;
     if (/^อื่นๆ/.test(t.value)) { ddClose(); return; }
     ddRender(t.value);
   });
   document.addEventListener('keydown', e => {
-    const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"]')) return;
+    const t = e.target; if (!t || !t.matches || !t.matches('input[data-act="custname"],input[data-act="splitname"]')) return;
     const el = document.getElementById('fcCustDd'); if (!el || el.classList.contains('hidden')) return;
     const n = DD.items.length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -385,13 +391,13 @@
       const on = el.querySelector('.fc-dd-it.on'); if (on) on.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') {
       if (DD.idx >= 0 && DD.items[DD.idx]) { e.preventDefault(); ddPick(DD.items[DD.idx]); }
-      else if (DD.items.length === 2) { e.preventDefault(); ddPick(DD.items[0]); }   // มีลูกค้าตรงตัวเดียว (+ ตัวเลือกอื่นๆ)
+      else if (DD.items.filter(x => x !== '__other__').length === 1) { e.preventDefault(); ddPick(DD.items[0]); }   // มีลูกค้าตรงตัวเดียว (+ ตัวเลือกอื่นๆ)
     } else if (e.key === 'Escape') { ddClose(); }
   });
   document.addEventListener('mousedown', e => {
     const it = e.target.closest && e.target.closest('#fcCustDd .fc-dd-it');
     if (it) { e.preventDefault(); ddPick(it.dataset.v); return; }
-    if (!(e.target.closest && (e.target.closest('#fcCustDd') || e.target.closest('input[data-act="custname"]')))) ddClose();
+    if (!(e.target.closest && (e.target.closest('#fcCustDd') || e.target.closest('input[data-act="custname"],input[data-act="splitname"]')))) ddClose();
   }, true);
   window.addEventListener('scroll', () => { if (DD.input) ddRender(DD.input.value); }, true);
   window.addEventListener('resize', ddClose);
@@ -419,32 +425,39 @@
       const v = getv(s);
       return `<td class="fc-in"><input type="number" min="0" step="${act === 'cust' ? 'any' : '1'}" data-act="${act}" data-g="${g}" data-s="${s}"${i != null ? ` data-i="${i}"` : ''} value="${v == null || v === 0 && act !== 'cust' ? '' : v}" ${L ? 'disabled' : ''}></td>`;
     }).join('');
-    const V = (k, label, span) => `<td class="fc-v fc-v${k}" rowspan="${span}"><span>${label}</span></td>`;
+    const V = (k, label, span) => `<td class="fc-v fc-v${k}" rowspan="${span}"><button type="button" class="fc-fold" data-act="fold" data-k="${k}" title="ซ่อนแถวกลุ่มนี้">−</button><span>${label}</span></td>`;
+    const FD = foldAll();
+    const grp = (k, rows) => { if (!rows) return ''; const cnt = (rows.match(/<tr /g) || []).length;
+      return `<tr class="fc-foldrow" data-fold="${k}"><td colspan="${n + 4}"><button type="button" class="fc-fold" data-act="fold" data-k="${k}" title="แสดงแถว">＋</button><span>${FOLD_LBL[k]}</span><i>ซ่อนอยู่ ${cnt} แถว</i></td></tr>` + rows.replace(/<tr class="/g, `<tr data-grp="${k}" class="`); };
     const ws = (row, v) => row.replace(/^(<tr[^>]*>)/, '$1' + v);
     const V0 = '<td class="fc-v fc-v0"></td>';
     const saveBtn = (!L) ? `<button type="button" class="fc-tbl-save" data-act="savedraft" title="บันทึกร่าง (บันทึกทุกแกรมของกลุ่มนี้)">💾 บันทึกร่าง</button>` : '';
     const fm = esc(thMonth(S.month)), lm = P.levelMonth ? esc(thMonth(P.levelMonth)) : '…', em = P.estMonth ? esc(thMonth(P.estMonth)) : '…';
 
-    let h = `<table class="fc-table" data-g="${g}" style="min-width:${22 + 152 + 172 + 50 + n * 28}px"><colgroup><col class="c-v"><col class="c-g"><col class="c-s">${tbl.sizes.map(() => '<col>').join('')}<col class="c-t"></colgroup><thead>
+    let h = `<table class="fc-table ${Object.keys(FD).filter(k => FD[k]).map(k => 'fold-' + k).join(' ')}" data-g="${g}" style="min-width:${22 + 152 + 172 + 50 + n * 28}px"><colgroup><col class="c-v"><col class="c-g"><col class="c-s">${tbl.sizes.map(() => '<col>').join('')}<col class="c-t"></colgroup><thead>
       <tr><th class="fc-g fc-h" colspan="3">รายการคำนวณ / Size</th>${tbl.sizes.map(s => `<th data-s="${s}">${s}</th>`).join('')}<th class="fc-tot-h">Total</th></tr></thead><tbody>`;
 
     // 1) การใช้ม้วน (ทั่วไป) ย้อนหลัง 3 เดือน
+    let rA = '';
     ['m1', 'm2', 'm3'].forEach((p, i) => {
-      const _r = sub('u' + (i + 1), i === 0 ? 'การใช้ม้วน (ทั่วไป)<br>ย้อนหลัง 3 เดือน' : null, 3, usageMonLbl(W, i));
-      h += i === 0 ? ws(_r, V('A', 'ย้อนหลัง', 3)) : _r;
+      const _r = sub('u' + (i + 1), i === 0 ? 'การใช้ม้วน (ทั่วไป)<br>ย้อนหลัง 3 เดือน<br><span class="fc-muted">ไม่รวมลูกค้าที่แยก</span>' : null, 3, usageMonLbl(W, i));
+      rA += i === 0 ? ws(_r, V('A', 'ย้อนหลัง', 3)) : _r;
     });
+    h += grp('A', rA);
     // 2) เฉลี่ย
     h += fullL('avg3', 'การใช้ม้วน (ทั่วไป) เฉลี่ย 3 เดือน', 'fc-calc fc-hl1');
-    h += crefRows(W, tbl);
+    h += grp('R', crefRows(W, tbl));
     // 3) กลุ่มลูกค้า Forecast
+    let rB = '';
     for (let i = 0; i < nc; i++) {
       const cur = tbl.cfg.customers[i] || '';
       const sel = L ? `<span class="fc-gray fc-static" title="${esc(cur)}">${esc(cur) || '-'}</span>`
         : `<div class="fc-custwrap" style="display:flex;align-items:center;gap:4px;width:100%"><input type="text" style="flex:1 1 auto;min-width:0;width:auto" class="fc-gray fc-cust" data-act="custname" data-g="${g}" data-i="${i}" value="${esc(cur)}" placeholder="🔍 ค้นหาลูกค้า" autocomplete="off" title="พิมพ์ส่วนหนึ่งของรหัสหรือชื่อลูกค้า แล้วเลือกจากรายการที่ขึ้นมา">` +
           (i >= 3 ? `<button type="button" class="fc-x" style="flex:0 0 auto;margin:0;padding:0 2px;line-height:1" title="ลบแถวนี้" data-act="delcust" data-g="${g}" data-i="${i}">✕</button>` : '') + '</div>';
       const grp = i === 0 ? `จำนวนม้วนกระดาษ -<br>กลุ่มลูกค้า Forecast${L ? '' : `<br><button type="button" class="fc-mini" data-act="addcust" data-g="${g}">＋ เพิ่มแถว</button>`}` : null;
-      h += `<tr class="fc-row">${i === 0 ? V('B', 'Forecast', nc) : ''}${grp != null ? `<td class="fc-g" rowspan="${nc}">${grp}</td>` : ''}<td class="fc-s">${sel}</td>${inputs('cust', s => tbl.cells[s].cust[i], i)}<td class="fc-tot" data-r="cust${i}" data-t="1"></td></tr>`;
+      rB += `<tr class="fc-row">${i === 0 ? V('B', 'Forecast', nc) : ''}${grp != null ? `<td class="fc-g" rowspan="${nc}">${grp}</td>` : ''}<td class="fc-s">${sel}</td>${inputs('cust', s => tbl.cells[s].cust[i], i)}<td class="fc-tot" data-r="cust${i}" data-t="1"></td></tr>`;
     }
+    h += grp('B', rB);
     // 4) ระดับ Stock เดือน (เลือกเดือน + Snapshot)
     let snapSel = '', lvExtra = '';
     const _mode = m => m === 'full' ? 'ม้วนเต็ม' : 'ใช้จริง';
@@ -456,25 +469,29 @@
       else snapSel = `<select class="fc-gray fc-snap" data-act="snap">${opts.map(s => `<option value="${s.id}" ${String(s.id) === String(P.levelSnapId) ? 'selected' : ''}>${esc(shortTitle(s.title))} · ${_mode(s.mode)}</option>`).join('')}</select>`;
     }
     const lvBtn = `<button type="button" class="fc-gray fc-pick fc-lv" data-act="monthpick" data-p="levelMonth" ${L ? 'disabled' : ''}>${P.levelMonth ? esc(thMonth(P.levelMonth)) + (lvExtra ? ' · ' + lvExtra : '') : '(เลือกเดือน)'}</button>`;
-    h += `<tr class="fc-row">${V('C', 'ระดับ Stock', 2)}<td class="fc-g">ระดับ Stock เดือน :</td><td class="fc-s">${lvBtn}${snapSel ? '<br>' + snapSel : ''}</td>${calc('stock_level')}</tr>`;
+    let rC = `<tr class="fc-row">${V('C', 'ระดับ Stock', 2)}<td class="fc-g">ระดับ Stock เดือน :</td><td class="fc-s">${lvBtn}${snapSel ? '<br>' + snapSel : ''}</td>${calc('stock_level')}</tr>`;
     // 5) % ของระดับ Stock
-    h += full('level_pct_qty', `<input type="number" class="fc-pct" min="0" max="100" step="1" data-act="pct" data-g="${g}" value="${tbl.cfg.pct}" ${L ? 'disabled' : ''}> % ของระดับ Stock เดือน : ${lm}`);
+    rC += full('level_pct_qty', `<input type="number" class="fc-pct" min="0" max="100" step="1" data-act="pct" data-g="${g}" value="${tbl.cfg.pct}" ${L ? 'disabled' : ''}> % ของระดับ Stock เดือน : ${lm}`);
+    h += grp('C', rC);
     // 6) ประมาณการ (ก่อนหัก Stock)
     h += fullL('est_before', `ประมาณการใช้ม้วนเดือน : <b>${fm}</b> (ก่อนหัก Stock)`, 'fc-calc fc-strong fc-hl2');
     // 7-9) Stock / รับม้วน / ยอดจอง
-    h += ws(sub('stock_qty', 'Stock ณ วันที่ :', 1, dateIn('stockDate', P.stockDate, L)), V('D', 'Stock คงเหลือ', 3));
-    h += sub('receive_qty', 'รับม้วนกระดาษ ณ วันที่', 1, dateIn('recvDate', P.recvDate, L));
-    h += sub('reserve_qty', 'ยอดจองคงเหลือ ณ วันที่ :', 1, dateIn('resvDate', P.resvDate, L));
+    let rD = ws(sub('stock_qty', 'Stock ณ วันที่ :', 1, dateIn('stockDate', P.stockDate, L)), V('D', 'Stock คงเหลือ', 3));
+    rD += sub('receive_qty', 'รับม้วนกระดาษ ณ วันที่', 1, dateIn('recvDate', P.recvDate, L));
+    rD += sub('reserve_qty', 'ยอดจองคงเหลือ ณ วันที่ :', 1, dateIn('resvDate', P.resvDate, L));
+    h += grp('D', rD);
     // 10) คงเหลือรวมยอดจอง
     h += fullL('total_avail', 'ม้วนกระดาษคงเหลือรวมยอดจอง', 'fc-calc fc-hl1');
     // 11) ประมาณการใช้ม้วนเดือน (Rev ล่าสุดที่บันทึก)
-    h += ws(sub('est_month', '<span style="white-space:nowrap">ประมาณการใช้ม้วนเดือน :</span>', 1, `<span class="fc-pick-wrap">${monthBtn('estMonth', P.estMonth, L)}${W.src.estRev != null ? `<i class="fc-rev-in">Rev.${pad2(W.src.estRev)}</i>` : ''}</span>`), V('E', 'คำนวณ', 2));
+    let rE = ws(sub('est_month', '<span style="white-space:nowrap">ประมาณการใช้ม้วนเดือน :</span>', 1, `<span class="fc-pick-wrap">${monthBtn('estMonth', P.estMonth, L)}${W.src.estRev != null ? `<i class="fc-rev-in">Rev.${pad2(W.src.estRev)}</i>` : ''}</span>`), V('E', 'คำนวณ', 2));
     // 12) / 13)
-    h += full('after_deduct', `ม้วนกระดาษคงเหลือ<br>หลังจากหักประมาณการใช้เดือน : ${em}`, 'fc-calc');
+    rE += full('after_deduct', `ม้วนกระดาษคงเหลือ<br>หลังจากหักประมาณการใช้เดือน : ${em}`, 'fc-calc');
+    h += grp('E', rE);
     h += fullL('est_after', `ประมาณการใช้ม้วนเดือน : <b>${fm}</b> (หลังหัก Stock)`, 'fc-calc fc-strong fc-hl2');
     // 14) ปรับเพิ่ม/ลด
-    h += `<tr class="fc-row fc-adj">${V('F', 'ปรับเพิ่ม/ลด', 2)}<td class="fc-g" rowspan="2">ปรับเพิ่มหรือลดจำนวน<br>ตามสถานการณ์ปัจจุบัน</td><td class="fc-s">ปรับเพิ่มจำนวน +</td>${inputs('adjP', s => tbl.cells[s].adjP)}<td class="fc-tot" data-r="adjP" data-t="1"></td></tr>`;
-    h += `<tr class="fc-row fc-adj"><td class="fc-s">ปรับลดจำนวน −</td>${inputs('adjM', s => tbl.cells[s].adjM)}<td class="fc-tot" data-r="adjM" data-t="1"></td></tr>`;
+    let rF = `<tr class="fc-row fc-adj">${V('F', 'ปรับเพิ่ม/ลด', 2)}<td class="fc-g" rowspan="2">ปรับเพิ่มหรือลดจำนวน<br>ตามสถานการณ์ปัจจุบัน</td><td class="fc-s">ปรับเพิ่มจำนวน +</td>${inputs('adjP', s => tbl.cells[s].adjP)}<td class="fc-tot" data-r="adjP" data-t="1"></td></tr>`;
+    rF += `<tr class="fc-row fc-adj"><td class="fc-s">ปรับลดจำนวน −</td>${inputs('adjM', s => tbl.cells[s].adjM)}<td class="fc-tot" data-r="adjM" data-t="1"></td></tr>`;
+    h += grp('F', rF);
     // 15) สรุป
     h += fullL('order_qty', `สรุปประมาณการสั่งซื้อม้วนเดือน : <b>${fm}</b>`, 'fc-final');
     // 16) หมายเหตุ
@@ -649,6 +666,18 @@
       const t = e.target, act = t.dataset.act, W = S.W;
       if (!act || !W || W.locked) return;
       const tbl = W.tables[t.dataset.g];
+      if (act === 'splitname') {
+        const i = Number(t.dataset.i), sp = splitOf(tbl), r = resolveCustomer(t.value);
+        if (!r.ok || /^อื่นๆ/.test(r.value || '')) {
+          toast(r.count > 1 ? `พบลูกค้า ${r.count} รายที่ตรงกัน กรุณาพิมพ์ให้เจาะจงขึ้นหรือเลือกจากรายการ` : 'ไม่พบลูกค้านี้ในรายการ กรุณาเลือกจากรายการที่ขึ้นมา', 'warn');
+          t.value = sp[i] || ''; return;
+        }
+        if (r.value && sp.some((x, k) => k !== i && x === r.value)) { toast('ลูกค้านี้ถูกเลือกแยกไว้แล้ว', 'warn'); t.value = sp[i] || ''; return; }
+        sp[i] = r.value;
+        if (W.params.usageSnap && !W.locked) W.src.usage = api.deriveUsage(W);
+        renderTables();
+        return;
+      }
       if (act === 'custname') {
         const i = Number(t.dataset.i);
         const r = resolveCustomer(t.value);
@@ -667,6 +696,12 @@
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-act]'); if (!b) return;
       const act = b.dataset.act, W = S.W; if (!W) return;
+      if (act === 'fold') {
+        const k = b.dataset.k, FD = foldAll(); FD[k] = FD[k] ? 0 : 1;
+        try { localStorage.setItem(FOLD_KEY, JSON.stringify(FD)); } catch (x) { /* ignore */ }
+        box.querySelectorAll('.fc-table').forEach(t => t.classList.toggle('fold-' + k, !!FD[k]));
+        return;
+      }
       if (act === 'savedraft') { if (!W.locked) window.fcSave(false); return; }
       if (act === 'monthpick') {
         if (W.locked) return;
@@ -685,6 +720,12 @@
         const v = prompt(`หมายเหตุ ${tbl.label} · Size ${s}`, c.note || '');
         if (v === null) return;
         c.note = v.trim(); b.textContent = c.note ? '!' : '＋'; b.classList.toggle('has', !!c.note); b.title = c.note || 'คลิกเพื่อใส่หมายเหตุ';
+      } else if (act === 'addsplit') {
+        splitOf(tbl).push(''); renderTables();
+      } else if (act === 'delsplit') {
+        splitOf(tbl).splice(Number(b.dataset.i), 1);
+        if (W.params.usageSnap) W.src.usage = api.deriveUsage(W);
+        renderTables();
       } else if (act === 'addcust') {
         tbl.cfg.customers.push('');
         tbl.sizes.forEach(s => tbl.cells[s].cust.push(null));
@@ -792,7 +833,7 @@
   function buildPayload(W) {
     return W.names.map(n => {
       const t = W.tables[n];
-      return { gradegram: n, config: { pct: t.cfg.pct, customers: t.cfg.customers },
+      return { gradegram: n, config: { pct: t.cfg.pct, customers: t.cfg.customers, split: Array.isArray(t.cfg.split) ? t.cfg.split : undefined },
         cells: t.sizes.map(s => { const c = t.cells[s], v = getV(W, t, s);
           return Object.assign({ size: s }, v, { cust: c.cust, adj_plus: c.adjP, adj_minus: c.adjM, note: c.note || null }); }) };
     });
