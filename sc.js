@@ -6,6 +6,17 @@
    ===================================================================== */
 (function () {
   const SIZES = []; for (let s = 36; s <= 98; s += 2) SIZES.push(s);
+  // ขนาดที่ให้เลือก = ขนาดม้วนใน Master (ตารางขนาด) + ขนาดที่มีจริงใน Stock + ที่ตั้งกฎไว้แล้ว (เช่น 75, 79)
+  function refreshSizes() {
+    const s = new Set();
+    try { if (typeof ROLL_MM_BY_INCH !== 'undefined') Object.keys(ROLL_MM_BY_INCH).forEach(k => { const n = Number(k); if (n > 0) s.add(n); }); } catch (e) { /* ignore */ }
+    if (!s.size) for (let w = 36; w <= 98; w += 2) s.add(w);
+    S.combos.forEach(c => { if (c.width > 0) s.add(c.width); });
+    S.map.forEach((g, k) => { const w = Number(k.split('|')[3]); if (w > 0) s.add(w); });
+    SIZES.length = 0; [...s].sort((a, b) => a - b).forEach(w => SIZES.push(w));
+  }
+  const isFSC = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
+  const gNm = g => isFSC(g) ? `<span class="scm-fg">${esc(g)}</span>` : esc(g);
   const COL = { 1:'#4f7fd6', 2:'#3aa3c4', 3:'#3f9f6b', 4:'#a3bd45', 5:'#e2b842', 6:'#e5883e', 7:'#d35f5f', 8:'#d67ea6', 9:'#8b72c6' };
   const DARK = { 4:1, 5:1 };
   for (let g = 10; g <= 99; g++) COL[g] = COL[(g - 1) % 9 + 1];
@@ -14,7 +25,8 @@
   const ST = { full: 'ม้วนเต็ม', scrap: 'ม้วนเศษ' };
   const S = { loaded:false, loading:false, rules:[], orig:new Map(), map:new Map(), combos:[], stockDate:null, waiting:0,
               grp:1, tab:1, dirty:false, custExtra:new Set(), sum:[], added:new Set(), unF:'all',
-              f:{ st:new Set(['full']), cu:new Set(['']), gr:new Set(), sz:new Set(), move:false, q:'' } };
+              f:{ st:new Set(['full']), cu:new Set(['']), gr:new Set(), sz:new Set(), move:false, q:'', fsc:false } };
+  const resetForm = () => { S.f = { st: new Set(['full']), cu: new Set(['']), gr: new Set(), sz: new Set(), move: false, q: '', fsc: false }; };
 
   const root = () => document.getElementById('scRoot');
   const editable = () => (typeof isAdmin === 'function') && isAdmin();
@@ -84,6 +96,8 @@
       S.combos = [...m.values()];
       S.orig = new Map(); S.map = new Map();
       S.rules.forEach(r => { const k = keyOf(r.roll_status, r.customer_key, r.grade, Number(r.width)); S.orig.set(k, { id: r.id, g: r.group_no }); S.map.set(k, r.group_no); });
+      try { if (typeof ensureSizeMap === 'function') await ensureSizeMap(); } catch (e) { /* ใช้ค่าสำรอง */ }
+      refreshSizes();
       S.dirty = false; S.loaded = true;
     } catch (e) {
       console.error('sc load', e);
@@ -104,7 +118,7 @@
     S.combos.forEach(c => { if (S.f.st.has(c.st) && S.f.cu.has(c.ck)) s.add(c.grade); });
     S.map.forEach((g, k) => { const p = k.split('|'); if (S.f.st.has(p[0]) && S.f.cu.has(p[1])) s.add(p[2]); });
     s.delete('');
-    return [...s].sort();
+    return [...s].filter(g => !S.f.fsc || isFSC(g)).sort();
   }
   function visGrades() { const q = S.f.q.trim().toLowerCase(); return allGrades().filter(g => !q || g.toLowerCase().includes(q)); }
   function selCombos() {
@@ -160,11 +174,11 @@
   function render() {
     const el = root(); if (!el) return;
     const ed = editable(), stt = stats();
-    const tabs = ['1 ตั้งค่ากลุ่มม้วน', '2 รอบตรวจนับ', '3 ตรวจนับ', '4 สรุปผล / รายงาน'];
+    const tabs = ['1 ตั้งค่ากลุ่มม้วน', '2 รอบตรวจนับ', '3 ตรวจนับ', '4 สรุปผล / รายงาน', '5 รายการพิเศษ'];
     const pd = pending(); S.dirty = pd.n > 0;
     let h = '<div class="sc-tabs">' + tabs.map((t, i) => `<b class="${S.tab === i + 1 ? 'on' : ''}" data-sctab="${i + 1}">${t}</b>`).join('') +
       (ed ? `<span class="sc-sv">${S.dirty ? `<span class="sc-st"><i></i>มีการแก้ไขที่ยังไม่บันทึก (${num(pd.n)} รายการ)</span>` : '<span class="sc-st ok">ไม่มีการแก้ไขค้าง</span>'}<button class="sc-btn" data-scact="reset" ${S.dirty ? '' : 'disabled'}>ยกเลิกการแก้ไข</button><button class="sc-btn pri" data-scact="save" ${S.dirty ? '' : 'disabled'}>บันทึก</button></span>` : '') + '</div>';
-    if (S.tab === 2 || S.tab === 3) { el.innerHTML = h + '<div id="scBody"></div>'; if (window.scTabBody) window.scTabBody(); return; }
+    if (S.tab === 2 || S.tab === 3 || S.tab === 5) { el.innerHTML = h + '<div id="scBody"></div>'; if (window.scTabBody) window.scTabBody(); return; }
     if (S.tab !== 1) { el.innerHTML = h + '<div class="sc-msg">ส่วนนี้จะทำในขั้นถัดไป</div>'; return; }
     if (!ed) h += '<div class="sc-ro">ดูได้อย่างเดียว (เฉพาะ admin แก้ไขได้)</div>';
     h += '<div class="scm-grid">';
@@ -187,7 +201,7 @@
     // ขวา: สรุป
     S.sum = summary(S.grp);
     h += `<div class="scm-card scm-sum"><div class="scm-sumh"><h3>ตอนนี้ กลุ่ม ${S.grp} มี</h3><b style="color:${COL[S.grp]}">${num(stt.per[S.grp])} ม้วน</b></div>` +
-      (S.sum.length ? S.sum.map((r, i) => `<div class="scm-rl" ${ed ? `data-scact="loadrow" data-i="${i}" title="คลิกเพื่อโหลดขึ้นไปแก้ไข"` : ''}><b>${ST[r.st]} · ${r.ck === '' ? 'ลูกค้าทั่วไป' : esc(r.ck)}</b>${ed ? `<span class="x" data-scact="rmrow" data-i="${i}">ลบ</span>` : ''}<br>${r.grades.map(esc).join(', ')}<br><span class="sc-note">${rangeText(r.sizes)}</span></div>`).join('')
+      (S.sum.length ? S.sum.map((r, i) => `<div class="scm-rl" ${ed ? `data-scact="loadrow" data-i="${i}" title="คลิกเพื่อโหลดขึ้นไปแก้ไข"` : ''}><b>${ST[r.st]} · ${r.ck === '' ? 'ลูกค้าทั่วไป' : esc(r.ck)}</b>${ed ? `<span class="x" data-scact="rmrow" data-i="${i}">ลบ</span>` : ''}<br>${r.grades.map(gNm).join(', ')}<br><span class="sc-note">${rangeText(r.sizes)}</span></div>`).join('')
         : '<div class="sc-note" style="margin-top:12px">ยังไม่มีรายการในกลุ่มนี้</div>') + '</div>';
     }
     h += '</div>';
@@ -202,12 +216,12 @@
     const m = new Map();
     S.combos.forEach(c => {
       if (S.map.get(keyOf(c.st, c.ck, c.grade, c.width)) != null) return;
-      if (S.unF !== 'all' && c.st !== S.unF) return;
+      if (S.unF === 'fsc') { if (!isFSC(c.grade)) return; } else if (S.unF !== 'all' && c.st !== S.unF) return;
       const k = c.st + '|' + c.ck + '|' + c.grade;
       if (!m.has(k)) m.set(k, { st: c.st, ck: c.ck, grade: c.grade, sizes: [], n: 0 });
       const r = m.get(k); r.sizes.push(c.width); r.n += c.n;
     });
-    const rows = [...m.values()].sort((a, b) => b.n - a.n || a.grade.localeCompare(b.grade));
+    const rows = [...m.values()].sort((a, b) => (a.st === b.st ? 0 : a.st === 'full' ? -1 : 1) || a.grade.localeCompare(b.grade) || (a.ck === b.ck ? 0 : a.ck === '' ? -1 : b.ck === '' ? 1 : a.ck.localeCompare(b.ck)) || Math.min(...a.sizes) - Math.min(...b.sizes));   // เรียง สถานะ → เกรดแกรม → ลูกค้า → Size
     // แนะนำกลุ่ม: 1) เกรด+ลูกค้า+สถานะเดียวกัน ขนาดอื่น 2) เกรดเดียวกัน (ลูกค้า/สถานะอื่น) 3) กลุ่มที่ม้วนน้อยสุด
     const per = {}; groups().forEach(g => per[g] = 0);
     S.combos.forEach(c => { const g = S.map.get(keyOf(c.st, c.ck, c.grade, c.width)); if (g > 0) per[g] = (per[g] || 0) + c.n; });
@@ -226,19 +240,19 @@
   function unGroupedHtml(ed, stt, GL) {
     const rows = unRows(), tot = rows.reduce((a, r) => a + r.n, 0);
     S._unRows = rows;
-    const filt = `<div class="scm-uf">${[['all', 'ทั้งหมด'], ['full', 'ม้วนเต็ม'], ['scrap', 'ม้วนเศษ']].map(([v, t]) => `<i class="${S.unF === v ? 'on' : ''}" data-scact="unf" data-v="${v}">${t}</i>`).join('')}</div>`;
+    const filt = `<div class="scm-uf">${[['all', 'ทั้งหมด'], ['full', 'ม้วนเต็ม'], ['scrap', 'ม้วนเศษ'], ['fsc', 'FSC']].map(([v, t]) => `<i class="${S.unF === v ? 'on' : ''}" data-scact="unf" data-v="${v}">${t}</i>`).join('')}</div>`;
     let h = `<div class="scm-card scm-main"><div class="scm-head"><span class="scm-gb" style="background:#ff7a1a;color:#fff">ยังไม่มีกลุ่ม</span><h3>รายการที่ควรจัดเข้ากลุ่ม</h3>` +
       (ed && rows.length ? `<button class="scm-all" data-scact="unall">ใช้ตามที่แนะนำทั้งหมด</button>` : '') + '</div>';
     if (!rows.length) h += '<div class="sc-note" style="margin:16px 0">ไม่มีรายการที่ยังไม่มีกลุ่ม ✓</div>';
     else {
       h += '<table class="scm-ut"><thead><tr><th>รายการ</th><th>ม้วน</th><th>แนะนำ</th>' + (ed ? '<th>เลือกกลุ่ม</th>' : '') + '</tr></thead><tbody>' + rows.map((r, i) =>
-        `<tr><td><b>${ST[r.st]} · ${r.ck === '' ? 'ทั่วไป' : esc(r.ck)} · ${esc(r.grade)}</b><div class="sc-note">${rangeText(r.sizes)}</div></td><td><b>${num(r.n)}</b></td>` +
+        `<tr><td><b>${ST[r.st]} · ${r.ck === '' ? 'ทั่วไป' : esc(r.ck)} · ${gNm(r.grade)}</b><div class="sc-note">${rangeText(r.sizes)}</div></td><td><b>${num(r.n)}</b></td>` +
         `<td><span class="scm-sg" style="${gstyle(r.sg)}">${r.sg}</span><div class="sc-note">${esc(r.why)}</div></td>` +
         (ed ? `<td>${GL.map(g => `<span class="scm-ch ${g === r.sg ? 's' : ''}" style="${gstyle(g)}" data-scact="unpick" data-i="${i}" data-g="${g}" title="จัดเข้ากลุ่ม ${g}">${g}</span>`).join('')}</td>` : '') + '</tr>').join('') + '</tbody></table>';
     }
     h += '<div class="sc-note" style="margin-top:10px">เลือกกลุ่มแล้วยังไม่บันทึกจนกว่าจะกดปุ่ม "บันทึก" ด้านบน</div></div>';
     h += `<div class="scm-card scm-sum"><div class="scm-sumh"><h3>ยังไม่มีกลุ่ม</h3><b style="color:#d45f00">${num(tot)} ม้วน</b></div>${filt}` +
-      (rows.length ? rows.map(r => `<div class="scm-rl" style="cursor:default"><b>${ST[r.st]} · ${r.ck === '' ? 'ลูกค้าทั่วไป' : esc(r.ck)}</b><span class="scm-rn">${num(r.n)} ม้วน</span><br>${esc(r.grade)}<br><span class="sc-note">${rangeText(r.sizes)}</span></div>`).join('') : '<div class="sc-note" style="margin-top:12px">ไม่มีรายการ</div>') + '</div>';
+      (rows.length ? rows.map(r => `<div class="scm-rl" style="cursor:default"><b>${ST[r.st]} · ${r.ck === '' ? 'ลูกค้าทั่วไป' : esc(r.ck)}</b><span class="scm-rn">${num(r.n)} ม้วน</span><br>${gNm(r.grade)}<br><span class="sc-note">${rangeText(r.sizes)}</span></div>`).join('') : '<div class="sc-note" style="margin-top:12px">ไม่มีรายการ</div>') + '</div>';
     return h;
   }
 
@@ -246,14 +260,14 @@
     const f = S.f, custs = customers(), gs = visGrades(), all = allGrades();
     const prefixes = [...new Set(all.map(g => (g.match(/^[A-Za-z]+/) || [''])[0]).filter(Boolean))].filter(p => all.filter(g => (g.match(/^[A-Za-z]+/) || [''])[0] === p).length >= 2);
     const pv = preview();
-    let h = '<div class="scm-st"><i>1</i>สถานะ</div><div class="scm-chips">' + ['full', 'scrap'].map(s => `<span class="scm-chip ${f.st.has(s) ? 'on' : ''}" data-scact="tst" data-v="${s}">${ST[s]}</span>`).join('') + '</div>';
+    let h = '<div class="scm-st"><i>1</i>สถานะ</div><div class="scm-chips">' + ['full', 'scrap'].map(s => `<span class="scm-chip ${f.st.has(s) ? 'on' : ''}" data-scact="tst" data-v="${s}">${ST[s]}</span>`).join('') + `<span class="scm-chip fsc ${f.fsc ? 'on' : ''}" data-scact="tfsc" title="เลือกม้วน FSC ทั้งหมด (เต็ม+เศษ) แล้วแสดงเฉพาะเกรดแกรม FSC">FSC</span></div>`;
     h += '<div class="scm-st"><i>2</i>ลูกค้า</div><div class="scm-chips">' + custs.map(c => `<span class="scm-chip ${f.cu.has(c) ? 'on' : ''}" data-scact="tcu" data-v="${esc(c)}">${esc(ckName(c))}</span>`).join('') + '<span class="scm-chip add" data-scact="addcust">+ ลูกค้าใหม่</span></div>';
     h += `<div class="scm-st"><i>3</i>เกรดแกรม <span class="sc-note">(เลือกแล้ว ${f.gr.size})</span><input id="scQ" type="text" placeholder="ค้นหาเกรด…" value="${esc(f.q)}" autocomplete="off">
       <span class="scm-q" data-scact="gall">เลือกทั้งหมด</span><span class="scm-q" data-scact="gun">เฉพาะที่ยังไม่มีกลุ่ม</span>${prefixes.map(p => `<span class="scm-q" data-scact="gpre" data-v="${esc(p)}">${esc(p)}</span>`).join('')}<span class="scm-q" data-scact="gclr">ล้าง</span></div>`;
-    h += '<div class="scm-gk">' + (gs.length ? gs.map(g => `<label><input type="checkbox" data-scgr="${esc(g)}" ${f.gr.has(g) ? 'checked' : ''}><span class="scm-cb"></span>${esc(g)}</label>`).join('') : '<span class="sc-note">ไม่พบเกรดแกรม (เลือกสถานะ/ลูกค้าด้านบนก่อน)</span>') + '</div>';
+    h += '<div class="scm-gk">' + (gs.length ? gs.map(g => `<label class="${isFSC(g) ? 'fsc' : ''}"><input type="checkbox" data-scgr="${esc(g)}" ${f.gr.has(g) ? 'checked' : ''}><span class="scm-cb"></span>${esc(g)}</label>`).join('') : '<span class="sc-note">ไม่พบเกรดแกรม (เลือกสถานะ/ลูกค้าด้านบนก่อน)</span>') + '</div>';
     h += `<div class="scm-st"><i>4</i>ขนาด <span class="sc-note">คลิก/ลากเลือก · ช่องจาง = กลุ่มอื่นใช้แล้ว</span><span class="scm-q" data-scact="szall">เลือกทั้งหมด</span><span class="scm-q" data-scact="szun">เฉพาะขนาดที่ยังไม่มีกลุ่ม</span><span class="scm-q" data-scact="szclr">ล้าง</span></div>`;
     h += '<div class="scm-strip">' + SIZES.map(sizeCell).join('') + '</div><hr>';
-    h += `<div class="scm-act"><button class="scm-add" data-scact="add" ${(pv.add + (f.move ? pv.conf : 0)) ? '' : 'disabled'}>เพิ่มเข้ากลุ่ม ${S.grp}</button>
+    h += `<div class="scm-act"><button class="scm-add" data-scact="add" ${(pv.add + (f.move ? pv.conf : 0)) ? '' : 'disabled'}>เพิ่มเข้ากลุ่ม ${S.grp}</button><button class="scm-clr" data-scact="fclr" title="ล้างทุกอย่างที่เลือกไว้ในฟอร์ม">ล้างทั้งหมด</button>
       <div class="sc-note" style="font-size:14px">${pv.total ? `จะเพิ่ม <b>${num(pv.add)}</b> รายการ` + (pv.conf ? (f.move ? ` · ย้ายจากกลุ่มอื่น <b>${num(pv.conf)}</b>` : ` · ข้าม ${num(pv.conf)} (อยู่กลุ่มอื่น)`) : '') + (pv.same ? ` · อยู่ในกลุ่มนี้แล้ว ${num(pv.same)}` : '') + ` · ม้วนในสต็อก ${num(pv.rolls)} ม้วน` : 'เลือกสถานะ ลูกค้า เกรด และขนาดให้ครบ'}</div>
       <label class="scm-mv"><input type="checkbox" data-scmove ${f.move ? 'checked' : ''}><span class="scm-cb"></span>ย้ายรายการที่อยู่กลุ่มอื่นมาด้วย</label></div>`;
     return h;
@@ -291,10 +305,12 @@
 
   function act(a, d, ev) {
     const ed = editable(), f = S.f;
-    if (a === 'grp') { S.grp = d.g === 'n' ? 'n' : +d.g; render(); return; }
+    if (a === 'grp') { const ng = d.g === 'n' ? 'n' : +d.g; if (ng !== S.grp) resetForm(); S.grp = ng; render(); return; }
     if (a === 'unf') { S.unF = d.v; render(); return; }
     if (!ed) return;
     if (a === 'tst') { f.st.has(d.v) ? f.st.delete(d.v) : f.st.add(d.v); f.gr = new Set([...f.gr].filter(g => allGrades().includes(g))); render(); }
+    else if (a === 'tfsc') { if (f.fsc) { f.fsc = false; f.st = new Set(['full']); } else { f.fsc = true; f.st = new Set(['full', 'scrap']); } f.gr = new Set([...f.gr].filter(g => allGrades().includes(g))); render(); }
+    else if (a === 'fclr') { resetForm(); render(); }
     else if (a === 'tcu') { f.cu.has(d.v) ? f.cu.delete(d.v) : f.cu.add(d.v); f.gr = new Set([...f.gr].filter(g => allGrades().includes(g))); render(); }
     else if (a === 'addcust') { const v = (prompt('ชื่อลูกค้าใหม่ (ต้องตรงกับชื่อในรายงาน Stock เช่น 01ZBG):') || '').trim(); if (v) { S.custExtra.add(v); f.cu.add(v); render(); } }
     else if (a === 'gall') { visGrades().forEach(g => f.gr.add(g)); render(); }
@@ -312,7 +328,7 @@
     else if (a === 'add') {
       let n = 0;
       selCombos().forEach(([st, ck, g]) => f.sz.forEach(w => { const k = keyOf(st, ck, g, w), cur = S.map.get(k); if (cur === S.grp) return; if (cur != null && !f.move) return; S.map.set(k, S.grp); n++; }));
-      if (n) { S.dirty = true; toast('เพิ่มเข้ากลุ่ม ' + S.grp + ' แล้ว ' + num(n) + ' รายการ — อย่าลืมกด "บันทึก"'); }
+      if (n) { S.dirty = true; resetForm(); refreshSizes(); toast('เพิ่มเข้ากลุ่ม ' + S.grp + ' แล้ว ' + num(n) + ' รายการ — อย่าลืมกด "บันทึก" (ล้างช่องเลือกให้แล้ว)'); }
       render();
     }
     else if (a === 'rmrow') {
@@ -452,7 +468,8 @@
     const el = body(); if (!el) return;
     if (!R.loaded && !R.loading) { el.innerHTML = '<div class="sc-msg">กำลังโหลด…</div>'; loadRounds().then(draw); return; }
     if (R.loading) { el.innerHTML = '<div class="sc-msg">กำลังโหลด…</div>'; return; }
-    if (window.__sc.tab === 2) el.innerHTML = roundsHtml(); else detailDraw(el);
+    if (window.__sc.tab === 5) { spInit(); el.innerHTML = spHtml(); }
+    else if (window.__sc.tab === 2) el.innerHTML = roundsHtml(); else detailDraw(el);
   }
 
   function roundCard(r, big) {
@@ -658,8 +675,8 @@
       d.remove();
     };
   }
-  function printHtml(list, mark) {
-    const r = curRound(), now = new Date();
+  function printHtml(list, mark, sp) {
+    const r = (sp && sp.round) || curRound(), now = new Date();
     const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     const gtxt = R.f.g === 'all' ? 'ทั้งหมด' : gLabel(R.f.g === 'n' ? 'n' : +R.f.g);
     const stxt = R.f.st === 'all' ? '' : ' (' + STL[R.f.st] + ')';
@@ -667,9 +684,9 @@
     let secs = '';
     [...by.keys()].sort((a, b) => a - b).forEach(w => {
       const rows = by.get(w).sort((a, b) => String(a.grade).localeCompare(String(b.grade)) || String(a.sn).localeCompare(String(b.sn)));
-      secs += `<div class="size-section"><div class="size-header">Size ${w}" จำนวน ${rows.length} ม้วน</div><table><colgroup><col style="width:20mm"><col style="width:20mm"><col style="width:18mm"><col style="width:20mm"><col style="width:48mm"><col style="width:20mm"><col style="width:24mm"><col style="width:24mm"></colgroup>
-        <thead><tr><th>LOC.</th><th>สถานะ</th><th>Size</th><th>Grade</th><th>เบอร์ม้วน</th><th style="text-align:center">พบ(✓)</th><th>Dia.</th><th>Kg.</th></tr></thead><tbody>` +
-        rows.map(i => `<tr><td>${E(i.loc || '—')}</td><td>${E(STL[i.roll_status] || '—')}</td><td>${E(i.width)}"</td><td>${E(i.grade || '—')}</td><td class="sn">${E(i.sn)}</td><td style="text-align:center">${mark && R.checks.has(String(i.sn)) ? '✓' : ''}</td><td>${E(i.dimeter == null ? '—' : i.dimeter)}</td><td>${E(i.kgs == null ? '—' : i.kgs)}</td></tr>`).join('') + '</tbody></table></div>';
+      secs += `<div class="size-section"><div class="size-header">Size ${w}" จำนวน ${rows.length} ม้วน</div><table><colgroup><col style="width:20mm"><col style="width:20mm"><col style="width:18mm"><col style="width:20mm"><col style="width:48mm"><col style="width:20mm"><col style="width:24mm"><col style="width:24mm">${sp ? '<col style="width:16mm">' : ''}</colgroup>
+        <thead><tr><th>LOC.</th><th>สถานะ</th><th>Size</th><th>Grade</th><th>เบอร์ม้วน</th><th style="text-align:center">พบ(✓)</th><th>Dia.</th><th>Kg.</th>${sp ? '<th style="text-align:center">กลุ่ม</th>' : ''}</tr></thead><tbody>` +
+        rows.map(i => `<tr><td>${E(i.loc || '—')}</td><td>${E(STL[i.roll_status] || '—')}</td><td>${E(i.width)}"</td><td>${E(i.grade || '—')}</td><td class="sn">${E(i.sn)}</td><td style="text-align:center">${mark && R.checks.has(String(i.sn)) ? '✓' : ''}</td><td>${E(i.dimeter == null ? '—' : i.dimeter)}</td><td>${E(i.kgs == null ? '—' : i.kgs)}</td>${sp ? `<td style="text-align:center;font-weight:700">${i.group_no == null ? '—' : i.group_no === 0 ? 'รอกรอ' : E(i.group_no)}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
     });
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ใบตรวจนับ</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
 @page{size:A4 portrait;margin:11mm 8mm 10mm 8mm;@bottom-center{content:"หน้า " counter(page) " / " counter(pages);font-size:12px;color:#555}}@page :first{margin-top:15mm}
@@ -686,7 +703,7 @@ th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px;
 @media print{.bar{display:none}.page{padding:0}}</style></head><body>
 <div class="bar"><button onclick="window.print()">🖨 พิมพ์</button><span>ใบตรวจนับ — หน้าต่างพิมพ์จะเด้งขึ้นเอง · เลือกเครื่องพิมพ์ แล้วกด Print (ถ้าไม่เด้ง กดปุ่มพิมพ์)</span></div>
 <div class="page"><div class="header-main">ตรวจนับ STOCK : ${r.is_test ? '' : ''}ครั้งที่ ${E(r.round_no)} | วันที่ ${thDate(r.stock_date)} เวลา ${time}${r.is_test ? '<span class="wm">ทดสอบ</span>' : ''}</div>
-<div class="header-sub"><div class="right-section"><div class="group-info">${E(gtxt)}${E(stxt)} : จำนวน ${list.length} ม้วน</div>
+<div class="header-sub"><div class="right-section"><div class="group-info">${sp ? 'รายการพิเศษ' : E(gtxt) + E(stxt)} : จำนวน ${list.length} ม้วน</div>
 <div class="signature"><div>ผู้ตรวจนับแผนกคลังลูกกระดาษ <span class="line"></span></div><div>ผู้ตรวจนับแผนกบัญชี <span class="line"></span></div></div></div></div>
 <div class="note">หมายเหตุ : เมื่อตรวจสอบพบม้วนกระดาษให้ทำเครื่องหมาย ✓ ในช่องพบ(✓) กรณีไม่พบให้เว้นเอาไว้</div>${secs}</div>
 <script>window.addEventListener('load',function(){var f=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();f.then(function(){setTimeout(function(){window.print()},500)})})<\/script></body></html>`;
@@ -817,6 +834,113 @@ th,td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 6px;
       R.loaded = false; draw();
     }
   }
+
+
+  /* ---------- แท็บ 5: รายการพิเศษ (เลือกม้วนเอง แล้วพิมพ์ใบตรวจนับแยก — ไม่ตัดม้วนออกจากกลุ่มเดิม ไม่บันทึกลงฐานข้อมูล) ---------- */
+  const SP = { rid: null, items: [], sel: new Set(), loading: false, f: { st: 'all', gr: 'all', sz: 'all', g: 'all', q: '' } };
+  const spFsc = g => { const m = String(g || '').match(/^([A-Za-z]+)/); return !!(m && m[1].toUpperCase().includes('F')); };
+  const spGc = g => COL[g] || COL[((Number(g) - 1) % 9) + 1] || '#64748b';
+  const spGb = g => g == null ? '<span class="sp-g" style="background:#94a3b8">—</span>' : `<span class="sp-g" style="background:${spGc(g)};color:${DK[((Number(g) - 1) % 9) + 1] || DK[g] ? '#26324d' : '#fff'}">${g === 0 ? 'รอ' : E(g)}</span>`;
+  const spGn = g => spFsc(g) ? `<span class="sp-fsc">${E(g)}</span>` : E(g);
+  function spInit() {
+    if (SP.rid || SP.loading || !R.rounds.length) return;
+    const r = R.rounds.find(x => x.id === R.rid) || R.rounds.filter(x => x.status === 'open' && !x.is_test)[0] || R.rounds.filter(x => x.status === 'open')[0] || R.rounds[0];
+    spLoad(r.id);
+  }
+  async function spLoad(rid) {
+    SP.rid = rid; SP.loading = true; SP.items = []; SP.sel = new Set(); SP.f = { st: 'all', gr: 'all', sz: 'all', g: 'all', q: '' }; spDraw();
+    try { SP.items = await fetchAllRows(() => supabase.from('sc_items').select('*').eq('round_id', rid).order('id')); }
+    catch (e) { console.error(e); toast('โหลดรายการม้วนไม่สำเร็จ: ' + (e.message || e), true); }
+    SP.loading = false; spDraw();
+  }
+  function spDraw() {
+    const el = body(); if (!el || window.__sc.tab !== 5) return;
+    const a = document.activeElement, keep = a && a.id === 'spQ' ? a.selectionStart : null;
+    el.innerHTML = spHtml();
+    if (keep != null) { const q = document.getElementById('spQ'); if (q) { q.focus(); q.setSelectionRange(keep, keep); } }
+  }
+  function spFiltered() {
+    const f = SP.f, q = f.q.trim().toLowerCase();
+    return SP.items.filter(i => {
+      if (f.st === 'fsc') { if (!spFsc(i.grade)) return false; } else if (f.st !== 'all' && i.roll_status !== f.st) return false;
+      if (f.gr !== 'all' && String(i.grade) !== f.gr) return false;
+      if (f.sz !== 'all' && Number(i.width) !== Number(f.sz)) return false;
+      if (f.g !== 'all' && String(i.group_no == null ? 'n' : i.group_no) !== f.g) return false;
+      if (q && !String(i.sn).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => Number(a.width) - Number(b.width) || String(a.grade).localeCompare(String(b.grade)) || String(a.sn).localeCompare(String(b.sn)));
+  }
+  function spHtml() {
+    if (!R.rounds.length) return '<div class="sc-msg">ยังไม่มีรอบตรวจนับ — สร้างรอบที่แท็บ "2 รอบตรวจนับ" ก่อน</div>';
+    const f = SP.f, opt = (v, t, cur) => `<option value="${E(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${E(t)}</option>`;
+    const grades = [...new Set(SP.items.map(i => String(i.grade || '')))].filter(Boolean).sort();
+    const sizes = [...new Set(SP.items.map(i => Number(i.width)))].filter(x => !isNaN(x)).sort((a, b) => a - b);
+    const gs = [...new Set(SP.items.map(i => i.group_no == null ? 'n' : String(i.group_no)))].sort((a, b) => (a === 'n') - (b === 'n') || Number(a) - Number(b));
+    const list = SP.loading ? [] : spFiltered(), SHOW = 300, shown = list.slice(0, SHOW);
+    const allOn = list.length && list.every(i => SP.sel.has(String(i.sn)));
+    const byS = new Map(SP.items.map(i => [String(i.sn), i]));
+    const selL = [...SP.sel].map(sn => byS.get(sn)).filter(Boolean);
+    const chip = (v, t, cls) => `<span class="sp-chip ${cls || ''} ${f.st === v ? 'on' : ''}" data-spst="${v}">${t}</span>`;
+    const rd = R.rounds.find(r => r.id === SP.rid);
+    let h = '<div class="sp-grid"><div class="sc-pn sp-main"><h3>เลือกม้วนสำหรับรายการพิเศษ</h3>' +
+      `<div class="sp-row"><label>รอบ <select id="spRound">${R.rounds.map(r => opt(r.id, rname(r) + ' · Stock ' + thDate(r.stock_date), SP.rid)).join('')}</select></label></div>` +
+      `<div class="sp-row">${chip('all', 'ทั้งหมด')}${chip('full', 'เต็ม')}${chip('scrap', 'เศษ')}${chip('fsc', 'FSC', 'fsc')}` +
+      `<label>เกรดแกรม <select id="spGr">${opt('all', 'ทุกเกรด', f.gr)}${grades.map(g => opt(g, g, f.gr)).join('')}</select></label>` +
+      `<label>ขนาด <select id="spSz">${opt('all', 'ทุกขนาด', f.sz)}${sizes.map(s => opt(s, s + '"', f.sz)).join('')}</select></label>` +
+      `<label>กลุ่ม <select id="spG">${opt('all', 'ทุกกลุ่ม', f.g)}${gs.map(g => opt(g, gLabel(g === 'n' ? 'n' : +g), f.g)).join('')}</select></label></div>` +
+      `<div class="sp-row"><input id="spQ" type="text" class="sp-q" placeholder="🔍 ค้นหา / สแกนเลขม้วน แล้วกด Enter (วางหลายเลขคั่นด้วยเว้นวรรค/ขึ้นบรรทัดใหม่ได้)" value="${E(f.q)}" autocomplete="off"></div>`;
+    if (SP.loading) h += '<div class="sc-msg">กำลังโหลดรายการม้วน…</div>';
+    else {
+      h += `<div class="sc-note" style="margin:2px 0 6px">พบ ${num(list.length)} ม้วน${list.length > SHOW ? ` (แสดง ${SHOW} แรก — กรองเพิ่มเพื่อให้เห็นครบ)` : ''}</div>` +
+        `<div class="sp-tw"><table class="sc-tb"><thead><tr><th style="width:34px"><input type="checkbox" id="spAll" ${allOn ? 'checked' : ''} title="เลือก/ไม่เลือกทุกม้วนที่กรองอยู่"></th><th>เลขม้วน</th><th>เกรดแกรม</th><th>Size</th><th>สถานะ</th><th>กลุ่ม</th><th>Kg.</th></tr></thead><tbody>` +
+        (shown.length ? shown.map(i => `<tr class="${SP.sel.has(String(i.sn)) ? 'sel' : ''}"><td><input type="checkbox" data-spsn="${E(i.sn)}" ${SP.sel.has(String(i.sn)) ? 'checked' : ''}></td><td class="sn">${E(i.sn)}</td><td>${spGn(i.grade)}</td><td>${E(i.width)}"</td><td>${E(STL[i.roll_status] || '—')}</td><td>${spGb(i.group_no)}</td><td>${E(i.kgs == null ? '—' : i.kgs)}</td></tr>`).join('') : '<tr><td colspan="7" class="sc-msg">ไม่พบรายการ</td></tr>') +
+        '</tbody></table></div><div class="sc-note" style="margin-top:6px">ติ๊กเลือกทีละม้วน หรือติ๊กหัวตารางเพื่อเลือกทุกม้วนที่กรองอยู่</div>';
+    }
+    h += '</div>' +
+      `<div class="sc-pn sp-side"><h3>รายการพิเศษ <span class="sp-n">${num(selL.length)} ม้วน</span></h3>` +
+      (selL.length ? '<div class="sp-tags">' + selL.slice(0, 300).map(i => `<span class="sp-tag">${E(i.sn)}<b data-spact="rm" data-sn="${E(i.sn)}">✕</b></span>`).join('') + (selL.length > 300 ? `<div class="sc-note">…และอีก ${selL.length - 300} ม้วน</div>` : '') + '</div>' : '<div class="sc-note" style="margin:8px 0">ยังไม่ได้เลือกม้วน</div>') +
+      '<div class="sc-note" style="margin:10px 0">ม้วนที่เลือกยัง<b>อยู่ในกลุ่มเดิม</b> ไม่ถูกตัดออก · รายการนี้ไม่ถูกบันทึก (ปิดหน้าแล้วหาย)</div>' +
+      `<div class="sp-act"><button class="sc-btn pri2" data-spact="print" ${selL.length ? '' : 'disabled'}>พิมพ์รายการพิเศษ</button><button class="sc-btn" data-spact="clear" ${selL.length ? '' : 'disabled'}>ล้างทั้งหมด</button></div></div></div>`;
+    return h;
+  }
+  function spSearchEnter() {
+    const raw = SP.f.q, toks = [...new Set(raw.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+    if (!toks.length) return;
+    const by = new Map(SP.items.map(i => [String(i.sn).toLowerCase(), String(i.sn)]));
+    let add = 0, miss = [];
+    toks.forEach(t => { const sn = by.get(t.toLowerCase()); if (sn) { if (!SP.sel.has(sn)) add++; SP.sel.add(sn); } else miss.push(t); });
+    if (!add && toks.length === 1 && miss.length) { toast('ไม่พบเลขม้วน ' + toks[0] + ' ในรอบนี้', true); return; }
+    SP.f.q = ''; spDraw();
+    toast('เพิ่ม ' + add + ' ม้วน' + (miss.length ? ' · ไม่พบ ' + miss.length + ' เลข (' + miss.slice(0, 3).join(', ') + (miss.length > 3 ? '…' : '') + ')' : ''), !!miss.length && !add);
+  }
+  function spPrint() {
+    const byS = new Map(SP.items.map(i => [String(i.sn), i]));
+    const list = [...SP.sel].map(sn => byS.get(sn)).filter(Boolean);
+    if (!list.length) return toast('ยังไม่ได้เลือกม้วน', true);
+    const round = R.rounds.find(r => r.id === SP.rid);
+    const w = window.open('', '_blank');
+    if (!w) return toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — กดอนุญาต pop-up แล้วลองใหม่', true);
+    w.document.open(); w.document.write(printHtml(list, false, { round })); w.document.close();
+  }
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t.closest || !t.closest('#scBody') || window.__sc.tab !== 5) return;
+    if (t.id === 'spRound') spLoad(+t.value);
+    else if (t.id === 'spGr') { SP.f.gr = t.value; spDraw(); }
+    else if (t.id === 'spSz') { SP.f.sz = t.value; spDraw(); }
+    else if (t.id === 'spG') { SP.f.g = t.value; spDraw(); }
+    else if (t.id === 'spAll') { const l = spFiltered(); l.forEach(i => t.checked ? SP.sel.add(String(i.sn)) : SP.sel.delete(String(i.sn))); spDraw(); }
+    else if (t.hasAttribute && t.hasAttribute('data-spsn')) { t.checked ? SP.sel.add(t.dataset.spsn) : SP.sel.delete(t.dataset.spsn); spDraw(); }
+  });
+  document.addEventListener('click', e => {
+    if (window.__sc.tab !== 5) return;
+    const c = e.target.closest && e.target.closest('#scBody [data-spst], #scBody [data-spact]'); if (!c) return;
+    if (c.dataset.spst) { SP.f.st = c.dataset.spst; spDraw(); }
+    else if (c.dataset.spact === 'rm') { SP.sel.delete(c.dataset.sn); spDraw(); }
+    else if (c.dataset.spact === 'clear') { SP.sel = new Set(); spDraw(); }
+    else if (c.dataset.spact === 'print') spPrint();
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'spQ') { SP.f.q = e.target.value; spDraw(); } });
+  document.addEventListener('keydown', e => { if (e.target.id === 'spQ' && e.key === 'Enter') { e.preventDefault(); spSearchEnter(); } });
 
   window.scTabBody = function () { if (window.__sc.tab === 2) R.rid = R.rid; draw(); };
 })();
